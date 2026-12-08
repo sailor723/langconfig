@@ -2519,6 +2519,7 @@ bash scripts/update_host_from_git.sh root@<host> --key ~/.ssh/<key>.pem
 | 工具少装了几条、merge 还说 0 added | 显式 id 被占就**整行跳过** | id 被占改取序列值（有守卫测试） |
 | 图字出框 / 表格冲出纸边 | 生成器不报错，静默裁切 | `check_svg_overflow.py` + PDF 边界量测 |
 | 目录的链接点不到 | 两套 slug 各写各的 | 三份产物共用 `build_toc.slug()` |
+| agent 跑到一半停：「Recursion limit of 80 reached」 | **该 agent 自己的 `recursion_limit` 太小**——它盖住了 Settings→Agents 的分层默认（`agent` / `deepagent`）与平台级 `analysis_recursion_limit` | 三个层级的顺序就是优先级；DB 巡检这类「逐库逐表」任务要 30+ 次工具调用，80 步不够。设成 400 后同类任务 34 次调用、0 次撞限 |
 | 照文档里的 id 找不到 agent | agent id 随安装变（本机 393、ECS 392） | 按**名字**查：`select id,name from deep_agent_templates where name like 'Ontology%'` |
 
 ## 12.12 一张清单（照着做，不要凭记忆）
