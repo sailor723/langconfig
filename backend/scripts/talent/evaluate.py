@@ -362,7 +362,16 @@ def judge_attribute(att: dict, req: dict, cit: dict, cand: dict, forced: str) ->
     if op == "in":
         want = val.get("in") or []
         text = str(value)
-        by_name = [w for w in want if w in text]
+        low = text.lower()
+        # 大小写无关：英文专业名不该因为 Mechanical / mechanical 判出两种结果。
+        by_name = [w for w in want if str(w).lower() in low]
+        if not by_name:
+            # 同义词：要求可以在 synonyms 里声明中英等价写法（业务口径，不是模糊匹配）。
+            for syn in req.get("synonyms") or []:
+                hit = [w for w in (syn.get("match") or []) if str(w).lower() in low]
+                if hit:
+                    by_name = [f"{syn.get('name')}（{hit[0]}）"]
+                    break
         fields = cand.get("majorFields") or set()
         need_field = req.get("match_field")
         if by_name:

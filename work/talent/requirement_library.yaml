@@ -50,6 +50,19 @@ requirements:
   value_shape:
     list: 专业名
   components: []
+  # 业务决定（2026-12-08）：专业名含「机械 / mechanical」即视为命中「机械工程」。
+  # D 口径仍是「点名」，只是点名词表承认中英两种写法；不用专业门类。
+  synonyms:
+    - name: 机械工程
+      match: [机械, mechanical]
+    - name: 机电一体化
+      match: [机电, mechatronic]
+    - name: 自动化
+      match: [自动化, automation]
+    - name: 工业工程
+      match: [工业工程, industrial engineering]
+    - name: 电子技术
+      match: [电子, electronic]
   assessable: true
   note: "**判定规则:只按专业名点名(D,2026-11-20 用户定)。**\n\n客户写的 5 个词(机电一体化/电子技术/自动化/工业工程/机械工程)命中即满足,其余一律不满足。**不使用专业门类。**\n\
     \n这条规则是我的判断替代品,代价要写明:\n  · 「材料成型及控制工程」这类真工科**会被判不满足** —— 它不在客户点名的词里\n  · 客户原话有「等」字,严格按点名判等于**把「等」当成空话**。这是\
