@@ -158,7 +158,19 @@ def judge_all(cand: dict, link: dict, lib: dict, atts: dict) -> dict:
             state, why = judge_attribute(atts[r["attribute"]], r, c, cand, "")
         else:
             state, why = "不可判", "既无组件也无属性"
-        out[c["requirement"]] = {"state": state, "why": why, "citation": c["id"]}
+        rid = c["requirement"]
+        prev = out.get(rid)
+        # 同一条要求可能被引用两次（essential 带阈值 + desirable 只写范围）。
+        # 原实现直接覆盖 —— 判定结果取决于引用顺序：先写的那条被后写的顶掉。
+        # 现在的口径：**带取值的引用优先**；都带或都不带时保留先出现的（文件顺序即原文顺序）。
+        if prev is None or (not prev.get("_had_value") and bool(c.get("value"))):
+            out[rid] = {"state": state, "why": why, "citation": c["id"],
+                        "_had_value": bool(c.get("value")),
+                        "citations": (prev or {}).get("citations", []) + [c["id"]]}
+        else:
+            prev["citations"].append(c["id"])
+    for v in out.values():
+        v.pop("_had_value", None)
     return out
 
 

@@ -659,6 +659,16 @@ categories:
 - id: WireEquipment
   label: 线束设备
   component_count: 5
+- id: WaterProcess
+  label: 水处理工艺
+  component_count: 3
+- id: WaterEquipment
+  label: 水处理设备制造
+  component_count: 4
+- id: EngineeringDelivery
+  label: 工程交付与项目管理
+  component_count: 3
+
 components:
 - id: skill_行政
   label: 行政
@@ -977,6 +987,87 @@ components:
     而不写方法论名),或者由一面直接问(采集清单已经问到了)。"
   evidence_role: hard
   evidence_note: 给一个不良现场连问五层,可看深度
+- id: skill_RO_UF
+  label: 膜法（RO/UF/NF）
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 水处理行业的核心工艺；当前东莞语料 0 次出现，detectable=false 不进分母，等语料里有再打开。
+- id: skill_EDI
+  label: EDI/离子交换
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 除盐与超纯水工艺；同上，当前语料 0 次。
+- id: skill_消毒
+  label: 消毒（UV/臭氧/加氯）
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 水处理末端工艺；同上。
+- id: skill_撬装集成
+  label: 撬装集成（Skid）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 设备厂把系统做成可运输撬装的能力，与土建施工能力不同。
+- id: skill_压力容器
+  label: 压力容器（GB150/ASME）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 承压件设计与制造资质；水处理与海工设备的硬门槛之一。
+- id: skill_焊接工艺
+  label: 焊接工艺与评定（WPS/PQR）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 焊接工艺规程与评定记录；设备制造的实操门槛。
+- id: skill_FAT
+  label: 出厂测试（FAT）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 出厂验收测试；设备交付前唯一能证明「做得对」的环节。
+- id: skill_EPCIC
+  label: EPCIC 全周期项目管理
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 设计-采购-建造-安装-调试全周期；海工/大型设备项目的主交付形态。
+- id: skill_MWS
+  label: 海事保险与风险（MWS）
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 海事保证检验与保险认证文件管理；海工项目特有的合规动作。
+- id: skill_供应链
+  label: 供应链与供应商管理
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 采购进度、分包商评估、供应商审核；设备成套项目的成本命门。
+
 gaps:
 - id: P1
   what: E 维度 24 条素质要求没有任何组件
