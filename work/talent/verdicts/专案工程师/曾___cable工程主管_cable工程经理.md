@@ -65,4 +65,4 @@ env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 专案�
 env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 专案工程师 --verify      # 只查:输入有没有变、结论有没有漂
 ```
 
-**输入指纹** `cf2b64e6853677c6` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。
+**输入指纹** `3d0153c1f3d2eda0` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。

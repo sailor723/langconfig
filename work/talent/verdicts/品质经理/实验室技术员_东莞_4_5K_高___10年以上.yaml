@@ -2,46 +2,26 @@ jd: 品质经理
 candidate: cand_实验室技术员_东莞_4_5K_高___10年以上
 name: 高强梅
 short_id: 实验室技术员_东莞_4_5K_高___10年以上
-fingerprint: 64505e1ef5cf28f5
+fingerprint: c740777d4ab224db
 scope: pick
 counts:
-  满足: 4
-  不满足: 2
+  满足: 5
+  不满足: 1
   未知: 7
   不可判: 2
 judgeable: 13
-verdict: 卡在 C-03「专业限定」
-headline: '结论:**卡在 C-03「专业限定」** ——客户原文「专业：机电一体化/电子技术/自动化/工业工程/机械工程等工程类专业毕业；」,要求 {''in'':
-  [''机电一体化'', ''电子技术'', ''自动化'', ''工业工程'', ''机械工程''], ''open_word'': ''等''},他是「电子商务」。此外,还有
-  1 条也不满足;7 条我们没读到数据(标「未知」,不当作不合格);2 条这条 JD 没有数据项(标「不可判」,对所有人一样)。'
+verdict: 卡在 HR-03「平均在职不低于」
+headline: '结论:**卡在 HR-03「平均在职不低于」** ——客户原文「[我方提出] 平均每段不到 2 年,说明每份工作都待不住」,要求 {''num'':
+  2},他是「1.1」。此外,7 条我们没读到数据(标「未知」,不当作不合格);2 条这条 JD 没有数据项(标「不可判」,对所有人一样)。'
 blocked_by:
-- clause: C-03
-  name: 专业限定
-  client_text: 专业：机电一体化/电子技术/自动化/工业工程/机械工程等工程类专业毕业；
-  client_line: 22
-  value: 电子商务
-  threshold: &id001
-    in:
-    - 机电一体化
-    - 电子技术
-    - 自动化
-    - 工业工程
-    - 机械工程
-    open_word: 等
-  source: &id002
-    kind: 简历原文
-    detail: cv_facts
-    evidence: 电子商务
-    basis: stated
-  client_gate: null
 - clause: HR-03
   name: 平均在职不低于
   client_text: '[我方提出] 平均每段不到 2 年,说明每份工作都待不住'
   client_line: null
   value: 1.1
-  threshold: &id008
+  threshold: &id006
     num: 2
-  source: &id009
+  source: &id007
     kind: HR 计算
     detail: hr_facts
     evidence: ''
@@ -51,26 +31,26 @@ absence_evidence:
 - clause: C-04
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 3
-  not_found: &id003
+  not_found: &id001
   - 英语
   - 8D报告
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-06
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 3
-  not_found: &id004
+  not_found: &id002
   - 线束行业知识
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-07
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 3
-  not_found: &id005
+  not_found: &id003
   - 品质问题分析
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-08
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 3
-  not_found: &id006
+  not_found: &id004
   - QC七大手法
   - SPC
   - CPK
@@ -80,7 +60,7 @@ absence_evidence:
 - clause: C-09
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 3
-  not_found: &id007
+  not_found: &id005
   - 客户验厂
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 unknown:
@@ -175,11 +155,22 @@ rows:
   origin: client
   data_item: B.2 专业
   value: 电子商务
-  threshold: *id001
+  threshold:
+    in:
+    - 机电一体化
+    - 电子技术
+    - 自动化
+    - 工业工程
+    - 机械工程
+    open_word: 等
   op: in
-  state: 不满足
-  why: 专业名没命中白名单（电子商务）
-  source: *id002
+  state: 满足
+  why: 专业名命中 ['电子技术（电子）']（电子商务）
+  source:
+    kind: 简历原文
+    detail: cv_facts
+    evidence: 电子商务
+    basis: stated
   client_gate: null
   defects:
   - DEF-04
@@ -203,7 +194,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 3
-    not_found: *id003
+    not_found: *id001
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects:
@@ -249,7 +240,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 3
-    not_found: *id004
+    not_found: *id002
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects:
@@ -273,7 +264,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 3
-    not_found: *id005
+    not_found: *id003
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects:
@@ -301,7 +292,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 3
-    not_found: *id006
+    not_found: *id004
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []
@@ -324,7 +315,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 3
-    not_found: *id007
+    not_found: *id005
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects:
@@ -395,11 +386,11 @@ rows:
   origin: hr
   data_item: C.4 在岗时长(均值)
   value: 1.1
-  threshold: *id008
+  threshold: *id006
   op: '>='
   state: 不满足
   why: '>=2 vs 1.1'
-  source: *id009
+  source: *id007
   client_gate: null
   defects: []
 - clause: HR-04

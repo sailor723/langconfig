@@ -2,39 +2,22 @@ jd: 业务跟单
 candidate: cand_袁___32岁_业务跟单_智通简历_编号
 name: 袁丽桂
 short_id: 袁___32岁_业务跟单_智通简历_编号
-fingerprint: e28c872bf7fe3274
+fingerprint: 8f973527079f9548
 scope: pick
 counts:
-  满足: 4
-  不满足: 1
+  满足: 5
+  不满足: 0
   未知: 1
   不可判: 3
 judgeable: 6
-verdict: 卡在 C-02「专业限定」
-headline: '结论:**卡在 C-02「专业限定」** ——客户原文「国际贸易、商务管理类相关专业优先」,要求 {''in'': [''国际贸易'', ''商务管理类''],
-  ''open_word'': ''优先''},他是「电子商务」。此外,1 条我们没读到数据(标「未知」,不当作不合格);3 条这条 JD 没有数据项(标「不可判」,对所有人一样)。'
-blocked_by:
-- clause: C-02
-  name: 专业限定
-  client_text: 国际贸易、商务管理类相关专业优先
-  client_line: 14
-  value: 电子商务
-  threshold: &id001
-    in:
-    - 国际贸易
-    - 商务管理类
-    open_word: 优先
-  source: &id002
-    kind: 简历原文
-    detail: cv_facts
-    evidence: 电子商务
-    basis: stated
-  client_gate: null
+verdict: 不看条款就淘汰的理由不成立
+headline: 在 业务跟单 的可判 6 条要求上,他没有**不满足**的条款(满足 5 条,另有 1 条我们没读到数据)。
+blocked_by: []
 absence_evidence:
 - clause: C-06
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 6
-  not_found: &id003
+  not_found: &id001
   - 订单交期风险评估
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 unknown:
@@ -84,11 +67,19 @@ rows:
   origin: client
   data_item: B.2 专业
   value: 电子商务
-  threshold: *id001
+  threshold:
+    in:
+    - 国际贸易
+    - 商务管理类
+    open_word: 优先
   op: in
-  state: 不满足
-  why: 专业名没命中白名单（电子商务）
-  source: *id002
+  state: 满足
+  why: 专业名命中 ['电子技术（电子）']（电子商务）
+  source:
+    kind: 简历原文
+    detail: cv_facts
+    evidence: 电子商务
+    basis: stated
   client_gate: null
   defects:
   - DEF-04
@@ -184,7 +175,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 6
-    not_found: *id003
+    not_found: *id001
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []

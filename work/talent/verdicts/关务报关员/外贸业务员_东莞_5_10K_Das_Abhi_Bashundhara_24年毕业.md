@@ -98,4 +98,4 @@ env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 关务�
 env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 关务报关员 --verify      # 只查:输入有没有变、结论有没有漂
 ```
 
-**输入指纹** `186b2c74d8b5b3d0` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。
+**输入指纹** `1a6d4c95988bb791` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。

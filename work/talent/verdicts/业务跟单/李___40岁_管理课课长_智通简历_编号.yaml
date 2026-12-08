@@ -2,53 +2,35 @@ jd: 业务跟单
 candidate: cand_李___40岁_管理课课长_智通简历_编号
 name: 李梅文
 short_id: 李___40岁_管理课课长_智通简历_编号
-fingerprint: 0b0a070c632d8038
+fingerprint: b6dfe19bbf14ac4f
 scope: pick
 counts:
-  满足: 2
-  不满足: 1
+  满足: 3
+  不满足: 0
   未知: 3
   不可判: 3
 judgeable: 6
-verdict: 卡在 C-02「专业限定」
-headline: '结论:**卡在 C-02「专业限定」** ——客户原文「国际贸易、商务管理类相关专业优先」,要求 {''in'': [''国际贸易'', ''商务管理类''],
-  ''open_word'': ''优先''},他是「机电一体化技术」。此外,3 条我们没读到数据(标「未知」,不当作不合格);3 条这条 JD 没有数据项(标「不可判」,对所有人一样)。'
-blocked_by:
-- clause: C-02
-  name: 专业限定
-  client_text: 国际贸易、商务管理类相关专业优先
-  client_line: 14
-  value: 机电一体化技术
-  threshold: &id001
-    in:
-    - 国际贸易
-    - 商务管理类
-    open_word: 优先
-  source: &id002
-    kind: 一面记录
-    detail: 一面记录(模拟)
-    evidence: （模拟答案）专业:75% 落在客户点名范围,25% 工商管理 → 机电一体化技术
-    question: （补充询问）专业:75% 落在客户点名范围,25% 工商管理
-    real: false
-  client_gate: null
+verdict: 不看条款就淘汰的理由不成立
+headline: 在 业务跟单 的可判 6 条要求上,他没有**不满足**的条款(满足 3 条,另有 3 条我们没读到数据)。
+blocked_by: []
 absence_evidence:
 - clause: C-04
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 10
-  not_found: &id003
+  not_found: &id001
   - ERP
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-05
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 10
-  not_found: &id004
+  not_found: &id002
   - ERP
   - Excel
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-06
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 10
-  not_found: &id005
+  not_found: &id003
   - 订单交期风险评估
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 unknown:
@@ -106,11 +88,20 @@ rows:
   origin: client
   data_item: B.2 专业
   value: 机电一体化技术
-  threshold: *id001
+  threshold:
+    in:
+    - 国际贸易
+    - 商务管理类
+    open_word: 优先
   op: in
-  state: 不满足
-  why: 专业名没命中白名单（机电一体化技术）
-  source: *id002
+  state: 满足
+  why: 专业名命中 ['机电一体化（机电）']（机电一体化技术）
+  source:
+    kind: 一面记录
+    detail: 一面记录(模拟)
+    evidence: （模拟答案）专业:75% 落在客户点名范围,25% 工商管理 → 机电一体化技术
+    question: （补充询问）专业:75% 落在客户点名范围,25% 工商管理
+    real: false
   client_gate: null
   defects:
   - DEF-04
@@ -157,7 +148,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 10
-    not_found: *id003
+    not_found: *id001
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []
@@ -181,7 +172,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 10
-    not_found: *id004
+    not_found: *id002
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []
@@ -204,7 +195,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 10
-    not_found: *id005
+    not_found: *id003
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []
