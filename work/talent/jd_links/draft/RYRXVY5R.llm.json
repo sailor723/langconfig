@@ -12,7 +12,7 @@
   "measurable_from_resume": true
  },
  {
-  "quote": "at least 3 years of relevant experience in the marine or water purification industry",
+  "quote": "at least 3 years of relevant experience in the marine or",
   "line": 24,
   "dimension": "C",
   "tier": "essential",
@@ -25,7 +25,7 @@
   "measurable_from_resume": true
  },
  {
-  "quote": "degrees in marine engineering, mechanical engineering, project management, or related disciplines are an advantage",
+  "quote": "degrees in marine engineering, mechanical engineering,",
   "line": 25,
   "dimension": "B",
   "tier": "desirable",
@@ -50,28 +50,28 @@
   "requirement": "REQ-C-PROD-MGMT-YEARS",
   "value": {
    "num": 3,
-   "domain": "运营/生产管理"
+   "domain": "operations/production management"
   },
   "measurable_from_resume": true
  },
  {
-  "quote": "background in shipyard or marine equipment manufacturing is a plus",
+  "quote": "background in",
   "line": 27,
   "dimension": "C",
   "tier": "desirable",
   "subject": "船厂或海洋设备制造背景",
   "requirement": "REQ-C-YEARS-DOMAIN",
   "value": {
-   "domain": "船厂或海洋设备制造"
+   "domain": "shipyard or marine equipment manufacturing"
   },
   "measurable_from_resume": true
  },
  {
-  "quote": "familiarity with marine engine water treatment systems is desirable",
+  "quote": "familiarity with marine engine",
   "line": 28,
   "dimension": "D",
   "tier": "desirable",
-  "subject": "船用发动机水处理系统",
+  "subject": "船用发动机水处理系统认知",
   "requirement": "REQ-D-WT-PROCESS",
   "value": null,
   "measurable_from_resume": true

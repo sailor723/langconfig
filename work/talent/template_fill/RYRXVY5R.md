@@ -23,14 +23,14 @@
 | S3 | `F.AGE` | required | judgeable | **缺** | 客户原文没有这一项 |
 | S3 | `F.GENDER` | optional | judgeable | **缺** | 客户原文没有这一项 |
 | S3 | `F.EDU_LEVEL` | required | judgeable | **原文** | RY-01「Bachelor’s degree or highe」 |
-| S3 | `F.EDU_MAJOR` | required | judgeable | **原文** | RY-03「water purification industr」 |
+| S3 | `F.EDU_MAJOR` | required | judgeable | **原文** | RY-03「degrees in marine engineer」 |
 | S3 | `F.EDU_FULLTIME` | conditional | judgeable | **缺** | 客户原文没有这一项 |
-| S3 | `F.EXP_YEARS` | required | judgeable | **原文** | RY-02「 Bachelor’s degree or hig」 等 2 条 |
+| S3 | `F.EXP_YEARS` | required | judgeable | **原文** | RY-02「at least 3 years of releva」 等 2 条 |
 | S3 | `F.EXP_PROD_MGMT_YEARS` | required | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |
 | S3 | `F.EXP_PROJECT_YEARS` | conditional | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |
 | S3 | `F.EXP_SYSTEM_SCALE` | required | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |
-| S3 | `F.EXP_DOMAIN` | conditional | judgeable | **原文** | RY-02「 Bachelor’s degree or hig」 等 2 条 |
-| S3 | `F.SKILL` | required | judgeable | **原文** | RY-06「shipyard or marine equipme」 等 2 条 |
+| S3 | `F.EXP_DOMAIN` | conditional | judgeable | **原文** | RY-02「at least 3 years of releva」 等 2 条 |
+| S3 | `F.SKILL` | required | judgeable | **原文** | RY-06「familiarity with marine en」 等 2 条 |
 | S3 | `F.WT_PROCESS` | required | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |
 | S3 | `F.WT_EQUIP_MFG` | conditional | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |
 | S3 | `F.WT_WATER_STANDARD` | required | judgeable | **缺** | 模板里这个字段没有试填规则（要补 PROBES） |

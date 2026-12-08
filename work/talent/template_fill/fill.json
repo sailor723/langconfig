@@ -112,7 +112,7 @@
      "code": "F.EDU_MAJOR",
      "section": "S3",
      "state": "原文",
-     "why": "RY-03「water purification industr」",
+     "why": "RY-03「degrees in marine engineer」",
      "level": "required",
      "assessable": "judgeable",
      "data_item": "B.2"
@@ -130,7 +130,7 @@
      "code": "F.EXP_YEARS",
      "section": "S3",
      "state": "原文",
-     "why": "RY-02「 Bachelor’s degree or hig」 等 2 条",
+     "why": "RY-02「at least 3 years of releva」 等 2 条",
      "level": "required",
      "assessable": "judgeable",
      "data_item": "C.1"
@@ -166,7 +166,7 @@
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
-     "why": "RY-02「 Bachelor’s degree or hig」 等 2 条",
+     "why": "RY-02「at least 3 years of releva」 等 2 条",
      "level": "conditional",
      "assessable": "judgeable",
      "data_item": "C.2"
@@ -175,7 +175,7 @@
      "code": "F.SKILL",
      "section": "S3",
      "state": "原文",
-     "why": "RY-06「shipyard or marine equipme」 等 2 条",
+     "why": "RY-06「familiarity with marine en」 等 2 条",
      "level": "required",
      "assessable": "judgeable",
      "data_item": "skill_*"

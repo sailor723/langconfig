@@ -21,15 +21,15 @@
 | S3 | `F.AGE` | 年龄 | required | （待客户补） | **AI 模拟** | 客户稿没有这一项，也没有画像默认值｜待 客户/HR 确认 |
 | S3 | `F.GENDER` | 性别 | optional | （不设限） | **AI 模拟** | 客户未写性别；按公司口径不筛｜待 客户/HR 确认 |
 | S3 | `F.EDU_LEVEL` | 学历 | required | 3 | 客户原文 | RY-01「Bachelor’s degree or higher」 |
-| S3 | `F.EDU_MAJOR` | 专业 | required | marine engineering、mechanical engineering、project management、related disciplines | 客户原文 | RY-03「water purification industry; degrees in marine engineering, mechanical engineering,」 |
+| S3 | `F.EDU_MAJOR` | 专业 | required | marine engineering、mechanical engineering、project management、related disciplines | 客户原文 | RY-03「degrees in marine engineering, mechanical engineering,」 |
 | S3 | `F.EDU_FULLTIME` | 是否全日制 | conditional | 不限 | **AI 模拟** | 客户未写全日制｜待 客户/HR 确认 |
-| S3 | `F.EXP_YEARS` | 总年限 | required | 3（海洋或水净化行业） | 客户原文 | RY-02「 Bachelor’s degree or higher, with at least 3 years of relevant experience in the marine or」 |
+| S3 | `F.EXP_YEARS` | 总年限 | required | 3（海洋或水净化行业） | 客户原文 | RY-02「at least 3 years of relevant experience in the marine or」 |
 | S3 | `F.EXP_PROD_MGMT_YEARS` | 生产/运营管理年限 | required | 3（运营/生产管理） | 客户原文 | RY-04「3 years or above of operations/production management experience」 |
 | S3 | `F.EXP_PROJECT_YEARS` | 项目管理年限 | conditional | （待客户补） | **AI 模拟** | 客户稿没有这一项，也没有画像默认值｜待 客户/HR 确认 |
 | S3 | `F.EXP_SYSTEM_SCALE` | 经手系统规模 | required | （待客户补） | **AI 模拟** | 客户稿没有这一项，也没有画像默认值｜待 客户/HR 确认 |
-| S3 | `F.EXP_DOMAIN` | 职能域 | conditional | 3（海洋或水净化行业） | 客户原文 | RY-02「 Bachelor’s degree or higher, with at least 3 years of relevant experience in the marine or」 |
-| S3 | `F.SKILL` | 技能 | required | shipyard or marine equipment manufacturing is a plus; familiarity with marine engine；Knowledge of localization strategies and procedures for imported … | 客户原文 | RY-06「shipyard or marine equipment manufacturing is a plus; familiarity with marine engine」；RY-07「Knowledge of localization strategies and procedures for imported products」 |
-| S3 | `F.WT_PROCESS` | 水处理工艺能力 | required | shipyard or marine equipment manufacturing is a plus; familiarity with marine engine | 客户原文 | RY-06「shipyard or marine equipment manufacturing is a plus; familiarity with marine engine」 |
+| S3 | `F.EXP_DOMAIN` | 职能域 | conditional | 3（海洋或水净化行业） | 客户原文 | RY-02「at least 3 years of relevant experience in the marine or」 |
+| S3 | `F.SKILL` | 技能 | required | shipyard or marine equipment manufacturing is a plus; familiarity with marine engine；Knowledge of localization strategies and procedures for imported … | 客户原文 | RY-06「familiarity with marine engine」；RY-07「Knowledge of localization strategies and procedures for imported products」 |
+| S3 | `F.WT_PROCESS` | 水处理工艺能力 | required | shipyard or marine equipment manufacturing is a plus; familiarity with marine engine | 客户原文 | RY-06「familiarity with marine engine」 |
 | S3 | `F.WT_EQUIP_MFG` | 设备制造能力 | conditional | （待客户补） | **AI 模拟** | 客户稿没有这一项，也没有画像默认值｜待 客户/HR 确认 |
 | S3 | `F.WT_WATER_STANDARD` | 水质标准与法规 | required | （待客户补） | **AI 模拟** | 客户稿没有这一项，也没有画像默认值｜待 客户/HR 确认 |
 | S3 | `F.CERTIFICATION` | 资格证书 | optional | ISO9001 | 客户原文 | 文本规则：原文（文本兜底：出现证照字样） |
