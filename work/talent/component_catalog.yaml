@@ -519,6 +519,79 @@ attributes:
   cv_coverage: 0
   standard_ref: CEFR
   note: 口语与书写应分开。品质经理 JD 要的是「口语熟练」+「能独立写英文8D报告」两件事。
+- id: C.8
+  dimension: C
+  label: 生产/运营管理年限
+  cardinality: single
+  scale: interval
+  unit: 年
+  values: null
+  prop: prod_mgmt_years
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    只计带产线/带车间的年限,纯项目协调不计。简历读不出 —— 只能逐段问「这段带的是产线还是项目」。
+    与 C.9 互斥认定,同一段任职只归一类,不重复计年。
+- id: C.9
+  dimension: C
+  label: 项目管理年限
+  cardinality: single
+  scale: interval
+  unit: 年
+  values: null
+  prop: project_mgmt_years
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    只算独立负责的项目;配合、协调、只做其中一段的不计。
+    与 C.8 互斥:设备制造岗与项目交付岗是两条职业线,总年限分不开。
+- id: C.10
+  dimension: C
+  label: 经手系统规模
+  cardinality: single
+  scale: interval
+  unit: m³/h
+  values: null
+  prop: system_scale
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    水处理设备的能力是「量级」的函数:10 年小流量软化解决不了 10,000 m³/h 除盐水的工程问题。
+    单位必须两侧同口径(产水量/处理量/循环水量),m³/h 与 m³/d 差 24 倍。
+- id: F.4
+  dimension: F
+  label: 涉水产品卫生许可批件
+  cardinality: single
+  scale: nominal
+  values: null
+  prop: hygiene_license
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: 涉水产品卫生许可管理办法
+  note: |
+    中国境内供水/生活饮用水设备的投标前置条件,无批件不能投标、不能上市。
+    判的是否主导拿过批件 / 做过型式检验与卫生安全性评价,不是有没有证。
+- id: F.5
+  dimension: F
+  label: 特种作业证
+  cardinality: set
+  scale: nominal
+  values:
+  - 熔化焊接与热切割
+  - 低压电工
+  - 高压电工
+  - 压力容器操作
+  - 高处作业
+  - 叉车
+  prop: special_op_cert
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: 特种作业人员安全技术培训考核管理规定
+  note: 制造与现场岗的实际准入;过期证等同无证,要看到有效期。
+
 categories:
 - id: AdminSkill
   label: 行政

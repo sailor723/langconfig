@@ -27,10 +27,10 @@ templates:
     name: 候选人档案
     rule: 渲染 cv 非 null 的字段;其余标〔待补〕
 totals:
-  fields: 80
-  both: 8
+  fields: 91
+  both: 14
   not_comparable: 9
-  jd_only: 48
+  jd_only: 53
   cv_only: 15
 fields:
 - id: F.AGE
@@ -977,3 +977,131 @@ fields:
   cv: null
   compare: jd_only
   note: 岗位侧字段,简历无对应项
+- id: F.EXP_PROD_MGMT_YEARS
+  label: 生产/运营管理年限
+  dimension: C
+  scale: interval
+  unit: 年
+  jd:
+    section: S3
+    required: true
+  cv:
+    section: C4
+    prop: prod_mgmt_years
+  compare: both
+  note: 只计带产线/车间的年限,纯项目协调不计。原「3 年生产管理经验」这类要求没有落点,只能记未知。
+- id: F.EXP_PROJECT_YEARS
+  label: 项目管理年限
+  dimension: C
+  scale: interval
+  unit: 年
+  jd:
+    section: S3
+    required: false
+  cv:
+    section: C4
+    prop: project_mgmt_years
+  compare: both
+  note: 与 C.8 互斥认定:一段只归一类,不重复计年。设备制造岗与项目交付岗是两条职业线。
+- id: F.EXP_SYSTEM_SCALE
+  label: 经手系统规模
+  dimension: C
+  scale: interval
+  unit: m³/h
+  jd:
+    section: S3
+    required: true
+  cv:
+    section: C4
+    prop: system_scale
+  compare: both
+  note: 能力随系统规模变化,年限替代不了 m³/h。单位必须两侧一致,否则比不了。
+- id: F.WT_PROCESS
+  label: 水处理工艺能力
+  dimension: D
+  scale: nominal
+  cardinality: set
+  jd:
+    section: S3
+    required: true
+  cv: null
+  compare: jd_only
+  note: RO/UF/EDI/软化/消毒/生化/BWMS。按 设计过/调试过/只了解 三档,只写「熟悉水处理」判不了。
+- id: F.WT_EQUIP_MFG
+  label: 设备制造能力
+  dimension: D
+  scale: nominal
+  cardinality: set
+  jd:
+    section: S3
+    required: false
+  cv: null
+  compare: jd_only
+  note: 撬装集成/压力容器/焊接WPS-PQR/管路阀组/PLC/出厂测试FAT。与工程公司的施工能力不同。
+- id: F.WT_WATER_STANDARD
+  label: 水质标准与法规
+  dimension: D
+  scale: ordinal
+  jd:
+    section: S3
+    required: true
+  cv:
+    section: C5
+    prop: water_standard
+  compare: both
+  note: 本行业的合规是产水达标,不是 ISO 认证。GB 5749 / GB/T 50050 / NSF-ANSI 61 / WRAS / BWMS Code。
+- id: F.HYGIENE_LICENSE
+  label: 涉水产品卫生许可批件
+  dimension: F
+  scale: nominal
+  jd:
+    section: S3
+    required: false
+  cv:
+    section: C5
+    prop: hygiene_license
+  compare: both
+  note: 中国境内供水/生活饮用水设备的硬门槛,无批件不能投标。判的是否主导拿过批件,不是有没有证。
+- id: F.SPECIAL_OPERATION_CERT
+  label: 特种作业证
+  dimension: F
+  scale: nominal
+  cardinality: set
+  jd:
+    section: S3
+    required: false
+  cv:
+    section: C5
+    prop: special_op_cert
+  compare: both
+  note: 焊工/电工/压力容器/高处作业。过期证等同无证;管理岗通常不需要。
+- id: F.JD_DELIVERY_SCOPE
+  label: 交付范围
+  dimension: null
+  scale: null
+  jd:
+    section: S4
+    required: true
+  cv: null
+  compare: jd_only
+  note: 设备供货/成套/EP/EPC/EPCIC/O&M 是五种能力。边界不清的 JD,后面一定在谁负责上扯皮。
+- id: F.JD_SITE_DUTY
+  label: 驻场/驻厂要求
+  dimension: null
+  scale: null
+  jd:
+    section: S6
+    required: false
+  cv: null
+  compare: jd_only
+  note: 原 F.JD_TRAVEL 当话术丢掉了。海外/外地项目多,能否常驻是硬条件;与 A.4 通勤配合读。
+- id: F.JD_PLANT_STAGE
+  label: 基地/产线阶段
+  dimension: null
+  scale: null
+  jd:
+    section: S7
+    required: true
+  cv: null
+  compare: jd_only
+  note: 新建(0→1)/扩产(1→N)/量产稳定/降本改造。阶段不同,招的是两种人(建厂经验 vs 运营降本)。

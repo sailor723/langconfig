@@ -107,6 +107,9 @@ def _mock_value(code: str, jd: str, dept: str, role_label: str, prof: dict) -> t
         'F.JD_ACTIVITY_TEXT': ('（按职责条目执行，频次待定）', '客户的事务表述表为空'),
         'F.JD_ACTIVITY_FREQ': ('（按职责条目执行，频次待定）', '客户的事务表述表为空'),
         'F.REPORTS_TO': ('部门主管', '原文「直接上司」栏为空；按组织层级模拟'),
+        'F.JD_DELIVERY_SCOPE': ('成套（供货 + 调试）', '客户未写交付范围；按公司画像的成套供货口径'),
+        'F.JD_SITE_DUTY': ('项目期常驻', '客户未写驻场要求；按制造现场岗位惯例模拟'),
+        'F.JD_PLANT_STAGE': ('扩产（1→N）', '客户未写基地/产线阶段；按公司当前阶段模拟'),
     }
     return table.get(code, ('（待客户补）', '客户稿没有这一项，也没有画像默认值'))
 
@@ -204,6 +207,8 @@ def main() -> int:
     ap.add_argument('--jd')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--force', action='store_true', help='覆盖已存在的填充稿')
+    ap.add_argument('--merge', action='store_true',
+                    help='只补齐旧稿缺的字段，保留已有（含手改）的格子')
     args = ap.parse_args()
     jds = sorted(p.stem for p in LINKS.glob('*.yaml')) if args.all else [args.jd or '']
     if not jds or not jds[0]:
@@ -212,15 +217,29 @@ def main() -> int:
     rc = 0
     for jd in jds:
         dst = DRAFT_DIR / f'{jd}.fill.yaml'
-        if dst.is_file() and not args.force:
-            print(f'{jd}: 已有填充稿，跳过（--force 覆盖）')
+        if dst.is_file() and not args.force and not args.merge:
+            print(f'{jd}: 已有填充稿，跳过（--force 覆盖 / --merge 补缺）')
             continue
         data = build_fill(jd)
+        if dst.is_file() and args.merge:
+            old = (yaml.safe_load(dst.read_text(encoding='utf-8')) or {})
+            old_over = old.get('overrides') or {}
+            added = [c for c in data['overrides'] if c not in old_over]
+            stale = [c for c in old_over if c not in data['overrides']]
+            merged = dict(old_over)
+            for c in added:
+                merged[c] = data['overrides'][c]
+            data['overrides'] = merged
+            data['counts'] = dict(data.get('counts') or {}, merged_from_old=len(old_over),
+                                  added=len(added), dropped_stale=len(stale))
+            print(f'{jd}: 合并 → 保留 {len(old_over)} 格 · 新增 {len(added)} 格'
+                  f' · 模板已无 {len(stale)} 格')
         dst.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=110),
                        encoding='utf-8')
         n_mock = sum(1 for v in data['overrides'].values() if v.get('basis') == 'mock')
         n_cite = len(data['overrides']) - n_mock
-        print(f'{jd}: 40 格 → 引用/HR {n_cite} · AI 模拟 {n_mock} → {dst.relative_to(ROOT)}')
+        print(f'{jd}: {len(data["overrides"])} 格 → 引用/HR {n_cite} · AI 模拟 {n_mock}'
+              f' → {dst.relative_to(ROOT)}')
     return rc
 
 
