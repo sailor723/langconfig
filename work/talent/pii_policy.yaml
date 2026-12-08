@@ -1,0 +1,716 @@
+# PII 策略 —— 由 backend/scripts/talent/build_pii_policy.py 派生，不要手改。
+#
+# 判据：被判的字段（requirement_library 的 attribute → component 的 prop → field_schema）
+#       按判定粒度保留；不被判的身份字段一律删或代名化；照片一律剥离。
+# 覆盖表（判断题 + 理由）在生成器里，改那里，别改这里。
+
+version: 1
+scope: 东莞制造业 · 10 份职务说明书 × 270 份简历
+measured: '2026-11-20'
+derived_from:
+- work/talent/field_schema.yaml
+- work/talent/component_catalog.yaml
+- work/talent/requirement_library.yaml
+principle: 被判的字段按判定粒度保留；不被判的身份字段一律删或代名化；照片一律剥离。
+judged_props:
+- age
+- avg_tenure_years
+- commute_ok
+- education_rank
+- full_time
+- gender
+- hasCertification
+- hasClearance
+- major
+- notice_weeks
+- recent5y_segments
+- salary_max_k
+- years_stated
+operation_classes:
+  redact: 删除，不还原（判定链不读 + 高识别/高歧视风险）
+  pseudonymise: 换成代号，凭 vault 可逆（要指代，不要身份）
+  generalise: 降精度到判定需要的粒度，不可逆（要值，不要精度）
+  keep: 原样保留（JD 侧的岗位/作业/条件等非个人信息）
+  keep_fact_only: 只留事实（有/无/未知），不留原文
+redaction_token: '[已删除]'
+code_prefixes:
+- CAND
+- CLEAR
+- CONTACT
+- DOC
+- ORG
+- PERSON
+- SCHOOL
+entities:
+- kind: phone
+  label: 手机号
+  pattern: (?<![0-9A-Za-z])1[3-9]\d{9}(?![0-9A-Za-z])
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 中国大陆手机号；判定链不读号码，但面试要约需要联系能力
+- kind: landline
+  label: 固定电话
+  pattern: (?<![0-9A-Za-z])0\d{2,3}[-－\s]?\d{7,8}(?![0-9A-Za-z])
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 同手机号
+- kind: email
+  label: 邮箱
+  pattern: '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 同手机号
+- kind: id_card
+  label: 身份证号
+  pattern: (?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z])
+  class: redact
+  reason: 含出生日期 + 籍贯 + 性别，且是唯一标识；判定链一个都不需要
+- kind: bank_card
+  label: 银行卡号
+  pattern: (?<!\d)(?:62|4\d|5[1-5])\d{14,17}(?!\d)
+  class: redact
+  reason: 财务信息，判定不读
+- kind: wechat
+  label: 微信号/QQ
+  pattern: (?:微信|wechat|WeChat|QQ)\s*[:：]?\s*[A-Za-z0-9_\-]{5,20}
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 直接联系标识符
+- kind: phone_masked
+  label: 手机号（导出时已打星）
+  pattern: (?<!\d)1\d{2}\*{2,6}\d{3,4}(?!\d)
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 导出方打星不等于匿名：前 3 位 + 后 4 位足以定位到人
+- kind: id_masked
+  label: 身份证（打星）
+  pattern: (?<!\d)\d{6}\*{4,12}\d{3,4}[\dXx]?(?!\d)
+  class: redact
+  reason: 同 id_card
+- kind: email_masked
+  label: 邮箱（打星）
+  pattern: '[A-Za-z0-9._%+\-]{0,20}\*{2,}[A-Za-z0-9._%+\-]*@[A-Za-z0-9.*\-]{2,}'
+  class: pseudonymise
+  code_prefix: CONTACT
+  reason: 同 email
+- kind: name_masked
+  label: 姓名（打星）
+  pattern: '[\u4e00-\u9fa5]{1,2}\s*\*{1,4}\s*\*?'
+  class: pseudonymise
+  code_prefix: CAND
+  reason: 姓 + 星号仍可配合年龄/公司/年限锁定到人；换成本文件的候选人代号
+- kind: export_token
+  label: 导出水印/内部编号
+  pattern: (?<![A-Za-z0-9])[A-Za-z0-9_\-]{28,}~{0,3}(?![A-Za-z0-9])
+  class: redact
+  reason: 招聘平台导出时嵌进去的水印/追踪串，判定不读，留着只会泄漏来源
+- kind: marital
+  label: 婚姻状况（无标签写法）
+  pattern: (未婚|已婚|离异|离婚|丧偶)
+  class: redact
+  reason: 婚育状况：最高法律风险，判定不读
+- kind: politics
+  label: 政治面貌
+  pattern: (中共党员|预备党员|共青团员|民主党派|群众(?=[\s|｜，,。]|$))
+  class: redact
+  reason: 政治面貌：与岗位能力无关，且是可诉的筛选因子
+- kind: ethnicity
+  label: 民族
+  pattern: ([\u4e00-\u9fa5]{1,3}族)(?=[\s|｜，,。]|$)
+  class: redact
+  reason: 民族：与岗位能力无关，且是可诉的筛选因子
+- kind: body_metric
+  label: 身高/体重
+  pattern: (?<!\d)\d{3}\s*(?:CM|cm|厘米)(?![\u4e00-\u9fa5])|(?<!\d)\d{2,3}\s*(?:KG|kg|公斤)
+  class: redact
+  reason: 身高体重：除少数法定岗位外与能力无关，且是最容易误用的筛选因子
+- kind: url
+  label: 个人主页/网盘链接
+  pattern: https?://[^\s，。；)）]+
+  class: redact
+  reason: 常指向含照片/全文的外部页面
+images:
+  action: strip
+  keep_fact: has_photo
+  formats:
+  - docx
+  - pdf
+  reason: 照片是最强的再识别手段之一，且判定链从不读照片。剥离而不是打码：打码后的文件仍可被逆向，且会把 OCR/版面路径继续喂给下游
+vault:
+  path_env: LANGCONFIG_PII_VAULT
+  default: pii_vault/（仓库根，gitignored）
+  files:
+    mapping: mapping.csv
+    access: access.log
+  constraints:
+  - 不在 work/ 或 work/talent/ 下
+  - 不在 git 里（.gitignore 覆盖）
+  - 权限 600，仅 owner 可读
+  who_holds: 本机 owner；客户要用时按 access.log 申请解匿
+fields:
+- id: F.AGE
+  label: 年龄
+  dimension: A
+  cv_prop: age
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=age），按判定粒度保留
+- id: F.CERTIFICATION
+  label: 资格证书
+  dimension: F
+  cv_prop: hasCertification
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=hasCertification），按判定粒度保留
+- id: F.EDU_LEVEL
+  label: 学历
+  dimension: B
+  cv_prop: education_rank
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=education_rank），按判定粒度保留
+- id: F.EDU_MAJOR
+  label: 专业
+  dimension: B
+  cv_prop: major
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=major），按判定粒度保留
+- id: F.EXP_ACTIVITY
+  label: 活动经验
+  dimension: C
+  cv_prop: activity_experience
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.EXP_YEARS
+  label: 总年限
+  dimension: C
+  cv_prop: years_stated
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=years_stated），按判定粒度保留
+- id: F.GENDER
+  label: 性别
+  dimension: A
+  cv_prop: gender
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=gender），按判定粒度保留
+- id: F.SKILL
+  label: 技能
+  dimension: D
+  cv_prop: hasSkill
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.CLEARANCE
+  label: 法律记录 / 无犯罪
+  dimension: G
+  cv_prop: null
+  judged: false
+  class: keep_fact_only
+  reason: 「有没有法律记录」这个事实可能被判；记录本身、文号、日期一律不留
+- id: F.COMPETENCY
+  label: 职业素养
+  dimension: E
+  cv_prop: competency
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.EDU_FULLTIME
+  label: 是否全日制
+  dimension: B
+  cv_prop: full_time
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=full_time），按判定粒度保留
+- id: F.EXP_DOMAIN
+  label: 职能域
+  dimension: C
+  cv_prop: domain
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.EXP_INDUSTRY
+  label: 行业
+  dimension: C
+  cv_prop: industry
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.JOB_TITLE
+  label: 职务名称
+  dimension: null
+  cv_prop: jobTitle
+  judged: false
+  class: keep
+  reason: 候选人档案字段，判断为不构成直接身份标识
+- id: F.LANGUAGE_LEVEL
+  label: 语言熟练度
+  dimension: H
+  cv_prop: language_level
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.SALARY
+  label: 薪资
+  dimension: null
+  cv_prop: salary
+  judged: false
+  class: generalise
+  reason: JD 侧期望薪资同样是区间口径
+- id: F.WORK_LOCATION
+  label: 工作地点
+  dimension: null
+  cv_prop: workLocation
+  judged: false
+  class: generalise
+  reason: 精确到城市；门牌/小区删除
+- id: F.DEPARTMENT
+  label: 隶属部门
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_AI_FIT
+  label: AI 可否替代
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_DURATION
+  label: 时长
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_FORM
+  label: 关联表单
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_FREQ
+  label: 频次(日/周/月/年/偶发)
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_SEQ
+  label: 序号
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_SOP
+  label: 操作标准流程
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ACTIVITY_TEXT
+  label: 内容
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_APPROVERS
+  label: 核准/审核/制订
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: redact
+  reason: 核准/审核/制订是**人名**，且判定链不读（属文档控制）
+- id: F.JD_CLEAN_RECORD
+  label: 无犯罪/无行政处罚
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep_fact_only
+  reason: 同上
+- id: F.JD_CONFIDENTIALITY
+  label: 保密/数据保密
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_CONTRACT_TYPE
+  label: 用工类型/合同
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_DATE_POSTED
+  label: 发布日期
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_DOC_NUMBER
+  label: 文件编号
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: redact
+  reason: 文件编号可反推公司内部体系；判定不读
+- id: F.JD_DUTY_COMPETENCY
+  label: 职责对应能力
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_DUTY_ITEMS
+  label: 职责条目
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_DUTY_WEIGHT
+  label: 职责权重
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_ENVIRONMENT
+  label: 环境(噪音/粉尘/温度)
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_FIRST_ISSUED
+  label: 首次发行日
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_HEADCOUNT
+  label: 编制/招聘人数
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_HIRING_REASON
+  label: 招聘原因
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_JOB_GRADE
+  label: 职级
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_JOB_PURPOSE
+  label: 岗位目的
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_NON_COMPETE
+  label: 竞业限制
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_OCCUPATION_CODE
+  label: 职业编码
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_PAGE_COUNT
+  label: 页数
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_PHYSICAL_DEMAND
+  label: 体力/站立/搬运
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_POSTING_CHANNEL
+  label: 发布渠道
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_PPE
+  label: 劳保/防护
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_PROBATION
+  label: 试用期
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_REVISION_HISTORY
+  label: 修订履历
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_SOCIAL_INSURANCE
+  label: 社保
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_SUCCESS_CRITERIA
+  label: 关键成功指标
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_TRAVEL
+  label: 出差
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_VALID_UNTIL
+  label: 有效期/截止
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_VERSION
+  label: 版本
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_WORK_HOURS
+  label: 工时
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.JD_WORK_LOCATION
+  label: 工作地点/厂区
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: generalise
+  reason: 同上（JD 侧的厂区/地点）
+- id: F.REPORTS_TO
+  label: 直接上司
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: redact
+  reason: 直接上司是**人名**；判定读的是「有没有下属」（F.SUPERVISES）
+- id: F.SHIFT
+  label: 班制
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段
+- id: F.SUPERVISES
+  label: 直接下属
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.AVAILABILITY
+  label: 到岗日期
+  dimension: null
+  cv_prop: notice_weeks
+  judged: true
+  class: keep
+  reason: 判定链读这个字段（prop=notice_weeks），按判定粒度保留
+- id: F.CV_BIRTH_DATE
+  label: 出生年月
+  dimension: null
+  cv_prop: birthDate
+  judged: false
+  class: generalise
+  reason: 出生日期降精度为年龄（A.2 是判定项：25~40 岁区间）；日期本身删除
+- id: F.CV_CURRENT_SALARY
+  label: 目前年薪
+  dimension: null
+  cv_prop: current_salary_k
+  judged: false
+  class: generalise
+  reason: 薪酬留档（K 区间），精确数字删除
+- id: F.CV_EDU_PERIOD
+  label: 起止时间
+  dimension: null
+  cv_prop: edu_period
+  judged: false
+  class: keep
+  reason: 候选人档案字段，判断为不构成直接身份标识
+- id: F.CV_EMAIL
+  label: 电子邮箱
+  dimension: null
+  cv_prop: email
+  judged: false
+  class: pseudonymise
+  reason: 同电话
+  code_prefix: CONTACT
+- id: F.CV_EMPLOYER
+  label: 公司名称
+  dimension: null
+  cv_prop: employer
+  judged: false
+  class: pseudonymise
+  reason: 公司名可能反推出雇主是谁；行业与职能域另有字段（F.EXP_INDUSTRY / F.EXP_DOMAIN）保留
+  code_prefix: ORG
+- id: F.CV_FULL_NAME
+  label: 姓名
+  dimension: null
+  cv_prop: fullName
+  judged: false
+  class: pseudonymise
+  reason: 姓名是直接标识符；代号必须不含姓氏/年龄/岗位（现在的文件名 `黄___7年` 就是反例）
+  code_prefix: CAND
+- id: F.CV_INSTITUTION
+  label: 毕业院校
+  dimension: null
+  cv_prop: institution
+  judged: false
+  class: generalise
+  reason: 校名可反推到人（小城市院校 + 专业 + 年限）；判定只需要院校层次
+- id: F.CV_JOB_TYPE
+  label: 求职类型
+  dimension: null
+  cv_prop: job_type
+  judged: false
+  class: keep
+  reason: 候选人档案字段，判断为不构成直接身份标识
+- id: F.CV_LANGUAGE
+  label: 语言能力
+  dimension: null
+  cv_prop: language
+  judged: false
+  class: keep
+  reason: 候选人档案字段，判断为不构成直接身份标识
+- id: F.CV_MARITAL_STATUS
+  label: 婚姻状况
+  dimension: null
+  cv_prop: marital
+  judged: false
+  class: redact
+  reason: 婚育状况：法律风险最高的字段之一，判定链不读
+- id: F.CV_NATIVE_PLACE
+  label: 籍贯
+  dimension: null
+  cv_prop: hometown
+  judged: false
+  class: redact
+  reason: 籍贯 = 地域歧视风险 + 准标识；判定链不读
+- id: F.CV_PHONE
+  label: 联系电话
+  dimension: null
+  cv_prop: phone
+  judged: false
+  class: pseudonymise
+  reason: 联系能力要留（面试要约人），号码本身不留；vault 里可逆
+  code_prefix: CONTACT
+- id: F.CV_PROJECTS
+  label: 项目经验
+  dimension: null
+  cv_prop: projects
+  judged: false
+  class: pseudonymise
+  reason: 自由文本，常含客户名/同事名/项目代号；判定不读原文，读的是能力
+  code_prefix: DOC
+- id: F.CV_TRAININGS
+  label: 培训经历
+  dimension: null
+  cv_prop: trainings
+  judged: false
+  class: pseudonymise
+  reason: 自由文本，常含机构名与人名
+  code_prefix: DOC
+- id: F.MGMT_CATEGORY
+  label: 岗位类别
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.TEAM_GOAL
+  label: 团队/部门目标
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.MGMT_SPAN
+  label: 管理幅度
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.BUDGET_OWNERSHIP
+  label: 预算与成本责任
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.DECISION_AUTHORITY
+  label: 决策权限
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.CROSS_DEPT
+  label: 跨部门接口
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: JD 侧岗位/作业/条件字段（非个人信息）
+- id: F.SHIFT_HANDOVER
+  label: 排班与交接
+  dimension: null
+  cv_prop: null
+  judged: false
+  class: keep
+  reason: 判定用到的岗位/作业条件字段

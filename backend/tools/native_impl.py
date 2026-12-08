@@ -6540,6 +6540,93 @@ def db_rename_column(db_name: str, table: str, column: str, new_name: str, confi
 
 
 @tool
+def pii_scan(path: str = "", text: str = "", limit: int = 20) -> str:
+    """Curator 的眼睛：扫一份已清洗的文本（或一个目录），报**还剩什么必须处理**。
+
+    用它之前：先看清你在扫的是 `masked/` —— raw 原件与 `pii_vault/` 都不在我的可读范围里，我会拒绝。
+
+    我不返回原文：每条命中只有规则名、值的 sha256 前缀和字符位置。这样"给它看一眼"不会把 PII 又搬一遍。
+
+    Returns 每条命中一行，末尾一行汇总；没有命中就是"这一份干净"。
+    """
+    import pathlib as _pl
+    import sys as _sys
+
+    backend_dir = _pl.Path(__file__).resolve().parents[1]
+    if str(backend_dir) not in _sys.path:
+        _sys.path.insert(0, str(backend_dir))
+    from scripts.talent.pii_mask import detect, load_policy   # 同一个策略，不另写一套
+
+    policy = load_policy()
+
+    def _scan_text(body: str, where: str) -> list[str]:
+        hits = detect(body, policy)
+        return [f"  {h['rule']:<22} ${h['before_sha'][:12]}  @{where}:{h['span'][0]}" for h in hits]
+
+    lines: list[str] = []
+    targets: list[tuple[str, str]] = []
+    where_read = ""
+    if text:
+        targets.append(("text", text))
+    if path:
+        resolved, err = _resolve_sandbox_path(path)
+        if err:
+            return err
+        if "pii_vault" in resolved.parts:
+            return "REFUSED: pii_vault 是代号↔原文的映射，不在任何 agent 的读范围里"
+        where_read = str(resolved)
+        if not resolved.exists():
+            return f"ERROR: 找不到 {resolved}（路径存在性也要报，不能算 PASS）"
+        if resolved.is_dir():
+            for f in sorted(resolved.rglob("*")):
+                if f.is_file() and not f.name.startswith("._"):
+                    body = _read_text_for_scan(f)
+                    if body:
+                        targets.append((str(f.name), body))
+        else:
+            body = _read_text_for_scan(resolved)
+            if body:
+                targets.append((resolved.name, body))
+    if not targets:
+        return "ERROR: 给 path 或 text（path 可以是文件或目录）"
+
+    total = 0
+    for where, body in targets:
+        if not body:
+            continue
+        found = _scan_text(body, where)
+        total += len(found)
+        lines.extend(found[:limit])
+    if not targets:
+        return (f"ERROR: {where_read or '(text)'} 读不到任何文本（目录空、格式不支持或全是二进制）"
+                " —— 这不算通过")
+    if total == 0:
+        return f"PASS: {where_read or '(text)'} · 扫了 {len(targets)} 个对象，没有发现未处理的 PII"
+    head = f"FAIL: {total} 条未处理（显示前 {min(total, len(lines))} 条）"
+    return "\n".join([head] + lines)
+
+
+def _read_text_for_scan(path) -> str:
+    """统一取文本：txt/md/yaml/json/csv/ttl 直读；docx 取段落；pdf 取文字层。"""
+    suffix = path.suffix.lower()
+    try:
+        if suffix in (".txt", ".md", ".yaml", ".yml", ".json", ".csv", ".ttl"):
+            return path.read_text(encoding="utf-8", errors="replace")
+        if suffix == ".docx":
+            import docx
+            d = docx.Document(str(path))
+            return "\n".join(p.text for p in d.paragraphs)
+        if suffix == ".pdf":
+            import fitz
+            doc = fitz.open(str(path))
+            body = "\n".join(page.get_text() for page in doc)
+            doc.close()
+            return body
+    except Exception:
+        return ""
+    return ""
+
+
 def list_files(path: str = "", pattern: str = "*") -> str:
     """
     用我：看工作区里有什么——列目录（文件 + 子目录 + 大小）。找用户刚上传的文件就用它。

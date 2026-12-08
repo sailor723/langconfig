@@ -1,0 +1,102 @@
+version: 1
+generated_by: Curator
+files_scanned: 270          # pii_scan 覆盖的对象数
+files_read_in_context: 3    # 逐行读过上下文的：CAND-0026 / CAND-9d31 / CAND-b60f
+
+# 说明（给审阅的人）：
+# 1) pii_scan(path="data/talent/masked") 返回 PASS —— 这只代表"没有命中规则"，
+#    下面这些全部是读过上下文才看得出来的残留，规则层认不出它们。
+# 2) 本轮拿不到字节偏移：pii_scan 只回规则命中，read_any_file 只回行号，
+#    所以 span 留 null，改用 locator（line:col）定位，避免写一个假的数字。
+# 3) 全文不抄原文：只给位置、规则、理由、值的 sha256 前 8 位。
+
+proposals:
+  - file: CAND-9d31.txt
+    rule: F.CV_SCHOOL
+    span: null
+    locator: "L104:C0-C6"
+    text_sha256_8: ""
+    suggestion: pseudonymise
+    why: 教育经历里中文校名原文仍在，紧跟着专业与年份；同一行的公司/学校在别处都已换成 SCHOOL-*/ORG-* 代号，此处是漏网。
+    confidence: high
+
+  - file: CAND-b60f.txt
+    rule: F.CV_SCHOOL
+    span: null
+    locator: "L56:C0-C8"
+    text_sha: ""
+    suggestion: pseudonymise
+    why: 教育经历首行校名原文（职业院校）+ 学历 + 专业，三件合起来是可回溯的准标识；策略要求院校代名化/降粒度。
+    confidence: high
+
+  - file: CAND-b60f.txt
+    rule: F.CV_SCHOOL
+    span: null
+    locator: "L59:C0-C8"
+    suggestion: pseudonymise
+    why: 第二条教育经历同样是校名原文，未换成 SCHOOL-* 代号。
+    confidence: high
+
+  - file: CAND-0026.txt
+    rule: F.CV_SCHOOL
+    span: null
+    locator: "L71:C0-C11"
+    suggestion: pseudonymise
+    why: 校名原文与代号 SCHOOL-1ce2 同时出现——代号是后补上去的，原文没被替换掉，等于代名化失效。
+    confidence: high
+
+  - file: CAND-b60f.txt
+    rule: F.TEXT_ENTITY（自由文本实体 → 公司）
+    span: null
+    locator: "L46:C0-C9; L48:C12-C21"
+    suggestion: pseudonymise
+    why: 项目经历里的项目名称直接写了客户公司名（客户方品牌），且在两处重复出现；正文里"客户/供应商审核"等公司实体都已代名化，此处漏网。判定链会读到项目经历。
+    confidence: high
+
+  - file: CAND-b60f.txt
+    rule: F.CV_PHONE
+    span: null
+    locator: "L4:C10-C23"
+    suggestion: redact
+    why: 联系电话只做了部分掩码，首尾仍在且格式被 OCR 打乱，一位字符还从数字变成了字母；按"部分残留≠已脱敏"，整段应删或整体代名化。
+    confidence: high
+
+  - file: CAND-b60f.txt
+    rule: F.EXPORT_WATERMARK（导出水印/源文件指纹）
+    span: null
+    locator: "L1:C0-C16"
+    suggestion: redact
+    why: 文件首行是一串 16 位十六进制串，紧跟"[已删除]"；这是上游导出时带进来的源文件指纹/水印，不属于简历内容，且能把这份掩码文件指回原始文件。
+    confidence: high
+
+  - file: CAND-9d31.txt
+    rule: F.CV_NAME
+    span: null
+    locator: "L1:C0-C3"
+    suggestion: pseudonymise
+    why: 姓名只做了一半——姓还在、名打了码，属于"半截姓名"；单个姓+简历其余字段仍是准标识，应整体换成 PERSON-* 代号而不是留半个。
+    confidence: medium
+
+  - file: CAND-b60f.txt
+    rule: F.CV_NAME
+    span: null
+    locator: "L2:C9-C12"
+    suggestion: pseudonymise
+    why: 与上条同型：姓名位置只剩打码符号，代号前缀与姓名残迹混在同一行，掩码方式不统一，建议统一替换成 PERSON-* 代号。
+    confidence: medium
+
+unknowns:
+  - file: CAND-0026.txt
+    locator: "L5:C25-C33"
+    text_sha: "pending"          # 未取到（不给原文）
+    why: 邮箱位只剩三段碎片，无法判断这到底是"邮箱已被打散"还是"原本就没有邮箱、这是 OCR 噪声"。判不了 → 不给高置信度建议，请人工看一眼再定 redact 还是放过。
+
+  - file: CAND-0026.txt
+    locator: "L3:C38-C39"
+    text_sha: "pending"
+    why: 姓名行末尾单独一个字母，可能是姓名拼音首字母，也可能是排版残留；单字符无法定性，无法判断要不要代名化。
+
+  - file: CAND-b60f.txt
+    locator: "L19;C24;C27;C33;C38（公司位）"
+    text_sha: "pending"
+    why: 多处 ORG-* 代号连写并夹着英文残片（如代号+代号+"ARLE"），分不清是"两家公司名被连着代名化"还是"OCR 把一家公司名切成了两段"。这影响"工作经历年限是否可核对"，需要清洗层回看该字段的切分规则。
