@@ -73,7 +73,16 @@ def extract_text(doc: pathlib.Path, out: pathlib.Path) -> str:
                 if cells:
                     chunks.append(" | ".join(cells))
         text = "\n".join(chunks)
+    elif suffix in (".txt", ".md"):
+        text = doc.read_text(encoding="utf-8", errors="ignore")
+    elif suffix == ".pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:  # pragma: no cover
+            raise SystemExit(f"读 PDF 需要 pypdf: {exc}")
+        text = "\n".join((page.extract_text() or "") for page in PdfReader(str(doc)).pages)
     else:
+        # macOS 专用兜底：.doc/.docx 走 textutil。Linux 上把原件先转成 .txt 再喂。
         r = subprocess.run(["textutil", "-convert", "txt", "-stdout", str(doc)],
                            capture_output=True, text=True)
         if r.returncode != 0:
