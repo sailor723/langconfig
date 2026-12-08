@@ -25,6 +25,7 @@ TALENT = ROOT / "work" / "talent"
 DRAFT = TALENT / "cv_draft"
 PROFILE = ROOT / "backend" / "features" / "ontology" / "profiles" / "talent_v1" / "talent_v1_settings.json"
 CATALOG = TALENT / "component_catalog.yaml"
+FACTS = TALENT / "cv_facts.json"
 
 
 def load_profile() -> tuple[str, pathlib.Path]:
@@ -81,7 +82,31 @@ def main() -> int:
             skills.append(cid)
             triples.append(f"<{ns}{args.id}> <{ns}hasSkill> <{ns}{cid}> .")
 
+    # ── cv_facts.json：overlay_llm 的数据源（专业/年限/性别/技能明细都靠它）
+    def fact(field_key: str, draft_key: str, basis: str = "stated") -> dict | None:
+        item = raw.get(draft_key) or {}
+        if item.get("value") is None or not item.get("quote"):
+            return None
+        return {"value": item["value"], "basis": basis,
+                "quote": item.get("quote"), "why": item.get("why")}
+
+    facts_entry: dict = {"source_file": doc.get("source_file") or ""}
+    for out_key, draft_key in (("age", "age"), ("education_rank", "education_rank"),
+                               ("major", "major"), ("gender", "gender"),
+                               ("full_time", "full_time")):
+        f = fact(out_key, draft_key)
+        if f:
+            facts_entry[out_key] = f
+    y = fact("years", "years_experience")
+    if y:
+        facts_entry["years"] = y
+    sk_items = [{"name": s["name"], "quote": s["quote"]}
+                for s in (raw.get("skills") or []) if s.get("name") and s.get("quote")]
+    if sk_items:
+        facts_entry["skills"] = {"value": sk_items, "basis": "stated"}
+
     print(f"候选人 {args.id} → {abox.relative_to(ROOT)}")
+    print(f"  cv_facts.json 字段: {', '.join(k for k in facts_entry if k != 'source_file')}")
     print(f"  三元组 {len(triples)} 条（技能 {len(skills)}）")
     for t in triples:
         print("   ", t)
@@ -94,11 +119,19 @@ def main() -> int:
 
     text = abox.read_text(encoding="utf-8")
     if f"<{ns}{args.id}>" in text:
-        print("ABox 里已有该候选人 —— 先手工确认是否要覆盖，本脚本不覆盖。")
-        return 3
-    abox.write_text(text.rstrip("\n") + "\n\n# ── promote_cv 追加 ──\n" + "\n".join(triples) + "\n",
-                    encoding="utf-8")
-    print(f"已追加 {len(triples)} 条到 {abox.relative_to(ROOT)}")
+        print("ABox 里已有该候选人 —— 跳过三元组，只补 cv_facts.json。")
+    else:
+        abox.write_text(text.rstrip("\n") + "\n\n# ── promote_cv 追加 ──\n"
+                        + "\n".join(triples) + "\n", encoding="utf-8")
+        print(f"已追加 {len(triples)} 条到 {abox.relative_to(ROOT)}")
+
+    facts = json.loads(FACTS.read_text(encoding="utf-8")) if FACTS.is_file() else {}
+    if args.id in facts:
+        print(f"cv_facts.json 里已有 {args.id} —— 不覆盖（先手工删）")
+    else:
+        facts[args.id] = facts_entry
+        FACTS.write_text(json.dumps(facts, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"cv_facts.json 追加 {args.id}（现 {len(facts)} 条）")
     return 0
 
 
