@@ -97,7 +97,10 @@ def main() -> int:
                 return cid, f'解析不全: 缺 {len(missing)} 条'
             arch = {
                 'jd': args.jd, 'candidate': cid, 'schema': 'talent.llm_verdicts/v1',
-                'model': 'deepseek-chat', 'temperature': 0,
+                # 存档必须写**真实**模型名：本地模式跑出来的判定和 deepseek 的不是一回事，
+                # 混在一起就再也分不清哪份是哪份了。
+                'model': __import__('os').getenv('TALENT_LLM_MODEL') or 'deepseek-chat',
+                'temperature': 0,
                 'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest()[:16],
                 'runs': {1: {'output_sha256': hashlib.sha256(out.encode()).hexdigest()[:16],
                              'chars': len(out)}},

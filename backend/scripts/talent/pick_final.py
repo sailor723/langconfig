@@ -60,6 +60,22 @@ def load_inputs(jd: str):
     return cat, lib, link, atts
 
 
+_DATA_CLASS: dict[str, str] = {}
+
+
+def data_class_of(req_id: str) -> str:
+    """要求的数据类别（fact / capability / soft）。
+
+    组合 C 的规则要按类别分叉：**事实格**不允许"没有引用"的 LLM 判定，
+    能力格本来就靠散文判，不该被同一条规则锁死。
+    """
+    if not _DATA_CLASS:
+        raw = yaml.safe_load(LIBRARY.read_text(encoding="utf-8"))
+        for r in raw.get("requirements") or []:
+            _DATA_CLASS[r["id"]] = (r.get("data_class") or "").strip()
+    return _DATA_CLASS.get(req_id, "")
+
+
 ARCHIVE = ROOT / "work" / "talent" / "llm_verdicts"
 CONFLICTS = ROOT / "work" / "talent" / "conflicts"
 
@@ -98,7 +114,18 @@ def apply_combo_c(cid: str, jd: str, onto: dict, link: dict) -> tuple[dict, list
             out[req_id] = dict(onto[req_id], 来源="本体(LLM 未读到)",
                                llm_unknown=True)
         elif o == "未知":
-            # 本体判未知、LLM 有结论 → 这是 LLM 真正补缺口的地方
+            # 本体判未知、LLM 有结论 → 这是 LLM 真正补缺口的地方。**但事实格（fact）要引用**。
+            # 实测（本地 qwen2.5:3b，2026-11-26）：C-01「某领域年限不低于 3 年」本体判未知，
+            # 3B 模型拿**总年限 13 年**当领域年限判了「满足」，理由只有 `13 >= 3`、quote=null ——
+            # 一条事实就这样被补进去了。规则：无引用的事实格判定不算判定，进复议。
+            cls = data_class_of(req_id)
+            if cls == "fact" and l in ("满足", "不满足") and not (cell.get("quote") or "").strip():
+                out[req_id] = {"state": "复议", "why": f"本体:未知 / LLM:{l}（无引用，不进事实格）",
+                               "citation": rid, "来源": "冲突待裁", "llm_why": cell.get("why")}
+                conflicts.append({"clause": rid, "name": c.get("requirement"),
+                                  "ontology": o, "llm": l, "llm_why": cell.get("why"),
+                                  "llm_quote": None})
+                continue
             out[req_id] = {"state": l, "why": cell.get("why") or "",
                            "citation": rid, "来源": "LLM 补缺口",
                            "llm_quote": cell.get("quote")}
