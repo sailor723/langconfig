@@ -1000,6 +1000,25 @@ requirements:
     过期证等同无证,要看到有效期。
   data_class: fact
 
+- id: REQ-D-LOCALIZATION
+  name: 进口产品本地化策略与流程
+  dimension: D
+  attribute: null
+  kind: composite
+  op: holds
+  value_shape:
+    strategies: 本地化策略与流程
+    tier: 主导 / 参与 / 只了解
+  components: []
+  assessable: false
+  gap: 组件未建（54 个组件无水处理/本地化类）→ 暂不入自动评分，由一面按三档问
+  note: |
+    进口产品的本地化（localization）与海外属地化投资不是一回事：前者是把进口件在国内
+    做出来（BOM 替代、供应商开发、工艺验证），后者是在海外建产能。
+    JD 原话「Knowledge of localization strategies and procedures for imported products」。
+    由 LLM 在 RYRXVY5R 的起草中提议，人工采纳为新要求。
+  data_class: fact
+
 gaps:
 - id: P5
   what: 5WHY 在 JD 原文里出现,但没有组件

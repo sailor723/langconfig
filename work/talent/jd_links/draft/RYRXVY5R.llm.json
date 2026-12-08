@@ -1,0 +1,89 @@
+[
+ {
+  "quote": "Bachelor’s degree or higher",
+  "line": 24,
+  "dimension": "B",
+  "tier": "essential",
+  "subject": "学历",
+  "requirement": "REQ-B-EDU-LEVEL",
+  "value": {
+   "num": 3
+  },
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "at least 3 years of relevant experience in the marine or water purification industry",
+  "line": 24,
+  "dimension": "C",
+  "tier": "essential",
+  "subject": "海洋或水净化行业经验年限",
+  "requirement": "REQ-C-YEARS-DOMAIN",
+  "value": {
+   "num": 3,
+   "domain": "海洋或水净化行业"
+  },
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "degrees in marine engineering, mechanical engineering, project management, or related disciplines are an advantage",
+  "line": 25,
+  "dimension": "B",
+  "tier": "desirable",
+  "subject": "专业",
+  "requirement": "REQ-B-MAJOR",
+  "value": {
+   "in": [
+    "marine engineering",
+    "mechanical engineering",
+    "project management",
+    "related disciplines"
+   ]
+  },
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "3 years or above of operations/production management experience",
+  "line": 27,
+  "dimension": "C",
+  "tier": "essential",
+  "subject": "运营/生产管理年限",
+  "requirement": "REQ-C-PROD-MGMT-YEARS",
+  "value": {
+   "num": 3,
+   "domain": "运营/生产管理"
+  },
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "background in shipyard or marine equipment manufacturing is a plus",
+  "line": 27,
+  "dimension": "C",
+  "tier": "desirable",
+  "subject": "船厂或海洋设备制造背景",
+  "requirement": "REQ-C-YEARS-DOMAIN",
+  "value": {
+   "domain": "船厂或海洋设备制造"
+  },
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "familiarity with marine engine water treatment systems is desirable",
+  "line": 28,
+  "dimension": "D",
+  "tier": "desirable",
+  "subject": "船用发动机水处理系统",
+  "requirement": "REQ-D-WT-PROCESS",
+  "value": null,
+  "measurable_from_resume": true
+ },
+ {
+  "quote": "Knowledge of localization strategies and procedures for imported products",
+  "line": 30,
+  "dimension": "D",
+  "tier": "essential",
+  "subject": "进口产品本地化策略与流程",
+  "requirement": "REQ-D-LOCALIZATION",
+  "value": null,
+  "measurable_from_resume": true
+ }
+]

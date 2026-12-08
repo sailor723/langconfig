@@ -95,4 +95,4 @@ env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 品质�
 env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 品质经理 --verify      # 只查:输入有没有变、结论有没有漂
 ```
 
-**输入指纹** `2e8c20f4371c21be` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。
+**输入指纹** `c6982852f69bc93c` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。

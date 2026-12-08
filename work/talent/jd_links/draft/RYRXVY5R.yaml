@@ -1,0 +1,122 @@
+jd: RYRXVY5R
+department: ''
+source_file: /root/intake/JD-RYRXVY5R.clean.txt
+source_text: work/talent/jd_links/_source/RYRXVY5R.txt
+extracted_with: textutil/openpyxl
+drafted_by: deepseek-chat, temperature=0 —— **草稿,未人工审核**
+review_status: draft
+count:
+  source_section: 任职资格
+  atomic_requirements: 7
+  count_note: LLM 从原文前 30 行抽出;粒度需人工审。
+citations:
+- id: RY-01
+  requirement: REQ-B-EDU-LEVEL
+  verbatim: Bachelor’s degree or higher
+  source_text:  Bachelor’s degree or higher, with at least 3 years of relevant experience in the marine or
+  txt_line: 24
+  tier: essential
+  value:
+    num: 3
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 学历
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-02
+  requirement: REQ-C-YEARS-DOMAIN
+  verbatim: at least 3 years of relevant experience in the marine or water purification industry
+  source_text: at least 3 years of relevant experience in the marine or water purification industry
+  txt_line: 24
+  tier: essential
+  value:
+    num: 3
+    domain: 海洋或水净化行业
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 海洋或水净化行业经验年限
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-03
+  requirement: REQ-B-MAJOR
+  verbatim: degrees in marine engineering, mechanical engineering, project management, or related disciplines are
+    an advantage
+  source_text: degrees in marine engineering, mechanical engineering, project management, or related disciplines
+    are an advantage
+  txt_line: 25
+  tier: desirable
+  value:
+    in:
+    - marine engineering
+    - mechanical engineering
+    - project management
+    - related disciplines
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 专业
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-04
+  requirement: REQ-C-PROD-MGMT-YEARS
+  verbatim: 3 years or above of operations/production management experience
+  source_text:  3 years or above of operations/production management experience; background in
+  txt_line: 27
+  tier: essential
+  value:
+    num: 3
+    domain: 运营/生产管理
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 运营/生产管理年限
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-05
+  requirement: REQ-C-YEARS-DOMAIN
+  verbatim: background in shipyard or marine equipment manufacturing is a plus
+  source_text: background in shipyard or marine equipment manufacturing is a plus
+  txt_line: 27
+  tier: desirable
+  value:
+    domain: 船厂或海洋设备制造
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 船厂或海洋设备制造背景
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-06
+  requirement: REQ-D-WT-PROCESS
+  verbatim: familiarity with marine engine water treatment systems is desirable
+  source_text: familiarity with marine engine water treatment systems is desirable
+  txt_line: 28
+  tier: desirable
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 船用发动机水处理系统
+    measurable_from_resume: true
+    requirement_reused: true
+  origin: client
+- id: RY-07
+  requirement: REQ-D-LOCALIZATION
+  verbatim: Knowledge of localization strategies and procedures for imported products
+  source_text:  Knowledge of localization strategies and procedures for imported products;
+  txt_line: 30
+  tier: essential
+  llm:
+    model: deepseek-chat
+    temperature: 0
+    subject: 进口产品本地化策略与流程
+    measurable_from_resume: true
+    requirement_reused: false
+  origin: client
+excluded: []

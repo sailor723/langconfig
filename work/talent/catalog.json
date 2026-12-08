@@ -975,6 +975,18 @@
    "op": "holds"
   },
   {
+   "id": "REQ-D-LOCALIZATION",
+   "name": "进口产品本地化策略与流程",
+   "name_en": null,
+   "dimension": "D",
+   "kind": "composite",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": null,
+   "op": "holds"
+  },
+  {
    "id": "REQ-D-NPI-PROCESS",
    "name": "新产品报价/样品/转量产流程",
    "name_en": "NPI: quotation / samples / ramp-up",
@@ -3975,7 +3987,7 @@
   "phase": "phase0",
   "categories": 22,
   "components": 54,
-  "requirements": 68,
+  "requirements": 69,
   "components_with_evidence_role": 15,
   "components_evidence_role_missing": [
    "skill_行政",
@@ -4051,6 +4063,7 @@
    "REQ-D-AI-TOOLS",
    "REQ-D-ATTENDANCE-SYSTEM",
    "REQ-D-BIZ-ETIQUETTE",
+   "REQ-D-LOCALIZATION",
    "REQ-D-NPI-PROCESS",
    "REQ-D-WT-PROCESS",
    "REQ-D-WT-STANDARD",

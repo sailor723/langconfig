@@ -96,4 +96,4 @@ env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 副总�
 env -u PGPORT .venv/bin/python -m scripts.talent.explain_rejection --jd 副总助理 --verify      # 只查:输入有没有变、结论有没有漂
 ```
 
-**输入指纹** `9f1391a9ae6832dc` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。
+**输入指纹** `10cc32bbb95c7636` —— JD 原文、阈值、本体词表、简历事实、一面记录,任何一样改了,这个指纹就变,旧说明自动过期。

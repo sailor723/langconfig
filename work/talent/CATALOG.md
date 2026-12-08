@@ -3,7 +3,7 @@
 > 这一层**不对应任何具体 JD 或简历**：只有分类、组件、要求，以及公司标准的 JD / CV 模板。
 > 数字由 `scripts/talent/build_catalog.py` 现算，不手写。
 
-> 分类 **22** · 组件 **54** · 要求 **68** · 标准 JD 模板 **51** 字段 · 标准 CV 模板 **32** 字段
+> 分类 **22** · 组件 **54** · 要求 **69** · 标准 JD 模板 **51** 字段 · 标准 CV 模板 **32** 字段
 
 > **版式统一**：所有 JD 共用同一份 40 字段版式（standard_templates.jd）；所有简历共用同一份 26 字段版式（standard_templates.cv）。具体某份 JD 的取值与缺口属于下一层，不在本目录里。
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | 组件**没标证据档** | **39** | 能力「满足」里有多少只是自述，答不出来 |
 | 组件**没有被任何要求挂** | **22** | 抽得出、判不到 |
-| 要求**不可判**（assessable=false） | **34** | 对所有人一样，不能拿来淘汰人 |
+| 要求**不可判**（assessable=false） | **35** | 对所有人一样，不能拿来淘汰人 |
 | 可判要求**没落到标准模板** | **0** | 判不了：要求提了，模板里没有落脚字段 |
 
 ## 一、分类与组件
@@ -435,6 +435,7 @@
 | `D-ERP-OPERATE` | ERP 系统操作 | D | component | capability | ✅ | 1 |
 | `D-HARNESS-DOMAIN` | 线束/连接器行业认知 | D | component | capability | ✅ | 1 |
 | `D-LABOR-LAW` | 国家法律法规知识 | D | component | capability | ✅ | 1 |
+| `D-LOCALIZATION` | 进口产品本地化策略与流程 | D | composite | fact | — | 0 |
 | `D-NPI-PROCESS` | 新产品报价/样品/转量产流程 | D | unmeasurable | soft | — | 0 |
 | `D-OFFICE` | Office 办公软件(Word/Excel/PPT) | D | composite | capability | ✅ | 3 |
 | `D-OFFICE-NETWORK` | Office 软件 + 办公室网络 | D | composite | capability | ✅ | 3 |
