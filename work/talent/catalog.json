@@ -344,6 +344,47 @@
    ]
   },
   {
+   "name": "WaterEquipment",
+   "components": [
+    {
+     "id": "skill_FAT",
+     "label": "出厂测试（FAT）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_压力容器",
+     "label": "压力容器（GB150/ASME）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_撬装集成",
+     "label": "撬装集成（Skid）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_焊接工艺",
+     "label": "焊接工艺与评定（WPS/PQR）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
    "name": "DesignSoftware",
    "components": [
     {
@@ -370,6 +411,70 @@
      "label_en": "Photoshop",
      "kind": "product",
      "evidence_role": null,
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
+   "name": "EngineeringDelivery",
+   "components": [
+    {
+     "id": "skill_EPCIC",
+     "label": "EPCIC 全周期项目管理",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_供应链",
+     "label": "供应链与供应商管理",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_MWS",
+     "label": "海事保险与风险（MWS）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
+   "name": "WaterProcess",
+   "components": [
+    {
+     "id": "skill_EDI",
+     "label": "EDI/离子交换",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_消毒",
+     "label": "消毒（UV/臭氧/加氯）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_RO_UF",
+     "label": "膜法（RO/UF/NF）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
      "requirements": [],
      "evidence_note": null
     }
@@ -3985,10 +4090,10 @@
  },
  "coverage": {
   "phase": "phase0",
-  "categories": 22,
-  "components": 54,
+  "categories": 25,
+  "components": 64,
   "requirements": 69,
-  "components_with_evidence_role": 15,
+  "components_with_evidence_role": 25,
   "components_evidence_role_missing": [
    "skill_行政",
    "skill_SAP",
@@ -4034,18 +4139,28 @@
    "skill_5S",
    "skill_CATIA",
    "skill_CorelDRAW",
+   "skill_EDI",
+   "skill_EPCIC",
+   "skill_FAT",
    "skill_FMEA",
    "skill_ISO9001",
    "skill_ISO_TS16949",
    "skill_Illustrator",
+   "skill_MWS",
    "skill_Photoshop",
    "skill_ProE_Creo",
+   "skill_RO_UF",
    "skill_Rhino",
    "skill_SAP",
    "skill_SolidWorks",
    "skill_UG_NX",
+   "skill_供应链",
    "skill_切片",
+   "skill_压力容器",
    "skill_外贸业务",
+   "skill_撬装集成",
+   "skill_消毒",
+   "skill_焊接工艺",
    "skill_端子",
    "skill_精益生产",
    "skill_薪酬绩效",

@@ -3,7 +3,7 @@
 > 这一层**不对应任何具体 JD 或简历**：只有分类、组件、要求，以及公司标准的 JD / CV 模板。
 > 数字由 `scripts/talent/build_catalog.py` 现算，不手写。
 
-> 分类 **22** · 组件 **54** · 要求 **69** · 标准 JD 模板 **51** 字段 · 标准 CV 模板 **32** 字段
+> 分类 **25** · 组件 **64** · 要求 **69** · 标准 JD 模板 **51** 字段 · 标准 CV 模板 **32** 字段
 
 > **版式统一**：所有 JD 共用同一份 40 字段版式（standard_templates.jd）；所有简历共用同一份 26 字段版式（standard_templates.cv）。具体某份 JD 的取值与缺口属于下一层，不在本目录里。
 
@@ -12,7 +12,7 @@
 | 检查 | 数量 | 影响 |
 |---|---|---|
 | 组件**没标证据档** | **39** | 能力「满足」里有多少只是自述，答不出来 |
-| 组件**没有被任何要求挂** | **22** | 抽得出、判不到 |
+| 组件**没有被任何要求挂** | **32** | 抽得出、判不到 |
 | 要求**不可判**（assessable=false） | **35** | 对所有人一样，不能拿来淘汰人 |
 | 可判要求**没落到标准模板** | **0** | 判不了：要求提了，模板里没有落脚字段 |
 
@@ -73,6 +73,15 @@
 | `skill_线束行业知识` | 线束行业知识 | domain | **soft** | 1 |
 | `skill_识图` | 识图 | capability | **未声明** | 1 |
 
+### WaterEquipment（4）
+
+| 组件 | 标签 | kind | 证据档 | 挂几条要求 |
+|---|---|---|---|---|
+| `skill_FAT` | 出厂测试（FAT） | capability | **hard** | 0 |
+| `skill_压力容器` | 压力容器（GB150/ASME） | capability | **hard** | 0 |
+| `skill_撬装集成` | 撬装集成（Skid） | capability | **hard** | 0 |
+| `skill_焊接工艺` | 焊接工艺与评定（WPS/PQR） | capability | **hard** | 0 |
+
 ### DesignSoftware（3）
 
 | 组件 | 标签 | kind | 证据档 | 挂几条要求 |
@@ -80,6 +89,22 @@
 | `skill_CorelDRAW` | CorelDRAW | product | **未声明** | 0 |
 | `skill_Illustrator` | Illustrator | product | **未声明** | 0 |
 | `skill_Photoshop` | Photoshop | product | **未声明** | 0 |
+
+### EngineeringDelivery（3）
+
+| 组件 | 标签 | kind | 证据档 | 挂几条要求 |
+|---|---|---|---|---|
+| `skill_EPCIC` | EPCIC 全周期项目管理 | capability | **hard** | 0 |
+| `skill_供应链` | 供应链与供应商管理 | capability | **hard** | 0 |
+| `skill_MWS` | 海事保险与风险（MWS） | capability | **hard** | 0 |
+
+### WaterProcess（3）
+
+| 组件 | 标签 | kind | 证据档 | 挂几条要求 |
+|---|---|---|---|---|
+| `skill_EDI` | EDI/离子交换 | capability | **hard** | 0 |
+| `skill_消毒` | 消毒（UV/臭氧/加氯） | capability | **hard** | 0 |
+| `skill_RO_UF` | 膜法（RO/UF/NF） | capability | **hard** | 0 |
 
 ### BusinessSystem（2）
 
