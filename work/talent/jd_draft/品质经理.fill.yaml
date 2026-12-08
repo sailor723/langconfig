@@ -1,23 +1,24 @@
-# 品质经理 · 按公司标准 JD 模板（40 字段）逐格定稿草稿
-#
-# 每一格的规矩：
-#   state: 客户原文     → 必须有 cites（引用 id），脚本会核对引用真实存在、原文一并带出
-#   state: HR 侧        → 必须有 cites，且该引用 origin=hr（我方 HR 提，客户稿里没有）
-#   state: 原文·空值    → 客户写了栏目但值是空的（脚本核对确实为空）
-#   state: 我方建议·待确认 → 必须有 why（为什么这么建议）+ needs（谁确认）
-#   state: 待客户给     → 必须写缺什么（不可判时，判定里就是「不可判」，不是「不满足」）
-#   state: 不适用       → 只能是条件字段，且岗位类别不触发
-#
-# 一句话：**不许编客户没给的值**。要补就写成「我方建议·待确认」，并且说清谁来确认。
+_doc: '# 品质经理 · 自动生成填充稿（引用 + 文本兜底 + 公司画像 mock）
 
+  #
+
+  # 生成器：scripts/talent/mock_fill_jd.py（--force 才覆盖手改）。
+
+  # 来源优先级：jd_links 逐字引用 → Phase 1 文本规则/兜底 → company_profile.yaml 的默认口径。
+
+  # 标 basis: mock 的格子**客户确认前不进判定**。
+
+  '
 jd: 品质经理
-template: templates/standard_jd_template.yaml
 role_type: staff
-role_basis: 原文第 17 行「直接下属　无」→ 员工岗；岗位名带「经理」不作数
-source: work/talent/jd_links/_source/品质经理.txt（客户 .doc 抽平，109 行）
-
+counts:
+  cite: 13
+  text: 9
+  mock: 26
+  merged_from_old: 40
+  added: 11
+  dropped_stale: 0
 overrides:
-  # ── S1 岗位标识 ────────────────────────────────────────────────
   F.JOB_TITLE:
     state: 客户原文
     value: 品质经理
@@ -55,8 +56,6 @@ overrides:
     value: M1（课级主管）
     why: 客户稿没有职级。按「课级主管」套档；**AI 模拟，未经客户确认**
     needs: 客户确认职级序列
-
-  # ── S2 岗位目的 ────────────────────────────────────────────────
   F.JD_JOB_PURPOSE:
     state: 我方建议·待确认
     value: 以 IATF16949 体系为准，管住进料—制程—出货品质与客户验厂，对部门品质目标（KPI）负责
@@ -67,12 +66,11 @@ overrides:
     value: ①客户验厂一次通过 ②客诉/退货件数下降 ③周报月报按时且制程异常闭环
     why: 客户只写「保质保量完成…品质任务」，没有可量化指标；这三条按本厂品质岗的实际考核口径提
     needs: 客户（KPI 口径与目标值）
-
-  # ── S3 任职资格 ────────────────────────────────────────────────
   F.AGE:
     state: 客户原文
     value: 25~40 岁
-    cites: [C-01]
+    cites:
+    - C-01
   F.GENDER:
     state: 我方建议·待确认
     value: （留空，不设限）
@@ -81,11 +79,13 @@ overrides:
   F.EDU_LEVEL:
     state: 客户原文
     value: 大专及以上
-    cites: [C-02]
+    cites:
+    - C-02
   F.EDU_MAJOR:
     state: 客户原文
     value: 机电一体化 / 电子技术 / 自动化 / 工业工程 / 机械工程 等工程类
-    cites: [C-03]
+    cites:
+    - C-03
     why: 原文含「等」→ 开区间，判定时不做闭集匹配（DEF-04）
   F.EDU_FULLTIME:
     state: 不适用
@@ -93,17 +93,22 @@ overrides:
   F.EXP_YEARS:
     state: 客户原文
     value: 3 年以上
-    cites: [C-05]
+    cites:
+    - C-05
   F.EXP_DOMAIN:
     state: 客户原文
     value: 品质管理（线束/连接器行业优先，见能力要求）
-    cites: [C-05, C-06]
+    cites:
+    - C-05
+    - C-06
   F.SKILL:
     state: 客户原文
-    value: >-
-      ① 线束行业相关产品认知；② 品质问题分析与改善；③ QC七大手法 / 5WHY / SPC / CPK / 6S；
-      ④ 客户验厂接待经验
-    cites: [C-06, C-07, C-08, C-09]
+    value: ① 线束行业相关产品认知；② 品质问题分析与改善；③ QC七大手法 / 5WHY / SPC / CPK / 6S； ④ 客户验厂接待经验
+    cites:
+    - C-06
+    - C-07
+    - C-08
+    - C-09
     why: 四组能力分别对应 component_catalog 的组件：线束行业知识、品质问题分析、品质工具、客户验厂
   F.CERTIFICATION:
     state: 我方建议·待确认
@@ -113,26 +118,19 @@ overrides:
   F.LANGUAGE_LEVEL:
     state: 客户原文
     value: 口语：熟练；书面：能独立书写英文 8D 报告
-    cites: [C-04]
+    cites:
+    - C-04
     why: 原文一句里两件事，按模板要求拆成两档（口语/书面）
   F.COMPETENCY:
     state: 客户原文
     value: 良好的沟通、协调能力
-    cites: [C-10]
+    cites:
+    - C-10
     why: 列名但不判（素质类没有数据项，对所有人「不可判」）
-
-  # ── S4 岗位职责 ────────────────────────────────────────────────
   F.JD_DUTY_ITEMS:
     state: 客户原文
-    value: >-
-      1. 负责部门品质目标管理工作，保质保量完成上级、客户下达的各项品质管理任务；
-      2. 依 IATF16949 制定和完善品质管理制度；
-      3. 完善各类质量标准、培训资料，并对相关人员进行考核；
-      4. 监督检查相关人员遵守标准，执行各项质量标准（含 SIP），达成目标；
-      5. 检测仪器效验、参与设备、模治具验收；
-      6. 每日收集品质、产能、异常数据，不断优化、提升、PDCA，完成周报、月报；
-      7. 接待客户、承接客户品质要求，完成相关报告；
-      8. 供应商品质管理。
+    value: 1. 负责部门品质目标管理工作，保质保量完成上级、客户下达的各项品质管理任务； 2. 依 IATF16949 制定和完善品质管理制度； 3. 完善各类质量标准、培训资料，并对相关人员进行考核； 4. 监督检查相关人员遵守标准，执行各项质量标准（含
+      SIP），达成目标； 5. 检测仪器效验、参与设备、模治具验收； 6. 每日收集品质、产能、异常数据，不断优化、提升、PDCA，完成周报、月报； 7. 接待客户、承接客户品质要求，完成相关报告； 8. 供应商品质管理。
     quote: 负责部门品质目标管理工作，保质保量完成上级、客户下达的各项品质管理任务
     line: 29
     why: 客户原文「岗位职责」8 条逐字（第 29–37 行），编号 1/2 原文缺失，按顺序补
@@ -145,8 +143,6 @@ overrides:
   F.CROSS_DEPT:
     state: 不适用
     why: 经理岗条件字段；本岗按原文判员工岗
-
-  # ── S5 作业明细 ────────────────────────────────────────────────
   F.JD_ACTIVITY_TEXT:
     state: 原文·空值
     table: 事务表述
@@ -157,8 +153,6 @@ overrides:
     table: 事务表述
     why: 同上表（每日/每周/每月/偶发四列），一行都没填
     needs: 客户
-
-  # ── S6 工作条件（员工岗，条件字段全部激活）──────────────────────
   F.SHIFT:
     state: 我方建议·待确认
     value: 常白班为主；产线两班倒时需跟班（客户验厂、异常处理）
@@ -185,8 +179,6 @@ overrides:
     value: 东莞厂区（具体镇区待客户给；有宿舍与厂车）
     why: 客户 10 份 JD 全没写厂区。按本厂在东莞、有宿舍与厂车模拟；**AI 模拟，未经客户确认**
     needs: 客户给具体地址
-
-  # ── S7 元数据 ─────────────────────────────────────────────────
   F.JD_HEADCOUNT:
     state: 我方建议·待确认
     basis: mock
@@ -196,7 +188,8 @@ overrides:
   F.AVAILABILITY:
     state: HR 侧
     value: 到岗周期 ≤ 4 周
-    cites: [HR-01]
+    cites:
+    - HR-01
     why: 交接期超过一个月，岗位空太久
   F.SALARY:
     state: 我方建议·待确认
@@ -207,12 +200,14 @@ overrides:
   F.AVG_TENURE:
     state: HR 侧
     value: 平均在职 ≥ 2 年
-    cites: [HR-03]
+    cites:
+    - HR-03
     why: 平均每段不到 2 年，说明每份工作都待不住
   F.RECENT_SEGMENTS:
     state: HR 侧
     value: 近 5 年任职 ≤ 3 家
-    cites: [HR-02]
+    cites:
+    - HR-02
     why: 近 5 年换过 3 家以上，业务方一般直接视为不稳定
   F.COMMUTE:
     state: 我方建议·待确认
@@ -226,8 +221,6 @@ overrides:
     value: 替补（原任离职）
     why: 客户未说明。按「替补」模拟 → 可适度放宽年限；**AI 模拟，未经客户确认**
     needs: 客户确认新增还是替补
-
-  # ── S8 合规声明 ────────────────────────────────────────────────
   F.CLEARANCE:
     state: 我方建议·待确认
     value: 入职前背调（无犯罪记录 + 学历核验）；取得前一律记「未知」，不算「不满足」
@@ -243,3 +236,69 @@ overrides:
     value: 全职（劳动合同制）
     why: 客户未写用工类型；本岗为全职岗
     needs: 客户
+  F.EXP_PROD_MGMT_YEARS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.EXP_PROJECT_YEARS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.EXP_SYSTEM_SCALE:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_PROCESS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_EQUIP_MFG:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_WATER_STANDARD:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.HYGIENE_LICENSE:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.SPECIAL_OPERATION_CERT:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.JD_DELIVERY_SCOPE:
+    state: 我方建议·待确认
+    basis: mock
+    value: 成套（供货 + 调试）
+    why: 客户未写交付范围；按公司画像的成套供货口径
+    needs: 客户/HR 确认
+  F.JD_SITE_DUTY:
+    state: 我方建议·待确认
+    basis: mock
+    value: 项目期常驻
+    why: 客户未写驻场要求；按制造现场岗位惯例模拟
+    needs: 客户/HR 确认
+  F.JD_PLANT_STAGE:
+    state: 我方建议·待确认
+    basis: mock
+    value: 扩产（1→N）
+    why: 客户未写基地/产线阶段；按公司当前阶段模拟
+    needs: 客户/HR 确认

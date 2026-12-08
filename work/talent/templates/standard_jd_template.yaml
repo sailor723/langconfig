@@ -13,8 +13,8 @@
 # note 写操作口径（怎么填、缺了算「未知」还是「不可判」）。
 
 version: 2
-field_count_target: 40
-levels: {required: 23, conditional: 10, optional: 7}
+field_count_target: 51
+levels: {required: 29, conditional: 15, optional: 7}
 principles: ['based on field_schema', 'support ontology reasoning']
 sections:
   # ── S1 · 岗位标识（6 字段）
@@ -105,7 +105,7 @@ sections:
         requirement_level: required
         compare: jd_only
         in_field_schema: true
-  # ── S3 · 任职资格（11 字段）
+  # ── S3 · 任职资格（19 字段）
   - code: S3
     label_zh: 任职资格
     fields:
@@ -210,6 +210,57 @@ sections:
         compare: both
         in_field_schema: true
 
+      # [field_schema]「3 年生产管理经验」原来没有落点,只能记未知;只计带产线的年限,纯项目协调不计
+      - code: F.EXP_PROD_MGMT_YEARS
+        label_zh: 生产/运营管理年限
+        label_en: 生产/运营管理年限
+        dimension: C
+        data_item: C.8
+        assessable: judgeable
+        threshold_shape: 区间(年)
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-PROD-MGMT-YEARS
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+        note: 只计带产线/车间的年限;设备制造岗的年限与工程项目年限不可互换
+
+      # [field_schema]设备制造岗与项目交付岗是两条职业线,总年限分不开;与生产年限互斥认定
+      - code: F.EXP_PROJECT_YEARS
+        label_zh: 项目管理年限
+        label_en: 项目管理年限
+        dimension: C
+        data_item: C.9
+        assessable: judgeable
+        threshold_shape: 区间(年) + 项目数
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-PROJECT-YEARS
+        requirement_level: conditional
+        conditional_on: 岗位含项目交付职责
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]水处理设备的能力随系统规模变化:10 年小流量软化 ≠ 2 年 10,000 m³/h 除盐水
+      - code: F.EXP_SYSTEM_SCALE
+        label_zh: 经手系统规模
+        label_en: 经手系统规模
+        dimension: C
+        data_item: C.10
+        assessable: judgeable
+        threshold_shape: 区间(m³/h) 或 投资额
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-SYSTEM-SCALE
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+        note: 单位必须与 JD 侧同口径(产水量/处理量/循环水量),否则比不了
+
       # [field_schema] 客户 10 份 JD：出现 4/10 次。领域限定（线束/连接器/汽车零部件）；简历常读不出 → 一面问。行业(C.3)并入此条判定
       - code: F.EXP_DOMAIN
         label_zh: 职能域
@@ -245,6 +296,55 @@ sections:
         compare: both
         in_field_schema: true
 
+      # [field_schema]本行业的核心能力,RO/UF/EDI/消毒/BWMS;组件表原本没有位置
+      - code: F.WT_PROCESS
+        label_zh: 水处理工艺能力
+        label_en: 水处理工艺能力
+        dimension: D
+        data_item: skill_*
+        assessable: judgeable
+        threshold_shape: 闭集(工艺清单) any_of
+        evidence_required: 原文 or 一面坐实
+        missing_means: 未知
+        source_requirement:
+        - REQ-D-WT-PROCESS
+        requirement_level: required
+        compare: jd_only
+        in_field_schema: true
+
+      # [field_schema]撬装/压力容器/焊接/FAT 与工程公司的施工能力是两件事
+      - code: F.WT_EQUIP_MFG
+        label_zh: 设备制造能力
+        label_en: 设备制造能力
+        dimension: D
+        data_item: skill_*
+        assessable: judgeable
+        threshold_shape: 闭集(能力项) any_of
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-D-WT-EQUIP-MFG
+        requirement_level: conditional
+        conditional_on: 岗位含制造/工艺/品质职责
+        compare: jd_only
+        in_field_schema: true
+
+      # [field_schema]本行业的合规是产水达标,不是 ISO 认证;没有标准名就判不了
+      - code: F.WT_WATER_STANDARD
+        label_zh: 水质标准与法规
+        label_en: 水质标准与法规
+        dimension: D
+        data_item: skill_标准
+        assessable: judgeable
+        threshold_shape: 闭集(标准清单) any_of
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-D-WT-STANDARD
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+
       # [field_schema] 客户 10 份 JD：出现 1/10 次。报关员证 / 叉车证 / IATF 内审员证：特定岗位的硬门槛（F.3）
       - code: F.CERTIFICATION
         label_zh: 资格证书
@@ -258,6 +358,40 @@ sections:
         source_requirement:
         - REQ-F-TRADE-COMPLIANCE-TRAINING
         requirement_level: optional
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]涉水产品卫生许可批件:中国境内硬门槛,无批件不能投标
+      - code: F.HYGIENE_LICENSE
+        label_zh: 涉水产品卫生许可批件
+        label_en: 涉水产品卫生许可批件
+        dimension: F
+        data_item: F.4
+        assessable: judgeable
+        threshold_shape: 布尔 + 批件号
+        evidence_required: 扫描件
+        missing_means: 未知
+        source_requirement:
+        - REQ-F-HYGIENE-LICENSE
+        requirement_level: conditional
+        conditional_on: 产品属涉水产品（供水/生活饮用水）
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]焊工/电工/压力容器证是现场岗的实际准入,过期证等同无证
+      - code: F.SPECIAL_OPERATION_CERT
+        label_zh: 特种作业证
+        label_en: 特种作业证
+        dimension: F
+        data_item: F.5
+        assessable: judgeable
+        threshold_shape: 闭集(作业类别)
+        evidence_required: 扫描件
+        missing_means: 未知
+        source_requirement:
+        - REQ-F-SPECIAL-OP-CERT
+        requirement_level: conditional
+        conditional_on: 岗位含焊接/电气/压力容器/高处作业
         compare: both
         in_field_schema: true
 
@@ -291,7 +425,7 @@ sections:
         compare: not_comparable
         in_field_schema: true
         note: 沟通/抗压/责任心：没有任何数据项，对所有人「不可判」，不许拿来淘汰人
-  # ── S4 · 岗位职责（4 字段）
+  # ── S4 · 岗位职责（5 字段）
   - code: S4
     label_zh: 岗位职责
     fields:
@@ -306,6 +440,17 @@ sections:
         compare: jd_only
         in_field_schema: true
         note: 原「职责权重」「职责对应能力」折进这里；职责不进判定，只用来核经历
+
+      # [field_schema]设备供货/成套/EPC/EPCIC/O&M 是五种能力,边界不清必扯皮
+      - code: F.JD_DELIVERY_SCOPE
+        label_zh: 交付范围
+        label_en: 交付范围
+        data_item: null
+        assessable: internal
+        requirement_level: required
+        compare: jd_only
+        in_field_schema: true
+        note: '写清边界:谁做设计、谁做土建、谁做安装、是否含调试与验收'
 
       # [field_schema] 客户 10 份 JD：出现 0/10 次。经理岗：能不能拍板放行/停线/降价 —— 工厂里这条比职级更能说明权限
       - code: F.DECISION_AUTHORITY
@@ -363,7 +508,7 @@ sections:
         requirement_level: required
         compare: jd_only
         in_field_schema: true
-  # ── S6 · 工作条件（5 字段）
+  # ── S6 · 工作条件（6 字段）
   - code: S6
     label_zh: 工作条件
     fields:
@@ -417,6 +562,19 @@ sections:
         compare: jd_only
         in_field_schema: true
 
+      # [field_schema]驻场是硬条件;原 F.JD_TRAVEL 被当话术丢掉了,现在结构化
+      - code: F.JD_SITE_DUTY
+        label_zh: 驻场/驻厂要求
+        label_en: 驻场/驻厂要求
+        data_item: null
+        assessable: internal
+        requirement_level: conditional
+        conditional_on: 岗位含现场或项目交付职责
+        origin: practice
+        compare: jd_only
+        in_field_schema: true
+        note: '与 A.4 通勤配合读:驻场岗问的是能否离家,不是单程几分钟'
+
       # [field_schema] 客户 10 份 JD：出现 0/10 次。厂区/车间：客户 10 份 JD 全没写，但发布与通勤判断都要它 → 定稿必须补
       - code: F.JD_WORK_LOCATION
         label_zh: 工作地点/厂区
@@ -426,7 +584,7 @@ sections:
         requirement_level: required
         compare: jd_only
         in_field_schema: true
-  # ── S7 · 元数据（7 字段）
+  # ── S7 · 元数据（8 字段）
   - code: S7
     label_zh: 元数据
     fields:
@@ -537,6 +695,17 @@ sections:
         origin: hr
         compare: jd_only
         in_field_schema: true
+
+      # [field_schema]新建(0→1) 与 量产降本 招的是两种人,阶段决定考核口径
+      - code: F.JD_PLANT_STAGE
+        label_zh: 基地/产线阶段
+        label_en: 基地/产线阶段
+        data_item: null
+        assessable: internal
+        requirement_level: required
+        compare: jd_only
+        in_field_schema: true
+        note: '阶段决定放宽尺度:新建看建厂与项目管理,量产看运营与降本'
   # ── S8 · 合规声明（3 字段）
   - code: S8
     label_zh: 合规声明
@@ -622,6 +791,6 @@ dropped:
   - code: F.JD_POSTING_CHANNEL
     why: 发布动作，不是岗位信息
   - code: F.JD_TRAVEL
-    why: 招聘启事的话术，不是判定数据 → 需要时按岗位补
+    why: v3 起不再丢弃：已结构化为 F.JD_SITE_DUTY（驻场/驻厂），因为是硬条件不是话术
   - code: F.JD_ACTIVITY_SEQ / _DURATION / _FORM / _SOP / _AI_FIT
     why: 作业明细的列：按需在明细表里带，不单列成模板字段

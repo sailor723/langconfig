@@ -13,8 +13,8 @@
 # note 写操作口径（怎么填、缺了算「未知」还是「不可判」）。
 
 version: 2
-field_count_target: 26
-levels: {required: 18, conditional: 2, optional: 6}
+field_count_target: 32
+levels: {required: 21, conditional: 5, optional: 6}
 principles: ['based on field_schema', 'support ontology reasoning']
 sections:
   # ── C1 · 基本信息（7 字段）
@@ -248,7 +248,7 @@ sections:
         requirement_level: required
         compare: cv_only
         in_field_schema: true
-  # ── C4 · 工作经历（6 字段）
+  # ── C4 · 工作经历（9 字段）
   - code: C4
     label_zh: 工作经历
     fields:
@@ -347,7 +347,60 @@ sections:
         conditional_on: JD 写了领域年限
         compare: not_comparable
         in_field_schema: true
-  # ── C5 · 技能与证书（3 字段）
+
+      # [field_schema]逐段问「带的是产线还是项目」:带产线计年,带项目不计
+      - code: F.EXP_PROD_MGMT_YEARS
+        label_zh: 生产/运营管理年限
+        label_en: 生产/运营管理年限
+        dimension: C
+        prop: prod_mgmt_years
+        data_item: C.8
+        assessable: judgeable
+        value_shape: 数值(年) + 认定依据
+        evidence_required: 一面 + 段内职责
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-PROD-MGMT-YEARS
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+        note: 只计带产线/车间的年限;设备制造岗的年限与工程项目年限不可互换
+
+      # [field_schema]只算独立负责的项目;配合与协调不计,且不与生产年限重复计年
+      - code: F.EXP_PROJECT_YEARS
+        label_zh: 项目管理年限
+        label_en: 项目管理年限
+        dimension: C
+        prop: project_mgmt_years
+        data_item: C.9
+        assessable: judgeable
+        value_shape: 数值(年) + 项目数
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-PROJECT-YEARS
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]取最大单项目并写清单位;m³/h 与 m³/d 差 24 倍,不比单位就是错的
+      - code: F.EXP_SYSTEM_SCALE
+        label_zh: 经手系统规模
+        label_en: 经手系统规模
+        dimension: C
+        prop: system_scale
+        data_item: C.10
+        assessable: judgeable
+        value_shape: 区间(m³/h) + 口径
+        evidence_required: 原文 or 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-C-SYSTEM-SCALE
+        requirement_level: required
+        compare: both
+        in_field_schema: true
+        note: 单位必须与 JD 侧同口径(产水量/处理量/循环水量),否则比不了
+  # ── C5 · 技能与证书（6 字段）
   - code: C5
     label_zh: 技能与证书
     fields:
@@ -401,6 +454,60 @@ sections:
         source_requirement:
         - REQ-F-TRADE-COMPLIANCE-TRAINING
         requirement_level: optional
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]简历基本不写标准名 → 一面问「你签过哪份技术方案/按哪个标准验收」
+      - code: F.WT_WATER_STANDARD
+        label_zh: 水质标准与法规
+        label_en: 水质标准与法规
+        dimension: D
+        prop: water_standard
+        data_item: skill_标准
+        assessable: judgeable
+        value_shape: 闭集(标准) × 分档
+        evidence_required: 一面
+        missing_means: 未知
+        source_requirement:
+        - REQ-D-WT-STANDARD
+        requirement_level: conditional
+        conditional_on: JD 写了水质标准/合规要求
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]简历不会有 → 直接要批件号或项目角色说明;只写「知道要办」不算
+      - code: F.HYGIENE_LICENSE
+        label_zh: 涉水产品卫生许可批件
+        label_en: 涉水产品卫生许可批件
+        dimension: F
+        prop: hygiene_license
+        data_item: F.4
+        assessable: judgeable
+        value_shape: 布尔 + 批件号 + 角色
+        evidence_required: 扫描件 or 项目角色说明
+        missing_means: 未知
+        source_requirement:
+        - REQ-F-HYGIENE-LICENSE
+        requirement_level: conditional
+        conditional_on: JD 产品属涉水产品
+        compare: both
+        in_field_schema: true
+
+      # [field_schema]有证看扫描件与有效期;无证即无,不可推断
+      - code: F.SPECIAL_OPERATION_CERT
+        label_zh: 特种作业证
+        label_en: 特种作业证
+        dimension: F
+        prop: special_op_cert
+        data_item: F.5
+        assessable: judgeable
+        value_shape: 闭集(作业类别) + 有效期
+        evidence_required: 扫描件
+        missing_means: 未知
+        source_requirement:
+        - REQ-F-SPECIAL-OP-CERT
+        requirement_level: conditional
+        conditional_on: JD 要求特种作业
         compare: both
         in_field_schema: true
   # ── C6 · 其他（3 字段）
