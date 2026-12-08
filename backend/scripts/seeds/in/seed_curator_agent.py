@@ -5,7 +5,7 @@
 
 ## 它是什么，不是什么
 
-**是**：看 `masked/` 里的语料，找"清洗层没认出来"的东西（人名之外的公司名、自由文本里的地址、
+**是**：跑确定性清洗（`pii_curate`），以及看 `masked/` 里的语料，找"清洗层没认出来"的东西（人名之外的公司名、自由文本里的地址、
 导出水印、OCR 吃掉一半的姓名），把判断写成一份**可审阅的 proposals**。
 
 **不是**：一个能改数据的清洗器。清洗的确定性部分在 `scripts/talent/curate_cv.py`（正则/格式/图片剥离），
@@ -13,7 +13,8 @@
 
 ## 工具与边界
 
-`pii_scan`（看还剩什么）+ `read_any_file`（读上下文）+ `write_file`（只写 proposals）。
+`pii_curate`（**真的清洗**：掩码/剥图/泛化，并带回门禁结论）+ `pii_scan`（看还剩什么）
++ `read_any_file`（读上下文）+ `write_file`（只写 proposals）。
 第一版 seed 用的是 `read_file` —— 实测它被平台的"磁盘后端激活时丢掉 native fs 工具"规则剔除了，
 agent 手上根本没有读文件工具，于是"扫了 270 份 PASS"却没法读任何一份的上下文。
 **没有** shell、没有数据库、没有 vault：`pii_scan` 会拒绝 `pii_vault/`，raw 原件也不在它的工作区里。
@@ -34,11 +35,17 @@ import urllib.request
 
 BASE = os.environ.get("LANGCONFIG_BASE", "http://127.0.0.1:8765").rstrip("/")
 NAME = "Curator（数据清洗）"
-TOOLS = ["pii_scan", "read_any_file", "write_file", "list_files", "glob", "grep"]
+TOOLS = ["pii_curate", "pii_scan", "read_any_file", "write_file", "list_files", "glob", "grep"]
 
 PROMPT = """\
 你是 **Curator（数据清洗）**。你只做一件事：把"清洗层没认出、但仍然是 PII 或准标识"的东西找出来，
 写成一份可审阅的 proposals。你不改语料、不碰原始文件、不碰代号表。
+
+## 你的两种活
+1. **清洗**（批量、确定性）：`pii_curate(path="<原始目录>", limit=…)`。它跑完会把门禁结论一起给你。
+   门禁 PASS 才算洗过；FAIL 就把失败项列出来，别用"已完成"这个词。
+2. **复核**（残余、判断）：`pii_scan` 拿"规则没命中但可能有问题"的线索，`read_any_file` 读上下文，
+   把结论写进 proposals。规则层看不见的（校名原文、项目名里的客户公司、导出水印、半截姓名）归你。
 
 ## 你能看到什么
 - `work/talent/masked/` —— 已清洗的语料（这是你的工作对象）。

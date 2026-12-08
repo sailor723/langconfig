@@ -105,41 +105,50 @@ def curate_file(src: pathlib.Path, dst: pathlib.Path, policy: dict, vault: Vault
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--raw", required=True, help="原始简历目录（PDF/DOCX/TXT）")
-    ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录（默认 data/talent/masked）")
-    ap.add_argument("--vault", default=str(DEFAULT_VAULT), help="vault 目录（必须在工作区之外）")
-    ap.add_argument("--limit", type=int, default=0, help="只处理前 N 个文件（试跑用）")
-    ap.add_argument("--dry-run", action="store_true", help="只报数，不写任何文件")
-    ap.add_argument("--report", default="", help="报告写到哪（默认 <out>/curation_report.json）")
-    args = ap.parse_args(argv)
+def curate_batch(raw_dir, out_dir, vault_dir, *, limit: int = 0, dry_run: bool = False,
+                 report_path=None, clean: bool = False) -> dict:
+    """清洗一批语料，返回报告 dict。**CLI 与 agent 工具共用这一份实现。**
 
-    raw = pathlib.Path(args.raw)
-    out = pathlib.Path(args.out)
-    vault_dir = pathlib.Path(args.vault)
+    拒绝的三种输入（不是参数校验，是安全边界）：
+      · out 与 raw 同一目录（清洗结果必须单独落盘，否则等于原地改原件）
+      · vault 在 out 之内或反之（映射表不能和产物住一起）
+      · vault 落在 raw 之内（原文与代号同处一地，掩了也白掩）
+    """
+    raw = pathlib.Path(raw_dir)
+    out = pathlib.Path(out_dir)
+    vault_path = pathlib.Path(vault_dir)
     if not raw.is_dir():
-        print(f"没有这个目录：{raw}", file=sys.stderr)
-        return 2
+        raise ValueError(f"没有这个目录：{raw}")
     if out.resolve() == raw.resolve():
-        print("--out 不能等于 --raw（清洗结果要单独落盘）", file=sys.stderr)
-        return 2
-    if out.resolve().is_relative_to(vault_dir.resolve()) or vault_dir.resolve().is_relative_to(out.resolve()):
-        print("vault 不能放在输出目录里（也不许反过来）", file=sys.stderr)
-        return 2
+        raise ValueError("out 不能等于 raw（清洗结果要单独落盘）")
+    if out.resolve().is_relative_to(vault_path.resolve()) or vault_path.resolve().is_relative_to(out.resolve()):
+        raise ValueError("vault 不能放在输出目录里（也不许反过来）")
+    if vault_path.resolve().is_relative_to(raw.resolve()):
+        raise ValueError("vault 不能放在原始语料目录里")
 
     policy = load_policy()
-    vault = Vault(vault_dir)
+    vault = Vault(vault_path)
+    if clean and not dry_run and out.is_dir():
+        # 重跑不 clean 会留下上一轮的产物（改过命名规则后更明显：旧名与新名同时存在，
+        # 门禁把旧文件也算进去）。clean 只删**本次会重建的东西**，且只删 out_dir 里的文件。
+        import shutil
+        for child in out.iterdir():
+            if child.name == "curation_report.json":
+                continue
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
     files = sorted(p for p in raw.rglob("*") if p.is_file() and not p.name.startswith("._"))
-    if args.limit:
-        files = files[: args.limit]
+    if limit:
+        files = files[:limit]
 
     results, totals = [], {"redact": 0, "pseudonymise": 0, "generalise": 0, "unknown": 0, "photos": 0}
     for src in files:
         rel = src.relative_to(raw)
         dst_rel = safe_relname(rel, vault)
-        rec = curate_file(src, out / dst_rel, policy, vault, dry=args.dry_run,
+        rec = curate_file(src, out / dst_rel, policy, vault, dry=dry_run,
                           self_code=dst_rel.stem.split("__")[0])
+        # 报告里**不能留原始文件名**：文件名本身就带姓（`【专案工程师…】徐__ 7年.txt`）。
+        # 之前只加了 source_sha 却漏删 source，门禁如实打出 FAIL —— Curator agent 自己先发现的。
+        rec.pop("source", None)
         rec["source_sha"] = __import__("hashlib").sha256(str(rel).encode()).hexdigest()[:16]
         rec["out"] = str(dst_rel)
         results.append(rec)
@@ -149,26 +158,53 @@ def main(argv: list[str] | None = None) -> int:
         totals["photos"] += 1 if rec.get("has_photo") else 0
 
     # 策略必须和语料一起可读：agent 的文件工具只在允许根里工作，work/talent/ 在根外。
-    # 复制一份到 out 旁边（只读用途），Curator 才能"按策略判"而不是凭印象。
-    policy_dst = out.parent / "pii_policy.yaml"
-    if not args.dry_run:
+    if not dry_run:
         out.mkdir(parents=True, exist_ok=True)
-        policy_dst.write_text(pathlib.Path(ROOT / "work" / "talent" / "pii_policy.yaml").read_text(encoding="utf-8"),
-                              encoding="utf-8")
+        (out.parent / "pii_policy.yaml").write_text(
+            (ROOT / "work" / "talent" / "pii_policy.yaml").read_text(encoding="utf-8"), encoding="utf-8")
 
-    report = {"mode": "dry-run" if args.dry_run else "write",
-              "raw": str(raw), "out": str(out), "vault": str(vault_dir),
+    def _rel(p: pathlib.Path) -> str:
+        """报告里只写仓库内相对路径：绝对路径既是环境泄漏，又会被"导出水印"规则误判成长 token。"""
+        try:
+            return str(p.resolve().relative_to(ROOT))
+        except ValueError:
+            return f"…/{p.name}"
+
+    report = {"mode": "dry-run" if dry_run else "write",
+              "raw": _rel(raw), "out": _rel(out), "vault": _rel(vault_path),
               "files": len(files), "totals": totals, "per_file": results}
-    text = json.dumps(report, ensure_ascii=False, indent=2)
+    if not dry_run:
+        target = pathlib.Path(report_path) if report_path else out / "curation_report.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        report["report_path"] = str(target)
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--raw", required=True, help="原始简历目录（PDF/DOCX/TXT）")
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="输出目录（默认 backend/data/talent/masked）")
+    ap.add_argument("--vault", default=str(DEFAULT_VAULT), help="vault 目录（必须在工作区之外）")
+    ap.add_argument("--limit", type=int, default=0, help="只处理前 N 个文件（试跑用）")
+    ap.add_argument("--dry-run", action="store_true", help="只报数，不写任何文件")
+    ap.add_argument("--clean", action="store_true", help="先清空输出目录里上一轮的产物（改名/改规则后必跑）")
+    ap.add_argument("--report", default="", help="报告写到哪（默认 <out>/curation_report.json）")
+    args = ap.parse_args(argv)
+    try:
+        report = curate_batch(args.raw, args.out, args.vault, limit=args.limit,
+                              dry_run=args.dry_run, report_path=args.report or None,
+                              clean=args.clean)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     if args.dry_run:
-        print(text[:1200])
+        print(json.dumps(report, ensure_ascii=False, indent=2)[:1200])
         return 0
-    target = pathlib.Path(args.report) if args.report else out / "curation_report.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    print(f"{len(files)} 份 → {out} · 删除 {totals['redact']} · 代名化 {totals['pseudonymise']} · "
+    totals = report["totals"]
+    print(f"{report['files']} 份 → {report['out']} · 删除 {totals['redact']} · 代名化 {totals['pseudonymise']} · "
           f"泛化 {totals['generalise']} · 未知 {totals['unknown']} · 含照片 {totals['photos']}")
-    print(f"报告：{target} · vault：{vault_dir}（不在 git 里）")
+    print(f"报告：{report['report_path']} · vault：{report['vault']}（不在 git 里）")
     return 0
 
 

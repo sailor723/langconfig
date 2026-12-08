@@ -6540,6 +6540,87 @@ def db_rename_column(db_name: str, table: str, column: str, new_name: str, confi
 
 
 @tool
+def pii_curate(path: str = "", out: str = "", limit: int = 0, dry_run: bool = False) -> str:
+    """跑一次**确定性清洗**并把门禁结论一起交回来。
+
+    用它：给了一批原始语料（同一目录下的 txt/docx/pdf），要一次性掩掉姓名/证件/联系方式、剥掉照片、
+    把地址与薪资降到判定粒度。它就是 `scripts/talent/curate_cv.py`，不是另一份实现 —— 清洗只有一份代码。
+
+    别用它：只想知道"还剩什么"用 `pii_scan`；`pii_curate` 会**写文件**（masked 语料 + vault），
+    而 vault 永远在工作区之外、只有 owner 能开。
+
+    安全边界（越界直接拒绝，不是警告）：
+      · `path` 必须在允许根内；`pii_vault/` 一律拒绝
+      · 输出默认 `backend/data/talent/masked`；不许等于输入目录
+      · vault 目录默认 `pii_vault/`（仓库根，gitignored），不许放进输出目录或原始语料里
+
+    返回：文件数、删除/代名化/泛化/未知/含照片各几条、以及**门禁自己的结论行**（PASS/FAIL）。
+    门禁由工具来跑，不由我自评 —— 否则"清洗完成"就又变成一句自我声明。
+    """
+    import pathlib as _pl
+    import sys as _sys
+
+    backend_dir = _pl.Path(__file__).resolve().parents[1]
+    if str(backend_dir) not in _sys.path:
+        _sys.path.insert(0, str(backend_dir))
+    from scripts.talent.curate_cv import DEFAULT_OUT, DEFAULT_VAULT, curate_batch
+    from scripts.talent.check_pii import gate
+
+    # 原始语料在沙箱之外（刻意的：任何 agent 都不该浏览 raw）。所以这里有一个**唯一的缝**：
+    # 不传 path 时，只清洗平台配置的那个语料目录（`LANGCONFIG_TALENT_RAW`，默认 work/talent/cv_text）；
+    # 传了 path 就仍然走沙箱校验 —— agent 不能借这个参数把任意路径塞进来。
+    import os as _os
+
+    # 仓库根不能从 __file__ 推：这个函数也会以"工具行的代码副本"身份运行，那时 __file__ 指向别处
+    # （实测：它把 agent 自己的工作区当成了语料目录，于是 curate 出 471 个文件、还带进去 skills/）。
+    # 用一个**真实模块的文件**做锚点才稳。
+    import importlib as _il
+    backend_dir = _pl.Path(_il.import_module("db.database").__file__).resolve().parents[1]
+    repo_root = backend_dir.parent
+    configured_raw = _pl.Path(_os.environ.get("LANGCONFIG_TALENT_RAW")
+                              or repo_root / "work" / "talent" / "cv_text")
+    if not path:
+        resolved = configured_raw.resolve()
+        if not resolved.is_dir():
+            return (f"ERROR: 配置的原始语料目录不存在：{resolved}"
+                    "（设 LANGCONFIG_TALENT_RAW，或传 path 指定工作区内的目录）")
+    else:
+        resolved, err = _resolve_sandbox_path(path)
+        if err:
+            return err
+    if "pii_vault" in resolved.parts:
+        return "REFUSED: pii_vault 里是代号↔原文的映射，清洗工具不读它、也不写它"
+    if not resolved.exists():
+        return f"ERROR: 找不到 {resolved}"
+
+    out_dir = _pl.Path(out) if out else DEFAULT_OUT
+    if not out_dir.is_absolute():
+        out_dir, err2 = _resolve_sandbox_path(str(out_dir))
+        if err2:
+            return err2
+    try:
+        report = curate_batch(resolved, out_dir, DEFAULT_VAULT, limit=max(0, int(limit)),
+                              dry_run=dry_run, clean=not dry_run)
+    except ValueError as exc:
+        return f"REFUSED: {exc}"
+
+    totals = report["totals"]
+    lines = [
+        f"{'DRY-RUN' if dry_run else 'CURATED'}: {report['files']} 份 · raw={report['raw']} → {report['out']}",
+        f"  删除 {totals['redact']} · 代名化 {totals['pseudonymise']} · 泛化 {totals['generalise']} · "
+        f"未知 {totals['unknown']} · 含照片 {totals['photos']}",
+        f"  vault: {report['vault']}（工作区之外，凭 access.log 可逆）",
+    ]
+    if not dry_run:
+        result = gate(out_dir, str(DEFAULT_VAULT))
+        lines.append("  门禁：" + result["line"])
+        for f in result["fails"]:
+            lines.append("    " + f)
+        if not result["ok"]:
+            lines.append("  ⚠ 门禁没过 —— 不要用「清洗完成」这四个字汇报，先把上面几条处理掉")
+    return "\n".join(lines)
+
+
 def pii_scan(path: str = "", text: str = "", limit: int = 20) -> str:
     """Curator 的眼睛：扫一份已清洗的文本（或一个目录），报**还剩什么必须处理**。
 

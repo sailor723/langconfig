@@ -118,10 +118,33 @@ pii_vault/                # 仓库根，gitignored，chmod 700
 
 | 能力 | 实现 |
 |---|---|
+| **真的清洗** | `pii_curate(dry_run=?, limit=?)` —— 就是 `curate_cv.py` 的同一份实现（`curate_batch()`），洗完**自带门禁结论** |
 | 看还剩什么 | `pii_scan(path)` —— 只回规则名 + 值的 sha256 前 12 位 + 位置，**不回原文** |
 | 读上下文 | `read_any_file`（平台自己的读文件工具） |
 | 落盘 | `write_file("generated/proposals.yaml")`，流水线再拷进 `work/talent/curation/` |
 | 没有 | shell、数据库、vault、`apply` |
+
+### `pii_curate` 的路径边界（唯一的缝）
+
+原始语料在沙箱之外 —— 任何 agent 都不该浏览 raw。所以 `pii_curate` 只认两种输入：
+
+| 调用 | 行为 |
+|---|---|
+| `pii_curate()`（不传 path） | 清洗**平台配置的那个目录**：`LANGCONFIG_TALENT_RAW`，默认 `work/talent/cv_text` |
+| `pii_curate(path="…")` | 仍走沙箱校验 —— agent 不能借这个参数把任意路径塞进来 |
+
+输出固定 `backend/data/talent/masked`（agent 可读），vault 固定 `pii_vault/`（工作区之外）。
+**每次正式清洗都会先清空输出目录**（`clean=True`）：不 clean 的话上一轮产物会留在里面，门禁把旧文件也数进去。
+
+一轮实测（agent 自己跑的）：
+
+```
+DRY-RUN: 5 份 · raw=work/talent/cv_text → backend/data/talent/masked
+  删除 3 · 代名化 58 · 泛化 5 · 未知 0 · 含照片 0
+CURATED: 270 份 · raw=work/talent/cv_text → backend/data/talent/masked
+  删除 260 · 代名化 3,719 · 泛化 224 · 未知 0 · 含照片 0
+  门禁：PASS · 扫了 270 个文件 · 无 PII · 无图片 · vault 隔离 · 策略最新
+```
 
 实测一轮（13 次工具调用、33 秒）：`pii_scan` 报 PASS，但它读了 3 份上下文后找出了 **9 条规则层漏检**
 （中文校名原文 ×4、项目名里的客户公司 ×2、手机号残片、首行导出水印、半截姓名），2 条不确定进 `unknowns`。
@@ -129,7 +152,7 @@ pii_vault/                # 仓库根，gitignored，chmod 700
 
 > `pii_scan` 返回 PASS 只代表"没有命中规则"，**不代表你可以宣布这份干净**。
 
-## 这套东西踩过的两个坑（都是实测）
+## 这套东西踩过的四个坑（都是实测，两个是 agent 自己报出来的）
 
 1. **`read_file` 被平台剔掉了。** 第一版 seed 给它 `read_file`，但平台有"磁盘后端激活时丢掉 native fs 工具"
    的规则 → agent 手上没有读文件工具，却仍然报告"扫了 270 份 PASS"。守卫测试
@@ -137,6 +160,12 @@ pii_vault/                # 仓库根，gitignored，chmod 700
    `read_any_file` / `list_files`。
 2. **`pii_scan` 曾经会在目录读不到时返回 PASS。** 静默假阴性比漏检更糟 —— 现在路径不存在、目录空、
    全是二进制都会明确报 `ERROR: … 这不算通过`。
+3. **`curation_report.json` 曾把原始文件名与绝对路径抄进自己。** 报告里 `per_file[].source` 就是
+   `【专案工程师…】徐__ 7年.txt` —— 掩了语料、漏了审计记录等于没掩。这次是 **Curator agent 自己把门禁 FAIL
+   报回来的**（"失败项全部落在 curation_report.json 一个文件里"），修法是：报告只留 `source_sha` + 相对路径。
+4. **`pii_curate` 的仓库根曾从 `__file__` 推。** 这个函数也会以"工具行代码副本"的身份运行，那时 `__file__`
+   指向别处 —— 实测它把 agent 自己的工作区当成了语料目录，curate 出 471 个文件、还把 `skills/` 带了进去。
+   现在锚点改成 `importlib.import_module("db.database").__file__`，汇总行也把 `raw=…` 打出来，漂移一眼可见。
 
 ## 已知缺口（诚实列出）
 

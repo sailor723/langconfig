@@ -49,22 +49,14 @@ def _text_of(path: pathlib.Path) -> str:
     return ""
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--dir", default=str(ROOT / "backend" / "data" / "talent" / "masked"))
-    ap.add_argument("--vault", default="")
-    ap.add_argument("--max-report", type=int, default=8, help="最多打印几条违规")
-    args = ap.parse_args(argv)
-
-    scan = pathlib.Path(args.dir)
+def gate(scan_dir, vault: str = "", *, max_report: int = 8) -> dict:
+    """跑四条断言，返回 {ok, line, fails, scanned}。CLI 与 agent 工具共用。"""
+    scan = pathlib.Path(scan_dir)
     if not scan.is_dir():
-        print(f"NOT RUN：没有这个目录 {scan}（还没有 masked 语料，等于什么也没验）")
-        return 0
-
+        return {"ok": True, "not_run": True, "scanned": 0,
+                "line": f"NOT RUN：没有这个目录 {scan}（还没有 masked 语料，等于什么也没验）", "fails": []}
     policy = load_policy()
     fails: list[str] = []
-
-    # G1 + G2
     files = [p for p in scan.rglob("*") if p.is_file() and not p.name.startswith("._")]
     for p in files:
         rel = p.relative_to(scan)
@@ -98,33 +90,39 @@ def main(argv: list[str] | None = None) -> int:
         for hit in detect(text, policy):
             fails.append(f"G1 {hit['rule']} @ {rel} (span {hit['span']}, sha {hit['before_sha']})")
 
-    # G3 vault 隔离
-    if args.vault:
-        vault = pathlib.Path(args.vault).resolve()
-        if str(vault).startswith(str(scan.resolve())):
-            fails.append(f"G3 vault 在扫描范围里：{vault}")
-        r = subprocess.run(["git", "check-ignore", "-q", str(vault)], cwd=ROOT, capture_output=True)
+    if vault:
+        v = pathlib.Path(vault).resolve()
+        if str(v).startswith(str(scan.resolve())):
+            fails.append(f"G3 vault 在扫描范围里：{v}")
+        r = subprocess.run(["git", "check-ignore", "-q", str(v)], cwd=ROOT, capture_output=True)
         if r.returncode != 0:
-            fails.append(f"G3 vault 没被 .gitignore 覆盖：{vault}")
-        if vault.exists() and (vault.stat().st_mode & 0o077):
-            fails.append(f"G3 vault 权限过宽（{oct(vault.stat().st_mode & 0o777)}）：{vault}")
+            fails.append(f"G3 vault 没被 .gitignore 覆盖：{v}")
+        if v.exists() and (v.stat().st_mode & 0o077):
+            fails.append(f"G3 vault 权限过宽（{oct(v.stat().st_mode & 0o777)}）：{v}")
 
-    # G4 策略最新
     r = subprocess.run([sys.executable, "-m", "scripts.talent.build_pii_policy", "--check"],
                        cwd=ROOT / "backend", capture_output=True, text=True)
     if r.returncode != 0:
         fails.append(f"G4 pii_policy.yaml 过期：{r.stderr.strip().splitlines()[-1] if r.stderr else ''}")
 
     if fails:
-        print(f"FAIL · {len(fails)} 条违规（扫了 {len(files)} 个文件）")
-        for f in fails[: args.max_report]:
-            print("  " + f)
-        if len(fails) > args.max_report:
-            print(f"  …另有 {len(fails) - args.max_report} 条")
-        return 1
+        return {"ok": False, "scanned": len(files), "fails": fails[:max_report],
+                "line": f"FAIL · {len(fails)} 条违规（扫了 {len(files)} 个文件）"}
+    return {"ok": True, "scanned": len(files), "fails": [],
+            "line": f"PASS · 扫了 {len(files)} 个文件 · 无 PII · 无图片 · vault 隔离 · 策略最新"}
 
-    print(f"PASS · 扫了 {len(files)} 个文件 · 无 PII · 无图片 · vault 隔离 · 策略最新")
-    return 0
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--dir", default=str(ROOT / "backend" / "data" / "talent" / "masked"))
+    ap.add_argument("--vault", default="")
+    ap.add_argument("--max-report", type=int, default=8, help="最多打印几条违规")
+    args = ap.parse_args(argv)
+    result = gate(args.dir, args.vault, max_report=args.max_report)
+    print(result["line"])
+    for f in result["fails"]:
+        print("  " + f)
+    return 0 if result["ok"] else 1
 
 
 if __name__ == "__main__":

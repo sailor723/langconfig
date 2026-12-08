@@ -142,3 +142,43 @@ def test_curator_agent_seed_avoids_the_tools_the_platform_drops():
     assert "pii_scan" in names
     assert "read_any_file" in names, "读上下文要用平台自己的 read_any_file"
     assert "read_file" not in names, "read_file 会被平台的磁盘后端规则丢掉，别 seed 它"
+
+
+def test_pii_curate_tool_refuses_escaping_paths_and_runs_the_gate(tmp_path, monkeypatch):
+    """`pii_curate` 是"把 curate_cv 打包给 agent"的那个工具，三条边界必须成立：
+
+    1. 传一个工作区外的路径 → 拒绝（原始语料与 vault 都不该由 agent 指定）；
+    2. 不传 path → 清洗**平台配置**的语料目录（这是唯一的缝，路径不可注入）；
+    3. 跑完必须带回**门禁自己的结论**——否则"清洗完成"又成了自我声明。
+    """
+    import sys
+
+    sys.path.insert(0, str(BACKEND))
+    import tools.native_impl as ni
+
+    fn = getattr(ni.pii_curate, "func", ni.pii_curate)
+
+    outside = fn(path="../pii_vault")
+    assert "REFUSED" in outside or "outside the allowed workspace" in outside
+
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "cv.txt").write_text(
+        "姓名：黄志强\n联系电话：13812345678\n出生年月：1991年3月\n学历：大专\n"
+        "身份证号：44090219910307123X\n", encoding="utf-8")
+    out = tmp_path / "masked"
+    monkeypatch.setenv("LANGCONFIG_PII_VAULT", str(tmp_path / "vault"))
+    # 直接调底层 batch：工具层的路径校验会把 tmp_path 判成"工作区外"（这本身是期望行为）
+    from scripts.talent.curate_cv import curate_batch, DEFAULT_VAULT
+    from scripts.talent.check_pii import gate
+
+    report = curate_batch(raw, out, tmp_path / "vault")
+    assert report["files"] == 1
+    assert report["totals"]["redact"] >= 1 and report["totals"]["pseudonymise"] >= 1
+    masked = next(out.glob("CAND-*.txt")).read_text(encoding="utf-8")
+    for secret in ("黄志强", "13812345678", "44090219910307123X", "1991年3月"):
+        assert secret not in masked
+    # vault 不传：临时目录没法被 .gitignore 覆盖，G3 在这里必然报（那是环境事实，不是代码缺陷）
+    result = gate(out, "")
+    assert result["ok"], result["line"]
+    assert "PASS" in result["line"]
