@@ -286,6 +286,20 @@
           "superseded_by": null
         }
       ]
+    },
+    "esg_labor": {
+      "latest": "esg_labor_v1",
+      "versions": [
+        {
+          "key": "esg_labor_v1",
+          "version": 1,
+          "kind": "customer",
+          "theme": "ESG · 劳工与人权（制造业）",
+          "datasource": "esg_labor",
+          "created": "2026-12-09T16:40:26Z",
+          "superseded_by": null
+        }
+      ]
     }
   }
 }

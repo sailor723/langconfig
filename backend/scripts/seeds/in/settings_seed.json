@@ -378,6 +378,18 @@
         "superseded_by": "",
         "url": "",
         "version": 3
+      },
+      {
+        "enabled": true,
+        "key": "esg_labor_v1",
+        "kind": "customer",
+        "label": "ESG · 劳工与人权（制造业）",
+        "latest": true,
+        "note": "registered by add_ontology_builder.py",
+        "profile": "esg_labor_v1/esg_labor_v1_settings.json",
+        "superseded_by": "",
+        "url": "",
+        "version": 1
       }
     ],
     "python": "",
