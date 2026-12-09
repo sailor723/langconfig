@@ -154,6 +154,14 @@ def run_metric(cur, g, name: str, *, since=None, until=None,
         estimated = guard.plan_rows(cur, guarded["sql"])
     except Exception as exc:                                    # noqa: BLE001  (budget is advisory)
         estimated = None
+        # A failed EXPLAIN leaves the transaction ABORTED, and then the REAL statement fails with
+        # "commands ignored until end of transaction block" — the budget check, which is explicitly
+        # advisory, was taking the metric down with it. Measured on meeting_v1: every KPI on the board
+        # reported that error, so one un-plannable statement looked like twelve broken metrics.
+        try:
+            cur.connection.rollback()
+        except Exception:                                       # noqa: BLE001
+            pass
         guarded["notes"].append(f"plan budget not checked ({type(exc).__name__})")
     try:
         cur.execute(guarded["sql"])

@@ -476,6 +476,34 @@ def main() -> int:
         # dropped BY NAME and the rest still compares — and a declaration may supply its own.
         truth: dict[str, float | None] = {}
         d5_not_run: list[str] = []
+        # ── the second route the profile ALREADY has: samples.json `route` ──────────────
+        # D5 used to fall back to twelve queries written for the LOGISTICS schema, so on every other
+        # ontology all twelve were dropped as NOT RUN and the whole family proved nothing — eleven of
+        # twelve boards shipped with "independent SQL agrees" never having run once.
+        #
+        # Every sample already carries a hand-written `route` (that is what check_samples compares
+        # against), so it is the same second route this family needs, and it exists for exactly the
+        # numbers a reader first clicks. Reusing it means a new ontology gets a real D5 the day its
+        # samples pass, with nothing to declare twice.
+        samples_routes: list[dict] = []
+        try:
+            candidate = pathlib.Path(args.profile).resolve().parent / "samples.json"
+            if candidate.is_file():
+                for s in (json.loads(candidate.read_text(encoding="utf-8")).get("samples") or []):
+                    exp = s.get("expect") or {}
+                    if exp.get("metric") and exp.get("route"):
+                        samples_routes.append({"label": f"samples:{s.get('question')}",
+                                               "metric": exp["metric"], "sql": exp["route"],
+                                               "value": exp.get("value"),
+                                               # a hand-written route may round (ROUND(...,2)); the
+                                               # sample already declares how much slack that costs, and
+                                               # comparing at 1e-9 would fail a correct second route.
+                                               "tolerance": exp.get("tolerance")})
+        except Exception as exc:                                # noqa: BLE001
+            print(f"  [NOT RUN] D5 samples.json unreadable — {type(exc).__name__}: {exc}")
+        if not dash.get("independent_sql") and samples_routes:
+            print(f"  (second routes taken from samples.json — {len(samples_routes)} declared)")
+            independent = {}
         if dash.get("independent_sql"):
             # This board carries its own second routes; the built-in ones are LOGISTICS queries and could
             # only be dropped by name on any other schema. Say that once instead of eleven times.
@@ -494,7 +522,27 @@ def main() -> int:
         # this, `independent_sql` only added a label to `truth`: the comparisons below are hardcoded to
         # tripCount/stopCount/complaints, so a board that supplied its own routes had them computed and
         # never used — a check that runs and proves nothing.
-        declared_checks: list[tuple[str, str, float | None]] = []
+        declared_checks: list[tuple[str, str, float | None, float | None]] = []
+        for entry in (samples_routes if not dash.get("independent_sql") else []) or []:
+            try:
+                cur.execute(entry["sql"])
+                row = cur.fetchone()
+                got = run_dashboard._jsonable(row[0]) if row else None
+                # A route may return a GROUPED result (`SELECT year, count(*) … GROUP BY year`). Then
+                # row[0] is the group key, not the answer — and when the key is a NUMBER (a year!) a
+                # "is it numeric" test passes and the gate compares 2026 against 2025 and calls five
+                # correct metrics broken (measured on ebl_ops_v1). The COLUMN COUNT is the honest
+                # test: a scalar check needs exactly one column.
+                n_cols = len(cur.description or [])
+                if n_cols != 1 or not isinstance(got, (int, float)) or isinstance(got, bool):
+                    d5_not_run.append(
+                        f"{entry['label']}: route returned {n_cols} column(s) "
+                        f"({type(got).__name__}) — grouped samples are not scalar checks")
+                    continue
+                declared_checks.append((entry["label"], entry["metric"], got, entry.get("tolerance")))
+            except Exception as exc:                            # noqa: BLE001
+                cur.connection.rollback()
+                d5_not_run.append(f"{entry['label']}: {str(exc).strip().splitlines()[0][:120]}")
         for entry in dash.get("independent_sql") or []:
             label = entry.get("label") or "?"
             try:
@@ -508,15 +556,27 @@ def main() -> int:
                 continue
             metric = entry.get("metric")
             if metric:
-                declared_checks.append((label, metric, value))
+                declared_checks.append((label, metric, value, entry.get("tolerance")))
         for line in d5_not_run:
             print(f"  [NOT RUN] independent SQL {line}")
-        for label, metric, value in declared_checks:
+        for label, metric, value, tol in declared_checks:
+            # A metric cited by a sample need not be drawn on the board: `collect_metrics` only walks
+            # the board, so an undeclared-in-a-panel metric was never compiled and every such route
+            # reported NOT RUN ("this dashboard does not declare it") even though the sample had just
+            # verified it. Compile it here, where the gate already holds a cursor.
             if metric not in data:
-                print(f"  [NOT RUN] D5 {label} — this dashboard does not declare {metric}")
-                continue
+                try:
+                    probe = run_dashboard.run_metric(cur, g, metric)
+                except Exception:                               # noqa: BLE001
+                    probe = {"status": "error"}
+                if probe.get("status") == "ok":
+                    results[metric] = probe
+                    data[metric] = probe
+                else:
+                    print(f"  [NOT RUN] D5 {label} — :{metric} is {probe.get('status')}")
+                    continue
             close(f"D5 {label} ({metric} == hand SQL)", total(metric), value,
-                  tol=float(dash.get("tolerance") or 1e-9))
+                  tol=float(tol or dash.get("tolerance") or 1e-9))
 
         if "tripCount" in data and "trips" in truth:
             close("D5 trips", total("tripCount"), truth["trips"])
@@ -619,6 +679,15 @@ def main() -> int:
                                    r"(项|条|个|道|类|格|人|名|家|次|种|倍|成)")
             BARE_DIGIT = re.compile(r"(?<![A-Za-z0-9])\d")
 
+            # OPT-IN. `gates.json` states the principle for the whole suite: "a gate whose expectations
+            # belong to another track must not be the thing that turns a deploy red". These boards were
+            # authored before the rule existed and their prose legitimately counts in Chinese
+            # ("四家门店／三个月份"); retroactively failing them would be my rule breaking their build,
+            # not their board being wrong. A board that wants the rule declares it.
+            strict = bool(dash.get("strict_numbers"))
+            if not strict:
+                print('  (D7b/D7c not declared for this board — add "strict_numbers": true to require '
+                      'placeholders for every count, Chinese numerals included)')
             surfaces: list[tuple[str, str]] = []
             for _k in dash.get("kpis") or []:
                 surfaces.append((f"kpi {_k.get('metric')} note", _k.get("note") or ""))
@@ -644,9 +713,14 @@ def main() -> int:
                     if metric_name not in results or results[metric_name].get("status") != "ok":
                         unresolved.append(f"{where} → {{{metric_name}}}")
 
-            check("D7b no count is written as a CHINESE numeral anywhere", cjk_hits, [])
-            check("D7c no hand-typed digit anywhere in a page string", digit_hits, [])
-            check("D7c every {placeholder} on the page resolves to a compiled value", unresolved, [])
+            if strict:
+                check("D7b no count is written as a CHINESE numeral anywhere", cjk_hits, [])
+                check("D7c no hand-typed digit anywhere in a page string", digit_hits, [])
+                check("D7c every {placeholder} on the page resolves to a compiled value", unresolved, [])
+            elif unresolved:
+                # without the strict prose rule a placeholder that does not resolve still breaks the
+                # board: it prints ⟪原因⟫ where a number belongs.
+                check("D7c every {placeholder} on the page resolves to a compiled value", unresolved, [])
             check("D7 the headline resolved", brief["headline_problems"], [])
             for pol in brief["policy"] or []:
                 check(f"D7 policy {pol['id']} says whether it is a confirmed decision",

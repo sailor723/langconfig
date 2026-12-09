@@ -160,6 +160,20 @@ def declared_families(key: str | None) -> list[str]:
     return [name for name in (spec.get("profile") or []) if isinstance(name, str)]
 
 
+
+def _profile_truth(profile: pathlib.Path) -> pathlib.Path | None:
+    """The `truth.json` sitting next to a profile, or None.
+
+    `_run_gates` has always accepted `truth` and forwarded it to `check_ontology_generic` as
+    `--truth`, but NONE of its three call sites ever passed one — so the R family (the independent
+    second algorithm) reported NOT RUN on every publish, including for the twelve profiles that
+    carry a truth.json in their own directory. A gate that is declared but never given its input is
+    a gate that never ran.
+    """
+    candidate = profile.parent / "truth.json"
+    return candidate if candidate.is_file() else None
+
+
 def _run_gates(profile_path: pathlib.Path, truth: pathlib.Path | None = None,
                key: str | None = None) -> dict:
     """Run EVERY gate family `gates.json` declares for this key. Never raises: a failure is a result.
@@ -348,7 +362,7 @@ def stage(key: str, files: dict[str, str], *, actor: str | None = None, note: st
     new_refusals = sorted(staged_refused - live_refused)
     # the SAME families apply will demand: a stage that reports "gates: PASS" while the
     # dashboard gate is red teaches the agent a false green (measured 2026-11-11).
-    gates = _run_gates(staged_profile, key=key)
+    gates = _run_gates(staged_profile, truth=_profile_truth(staged_profile), key=key)
     report = {
         "compile": compile_report,
         "new_refusals": new_refusals,
@@ -453,7 +467,7 @@ def _apply_locked(staged_id: str, *, actor: str | None, git_commit: bool) -> dic
     if staged_profile is None:
         return {"ok": False, "error": "staged profile missing"}
     recheck = _compile_report(staged_profile)
-    gates = _run_gates(staged_profile, key=key)
+    gates = _run_gates(staged_profile, truth=_profile_truth(staged_profile), key=key)
     if gates.get("fails"):
         _audit_row(staged_id, key, actor, "refused", note="gates failed on re-check",
                    report={"compile": recheck, "gates_fails": gates.get("fails", []),
@@ -487,7 +501,7 @@ def _apply_locked(staged_id: str, *, actor: str | None, git_commit: bool) -> dic
         _restore(live, backup, existed)
         return {"ok": False, "error": "the installed ontology has no profile, reverted"}
     final_compile = _compile_report(installed_profile)
-    final_gates = _run_gates(installed_profile, key=key)
+    final_gates = _run_gates(installed_profile, truth=_profile_truth(installed_profile), key=key)
     if final_gates.get("fails") or not final_compile.get("compiled"):
         _restore(live, backup, existed)
         _audit_row(staged_id, key, actor, "reverted", note="post-install gates failed",
