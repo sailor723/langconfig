@@ -275,7 +275,15 @@ def main() -> int:
                 elif kind == "bubble":
                     check(f"D1 {pid}/{name} is cut by one dimension", keys, 1)
                 elif kind == "sankey":
-                    check(f"D1 {pid}/{name} is cut by one or two dimensions", keys in (1, 2), True)
+                    # A FUNNEL links a whole-table count to a whole-table count (8 → 7 → 5 → 3):
+                    # each band is one number, not one cell of a group. The 1-2 key rule exists so a
+                    # band cannot silently stand for a total it does not say it stands for — so a
+                    # scalar link is allowed only when the panel SAYS the links are scalars, the
+                    # same way a bubble gap must declare allow_missing.
+                    if keys == 0 and panel.get("scalar_links"):
+                        check(f"D1 {pid}/{name} is a declared scalar band (scalar_links)", True, True)
+                    else:
+                        check(f"D1 {pid}/{name} is cut by one or two dimensions", keys in (1, 2), True)
             if kind == "series":
                 res = results.get(refs[0]) or {}
                 rows = res.get("rows") or []

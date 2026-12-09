@@ -69,8 +69,13 @@ export function SankeyPanel({
   const { nodes, links, missing } = useMemo(() => {
     const bad: string[] = [];
     const linksOut = (panel.links || []).map(l => {
-      const value = lookup(panel.results?.[l.metric] || results[l.metric], l.key);
-      if (value === null) bad.push(`${l.from}→${l.to} (${l.metric}:${l.key})`);
+      // A link with NO `key` is a SCALAR band: a funnel's 8 → 7 → 5 → 3, where each band is one
+      // whole-table count rather than one cell of a group. `lookup(res, undefined)` returns null,
+      // which silently dropped every band and drew an empty frame — the numbers were compiled and
+      // the chart was blank.
+      const res = panel.results?.[l.metric] || results[l.metric];
+      const value = l.key ? lookup(res, l.key) : (res?.status === 'ok' ? (res.rows?.[0]?.[0] as number ?? null) : null);
+      if (value === null) bad.push(`${l.from}→${l.to} (${l.metric}${l.key ? ':' + l.key : ''})`);
       return { source: l.from, target: l.to, value: value ?? 0 };
     }).filter(l => l.value > 0);
     return { nodes: panel.nodes || [], links: linksOut, missing: bad };
