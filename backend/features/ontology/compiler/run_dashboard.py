@@ -394,6 +394,16 @@ def briefing_refs(dash: dict) -> list[tuple[str, str | None]]:
     spec = (dash.get("briefing") or {}).get("table")
     if isinstance(spec, dict) and spec.get("metric"):
         out.append((str(spec["metric"]), "briefing-table"))
+    flow = (dash.get("briefing") or {}).get("flow")
+    if isinstance(flow, dict):
+        for link in flow.get("links") or []:
+            if isinstance(link, dict) and link.get("metric"):
+                out.append((str(link["metric"]), "briefing-flow"))
+        for node in flow.get("nodes") or []:
+            if isinstance(node, dict):
+                for metric, _key, _echo in PLACEHOLDER.findall(
+                        ((node.get("detail") or {}).get("message") or "")):
+                    out.append((metric, "briefing-flow-detail"))
     for text in _documentation_shapes(dash.get("briefing")):
         for metric, key, _echo in PLACEHOLDER.findall(text):
             if (metric, key) not in out:
@@ -530,6 +540,55 @@ def resolve_briefing_table(dash: dict, results: dict) -> dict | None:
             "columns": spec.get("columns") or [], "caption": spec.get("caption") or "",
             "hide_value": bool(spec.get("hide_value")),
             "rows": rows, "refused": res.get("refused")}
+
+
+
+def resolve_briefing_flow(dash: dict, results: dict) -> dict | None:
+    """A declared `briefing.flow` → the same node/link shape a sankey panel uses, plus its results.
+
+    WHY IN THE BRIEFING. The funnel IS the opening argument — "8 requirements narrow to 3 passes,
+    and here is which gate ate the rest". Sending the reader to a panel below to see it means the
+    first thing they read is prose about a shape they have not seen. A briefing claim can state one
+    transition per sentence; only a flow shows all of them conserving at once.
+
+    Deliberately the SAME declaration shape as a panel (`nodes` / `links` / `conservation` /
+    `scalar_links`) so there is one renderer and one set of rules — not a second chart language.
+    """
+    spec = (dash.get("briefing") or {}).get("flow")
+    if not isinstance(spec, dict) or not spec.get("links"):
+        return None
+    refs = [l.get("metric") for l in spec.get("links") or [] if l.get("metric")]
+    # a node's `detail` may cite metrics of its own (the ones its explanation quotes); without them
+    # the placeholder renders as ⟪…⟫ and the click explains nothing.
+    for node in spec.get("nodes") or []:
+        if isinstance(node, dict):
+            refs.extend(m for m, _k, _e in PLACEHOLDER.findall(
+                ((node.get("detail") or {}).get("message") or "")))
+    uniq = {n: results[n] for n in dict.fromkeys(refs) if n in results}
+    return {**spec, "kind": "sankey", "id": "briefing_flow",
+            "nodes": resolve_node_details(spec, results), "results": uniq}
+
+
+
+def resolve_node_details(panel: dict, results: dict) -> list[dict]:
+    """`nodes[].detail.message` rendered from placeholders, plus the metrics it cites.
+
+    A clickable node explains itself, and that explanation must obey the same rule as every other
+    string on the board: no hand-typed numbers. Rendering it here (rather than in the browser) keeps
+    it on one side of the D7 family — the gate can see the declaration, and the page cannot invent
+    a number of its own.
+    """
+    out = []
+    for node in panel.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        detail = node.get("detail")
+        if not isinstance(detail, dict):
+            out.append(node)
+            continue
+        text, problems = fill_placeholders(detail.get("message") or "", results)
+        out.append({**node, "detail": {**detail, "message": text, "problems": problems}})
+    return out
 
 
 def resolve_briefing(dash: dict, results: dict) -> dict:
@@ -784,6 +843,7 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         # Without this normalisation a board declared with `render: "slope"` arrived as
         # `kind: None` and the page drew six empty frames — the numbers were there, the chart was not.
         "panels": [{**p,
+                    "nodes": resolve_node_details(p, results),
                     "note": fill_placeholders(p.get("note") or "", results)[0],
                     "note_problems": fill_placeholders(p.get("note") or "", results)[1],
                     "resultset": None,
@@ -793,7 +853,8 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
                     "results": {n: results[n] for n in panel_metric_refs(p) if n in results}}
                    for p in dash.get("panels") or []],
         "briefing": {**resolve_briefing(dash, results),
-                     "table": resolve_briefing_table(dash, results)},
+                     "table": resolve_briefing_table(dash, results),
+                     "flow": resolve_briefing_flow(dash, results)},
         "filters": dim_filters,
         "value_sets": value_sets,
         "holes": holes,

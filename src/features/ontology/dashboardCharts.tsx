@@ -16,7 +16,7 @@
  *  · Parallel — 2+ scalar metrics side by side. No difference bar: subtracting two grains is not a
  *              declared operation yet.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { sankey, sankeyLinkHorizontal, sankeyJustify } from 'd3-sankey';
 import { hierarchy, treemap as d3treemap } from 'd3-hierarchy';
 import { useLayoutTokens } from '../../components/layout2/tokens';
@@ -54,6 +54,9 @@ function lookup(res: ChartMetric | undefined, key: string | null | undefined): n
 }
 
 // ── Sankey ────────────────────────────────────────────────────────────────────────────────────
+interface NodeDetail { message?: string; metrics?: string[]; source?: string }
+interface PanelNode { id: string; label?: string; detail?: NodeDetail }
+
 export function SankeyPanel({
   panel, results,
 }: {
@@ -65,6 +68,7 @@ export function SankeyPanel({
   results: Record<string, ChartMetric>;
 }) {
   const t = useLayoutTokens();
+  const [selected, setSelected] = useState<string | null>(null);
   const W = 520, H = 260;
   const { nodes, links, missing } = useMemo(() => {
     const bad: string[] = [];
@@ -115,23 +119,74 @@ export function SankeyPanel({
             <title>{`${l.source.label || l.source.id} → ${l.target.label || l.target.id}: ${l.value.toLocaleString()}`}</title>
           </path>
         ))}
-        {layout.nodes.map((n: any, i: number) => (
-          <g key={i}>
-            <rect x={n.x0} y={n.y0} width={Math.max(2, n.x1 - n.x0)} height={Math.max(2, n.y1 - n.y0)}
-              fill={colorOf(String(n.id))} rx={2} />
-            <text x={n.x0 < W / 2 ? n.x1 + 5 : n.x0 - 5} y={(n.y0 + n.y1) / 2}
-              fontSize={10} textAnchor={n.x0 < W / 2 ? 'start' : 'end'}
-              fill={t.textPrimary}>
-              {n.label || n.id} {Number(n.value || 0).toLocaleString()}
-            </text>
-          </g>
-        ))}
+        {layout.nodes.map((n: any, i: number) => {
+          // A node may declare `detail`: click it and the message + its metrics open under the
+          // chart. The message is rendered SERVER-SIDE from placeholders (run_dashboard fills it),
+          // so a node's explanation cannot drift from the number it explains.
+          const nodeSpec = (panel.nodes || []).find(x => x.id === n.id) as
+            (PanelNode & { detail?: NodeDetail }) | undefined;
+          const hasDetail = !!nodeSpec?.detail;
+          const picked = selected === n.id;
+          return (
+            <g key={i}
+               onClick={() => hasDetail && setSelected(picked ? null : String(n.id))}
+               style={{ cursor: hasDetail ? 'pointer' : 'default' }}>
+              <rect x={n.x0} y={n.y0} width={Math.max(2, n.x1 - n.x0)} height={Math.max(2, n.y1 - n.y0)}
+                fill={colorOf(String(n.id))} rx={2}
+                stroke={picked ? t.textPrimary : 'none'} strokeWidth={picked ? 1.5 : 0} />
+              <text x={n.x0 < W / 2 ? n.x1 + 5 : n.x0 - 5} y={(n.y0 + n.y1) / 2}
+                fontSize={10} textAnchor={n.x0 < W / 2 ? 'start' : 'end'}
+                fill={t.textPrimary}
+                style={{ textDecoration: hasDetail ? 'underline dotted' : 'none' }}>
+                {n.label || n.id} {Number(n.value || 0).toLocaleString()}
+              </text>
+            </g>
+          );
+        })}
       </svg>
       {missing.length > 0 && (
         <div style={{ fontSize: 10.5, color: DANGER, ...mono }}>
           这些股没有编译值，未绘制：{missing.join(' · ')}
         </div>
       )}
+      {selected && (() => {
+        const spec = (panel.nodes || []).find(x => x.id === selected) as
+          (PanelNode & { detail?: NodeDetail }) | undefined;
+        const d = spec?.detail;
+        if (!d) return null;
+        return (
+          <div style={{ marginTop: 8, padding: 10, borderRadius: 6,
+                        border: `1px solid ${t.border}`, background: `${CYAN}08` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: t.textPrimary }}>
+                {spec?.label || selected}
+              </div>
+              <button onClick={() => setSelected(null)}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer',
+                               fontSize: 11, color: t.textMuted }}>收起</button>
+            </div>
+            {d.message && (
+              <div style={{ fontSize: 11, color: t.textPrimary, lineHeight: 1.65, marginTop: 4 }}>
+                {d.message}
+              </div>
+            )}
+            {(d.metrics || []).length > 0 && (
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6 }}>
+                {(d.metrics || []).map(m => (
+                  <span key={m} style={{ fontSize: 10.5, ...mono, color: t.textMuted }}>
+                    {m} <b style={{ color: t.textPrimary }}>
+                      {String(((panel.results?.[m]?.rows?.[0]?.[0]) ?? '—'))}
+                    </b>
+                  </span>
+                ))}
+              </div>
+            )}
+            {d.source && (
+              <div style={{ fontSize: 10, color: t.textDim, marginTop: 5 }}>口径：{d.source}</div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

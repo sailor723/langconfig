@@ -27,7 +27,7 @@ import { useLayoutTokens } from '../components/layout2/tokens';
 import { Btn, Card, Chip, Hero, PageShell, Section, mono, CYAN, DANGER, INFO, SUCCESS, VIOLET, WARN } from '../features/ontology/ui';
 import { ontology, useOntology } from '../features/ontology/ontologyStore';
 import DashboardChat from '../features/ontology/DashboardChat';
-import { BubblePanel, ParallelPanel, SankeyPanel, TreemapPanel } from '../features/ontology/dashboardCharts';
+import { BubblePanel, ParallelPanel, SankeyPanel, TreemapPanel, type ChartMetric } from '../features/ontology/dashboardCharts';
 import apiClient from '../lib/api-client';
 
 // ── payload types (what run_dashboard.py returns) ─────────────────────────────────────────────
@@ -133,6 +133,8 @@ interface DashboardPayload {
       rows: Array<Array<string | number | null>>; refused?: string | null;
       hide_value?: boolean;
     } | null;
+    /** A declared `briefing.flow`: the same sankey shape a panel uses, rendered in the opening. */
+    flow?: (Panel & { results: Record<string, ChartMetric> }) | null;
   };
   declaration_stale?: boolean;
   elapsed_ms?: number;
@@ -255,6 +257,15 @@ function BriefingBlock({ briefing }: { briefing: NonNullable<DashboardPayload['b
               有结论算不出来：{briefing.headline_problems.join(' · ')}
             </div>
           )}
+          {/* The opening ARGUMENT can be a shape. A funnel (8 → 7 → 5 → 3) says in one picture what
+              prose needs a sentence per transition to say — and conserves, which sentences do not.
+              Same component and same declaration shape as a panel: one renderer, one set of rules. */}
+          {briefing.flow && (
+            <div style={{ marginTop: 12 }}>
+              <SankeyPanel panel={briefing.flow} results={briefing.flow.results} />
+            </div>
+          )}
+
           {/* A declared table: the briefing's prose can state one number, but it cannot enumerate a
               SET. When the opening assessment has to show every member of a set ("these 8 policy
               requirements, and what happened to each"), the rows come from a compiled metric —
