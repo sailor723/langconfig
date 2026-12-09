@@ -2,7 +2,7 @@
   "_doc": "esg_labor_v1 的前门问题集。每个问题是对外承诺：点它必须有答案，或者**按名拒绝**。value 一律来自第二条路线（手写 SQL，见 route），不是本管线自己的输出——否则门禁只证明「它还返回它以前返回的东西」。",
   "samples": [
     {
-      "question": "应申报主张数是多少",
+      "question": "应申报评分项数是多少",
       "expect": {
         "metric": "requiredClaims",
         "value": "20",
@@ -11,7 +11,7 @@
       "_why": "LAB100 4 + LAB313 12 + LAB600 4。它是所有率的固定分母（D3：分子换集合，分母不动）。"
     },
     {
-      "question": "已得分主张数是多少",
+      "question": "已得分评分项数是多少",
       "expect": {
         "metric": "creditedClaims",
         "value": "12",
@@ -20,7 +20,7 @@
       "_why": "12/20。判定走 :CreditedClaim 的五条支路；dim_claim 里没有 is_credited 列，状态是算出来的。"
     },
     {
-      "question": "主张得分率是多少",
+      "question": "评分项得分率是多少",
       "expect": {
         "metric": "claimCreditRate",
         "value": "60.00",
@@ -30,7 +30,7 @@
       "_why": "12 ÷ 20 = 60.00%。百分数口径（:scale 100.0），不是 0.60。"
     },
     {
-      "question": "已得分政策主张数是多少",
+      "question": "已得分政策评分项数是多少",
       "expect": {
         "metric": "creditedPolicyClaims",
         "value": "2",
@@ -132,7 +132,7 @@
       "expect": {
         "refused_by_name": "先在主题分那一层拒绝"
       },
-      "_why": "D8 的传递。本版只出可编译数：主张得分率 60.00%、政策主张 2/4、引证 68 条 / 文件 55 份。"
+      "_why": "D8 的传递。本版只出可编译数：评分项得分率 60.00%、政策主张 2/4、引证 68 条 / 文件 55 份。"
     },
     {
       "question": "培训覆盖率是多少",

@@ -106,22 +106,22 @@
 
 
 # =========================================================== ① 计数类：主张、证据、文件
-:requiredClaims a owl:DatatypeProperty ; rdfs:label "应申报主张数" ;
-    :askedAs "应申报主张数", "必答主张数", "要几个主张", "一共多少个主张" ; rdfs:domain :Claim ;
+:requiredClaims a owl:DatatypeProperty ; rdfs:label "应申报评分项数" ;
+    :askedAs "应申报评分项数", "必答主张数", "要几个主张", "一共多少个主张" ; rdfs:domain :Claim ;
     :aggregate "count" ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，范围 0–20）" ;
     :source "ESG-D1", "LAB100#opt-01..04", "LAB313#opt-01..12", "LAB600#opt-01..04" ;
     :businessDescription "table: dim_claim —— is_required 的 20 行 = LAB100 4 条政策 + LAB313 12 条行动 + LAB600 4 类 KPI。**它是所有率的固定分母**（D3 的精神：分子换集合，分母不动）。" .
 
-:creditedClaims a owl:DatatypeProperty ; rdfs:label "已得分主张数" ;
-    :askedAs "已得分主张数", "多少个主张得分", "得分主张" ; rdfs:domain :Claim ;
+:creditedClaims a owl:DatatypeProperty ; rdfs:label "已得分评分项数" ;
+    :askedAs "已得分评分项数", "多少个主张得分", "得分主张" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :CreditedClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数）" ;
     :source "ESG-D3", "ESG-D6", "ESG-D7" ;
     :businessDescription "table: dim_claim —— 12 条。判定走 :CreditedClaim 的五条支路（政策/KPI/三种行动规则），**不是查某一列**：dim_claim 里没有 is_credited。8 条不得分各有一个具名理由（P1 口号式政策、P2 无课程名、P3 风险表缺要素、P4 体检低覆盖、P5 政策过期、P6 承包商零培训、P8 只有目标无实测、以及 dei 政策与 dei KPI 的两处缺失）。" .
 
-:claimCreditRate a owl:DatatypeProperty ; rdfs:label "主张得分率" ;
-    :askedAs "主张得分率", "得分率", "覆盖率（主张层面）" ; rdfs:domain :Claim ;
+:claimCreditRate a owl:DatatypeProperty ; rdfs:label "评分项得分率" ;
+    :askedAs "评分项得分率", "得分率", "覆盖率（主张层面）" ; rdfs:domain :Claim ;
     :aggregate "ratio_of_sums" ; :numerator :creditedClaims ; :denominator :requiredClaims ;
     :scale "100.0" ; :grain :Claim ; :universe :Claim ;
     :unit "百分比（已按 :scale 100.0 放大；未放大时是 0–1 小数）" ;
@@ -148,8 +148,8 @@
     :unit "份（配额余量）" ;
     :source "ESG-D3" ;
     :businessDescription "table: v_document_budget.documents_remaining —— 0。**减法发生在视图里，不在指标里**：『上限 − 已用份数』是常量减一个聚合，而对某列求 sum 才是聚合。把减法留在视图内，指标就仍然落在三类形状之内。本库 55/55，余量 0 —— 文件库已顶满，任何新增主张都要靠换文件而不是加文件。" .
-:creditedPolicyClaims a owl:DatatypeProperty ; rdfs:label "已得分政策主张数" ;
-    :askedAs "已得分政策主张数", "政策得分了几条" ; rdfs:domain :Claim ;
+:creditedPolicyClaims a owl:DatatypeProperty ; rdfs:label "已得分政策评分项数" ;
+    :askedAs "已得分政策评分项数", "政策得分了几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :CreditedPolicyClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（政策类评分项计数，范围 0–4）" ;
     :source "ESG-D2", "ESG-D4" ;
@@ -266,15 +266,15 @@
     :source "ESG-D5" ;
     :businessDescription "table: dim_workforce.headcount —— 按 workforce_type 分组：employee 200 / contractor 60，合计 260。**这一格就是 D5 那条口径的可视形态**：承包商是分母的一部分，不是附注。" .
 
-:requiredClaimsByType a owl:DatatypeProperty ; rdfs:label "应申报主张数按类型" ;
-    :askedAs "应申报主张数按类型", "政策行动KPI各几个" ; rdfs:domain :Claim ;
+:requiredClaimsByType a owl:DatatypeProperty ; rdfs:label "应申报评分项数按类型" ;
+    :askedAs "应申报评分项数按类型", "政策行动KPI各几个" ; rdfs:domain :Claim ;
     :aggregate "count" ; :groupBy :claimType ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按类型分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim —— 按 claim_type 分组：policy 4 / action 12 / kpi 4，合计 20 = requiredClaims。" .
 
-:creditedClaimsByType a owl:DatatypeProperty ; rdfs:label "已得分主张数按类型" ;
-    :askedAs "已得分主张数按类型", "哪类主张得分多" ; rdfs:domain :Claim ;
+:creditedClaimsByType a owl:DatatypeProperty ; rdfs:label "已得分评分项数按类型" ;
+    :askedAs "已得分评分项数按类型", "哪类主张得分多" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :CreditedClaim ; :groupBy :claimType ;
     :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按类型分组）" ;
@@ -322,8 +322,8 @@
     :source "ESG-D1" ;
     :businessDescription "table: dim_assessment_budget.questionnaire_themes —— 4（General / Labor & Human Rights / Environment / Ethics）。**范围分数的分母**。" .
 
-:claimsByQuestion a owl:DatatypeProperty ; rdfs:label "可得分主张按题目" ;
-    :askedAs "可得分主张按题目", "每道题几个主张" ; rdfs:domain :Claim ;
+:claimsByQuestion a owl:DatatypeProperty ; rdfs:label "可得分评分项按题目" ;
+    :askedAs "可得分评分项按题目", "每道题几个主张" ; rdfs:domain :Claim ;
     :aggregate "count" ; :groupBy :claimQuestionCode ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D1" ;
@@ -339,38 +339,38 @@
 :CreditedOutcome rdfs:subClassOf :ClaimOutcome ;
     :physicalPredicate "outcome = 'credited'" .
 
-:claimsByQuestionType a owl:DatatypeProperty ; rdfs:label "主张数（题目 × 类型）" ;
-    :askedAs "主张数（题目 × 类型）", "每道题各类主张多少" ; rdfs:domain :ClaimOutcome ;
+:claimsByQuestionType a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 类型）" ;
+    :askedAs "评分项数（题目 × 类型）", "每道题各类主张多少" ; rdfs:domain :ClaimOutcome ;
     :aggregate "count" ; :groupBy :outpQuestionCode, :outpClaimType ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目与类型分组）" ;
     :source "ESG-D1", "ESG-D3" ;
     :businessDescription "table: v_claim_outcome —— 按题号 × 类型分组：LAB313xs/action 12、LAB100xs/policy 4、LAB600xs/kpi 4。**Treemap 读这一条**（恰好两维），Sankey 的「题目 → 得分状态」也用它的多键查。" .
 
-:claimsByOutcome a owl:DatatypeProperty ; rdfs:label "主张数（得分状态）" ;
-    :askedAs "主张数（得分状态）", "得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
+:claimsByOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（得分状态）" ;
+    :askedAs "评分项数（得分状态）", "得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
     :aggregate "count" ; :groupBy :outpOutcome ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按审核结果分组）" ;
     :source "ESG-D3" ;
     :businessDescription "table: v_claim_outcome —— credited 12 / not_credited 8。它是「一次二分流」的右端。" .
 
-:creditedByQuestion a owl:DatatypeProperty ; rdfs:label "已得分主张数按题目" ;
-    :askedAs "已得分主张数按题目", "每题得分几条" ; rdfs:domain :ClaimOutcome ;
+:creditedByQuestion a owl:DatatypeProperty ; rdfs:label "已得分评分项数按题目" ;
+    :askedAs "已得分评分项数按题目", "每题得分几条" ; rdfs:domain :ClaimOutcome ;
     :aggregate "count" ; :where :CreditedOutcome ; :groupBy :outpQuestionCode ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D3" ;
     :businessDescription "table: v_claim_outcome.outcome —— LAB313xs 8 / LAB100xs 2 / LAB600xs 2。**Bubble 的 y 通道**。" .
 
-:pendingByQuestion a owl:DatatypeProperty ; rdfs:label "应申报主张数按题目" ;
-    :askedAs "应申报主张数按题目", "每题几条" ; rdfs:domain :ClaimOutcome ;
+:pendingByQuestion a owl:DatatypeProperty ; rdfs:label "应申报评分项数按题目" ;
+    :askedAs "应申报评分项数按题目", "每题几条" ; rdfs:domain :ClaimOutcome ;
     :aggregate "count" ; :groupBy :outpQuestionCode ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: v_claim_outcome —— LAB313xs 12 / LAB100xs 4 / LAB600xs 4。**Bubble 的 size 通道**（气泡大小＝题量），与 creditedByQuestion 同一维度，所以两个数可以直接配对。" .
 
-:creditRateByQuestion a owl:DatatypeProperty ; rdfs:label "主张得分率按题目" ;
-    :askedAs "主张得分率按题目", "每题得分率" ; rdfs:domain :ClaimOutcome ;
+:creditRateByQuestion a owl:DatatypeProperty ; rdfs:label "评分项得分率按题目" ;
+    :askedAs "评分项得分率按题目", "每题得分率" ; rdfs:domain :ClaimOutcome ;
     :aggregate "ratio_of_sums" ; :numerator :creditedByQuestion ; :denominator :pendingByQuestion ;
     :scale "100.0" ; :groupBy :outpQuestionCode ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
@@ -378,8 +378,8 @@
     :source "ESG-D3" ;
     :businessDescription "table: v_claim_outcome —— LAB313xs 8/12=66.67%、LAB100xs 2/4=50.00%、LAB600xs 2/4=50.00%。**Bubble 的 x 通道**。分组比率只在分子分母同 grain 时成立，这里两侧都在 v_claim_outcome 上，所以合法；跨 grain 的比率仍然按名拒绝（见 :coverageByHeadcount）。" .
 
-:claimsByQuestionOutcome a owl:DatatypeProperty ; rdfs:label "主张数（题目 × 得分状态）" ;
-    :askedAs "主张数（题目 × 得分状态）", "每题得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
+:claimsByQuestionOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 得分状态）" ;
+    :askedAs "评分项数（题目 × 得分状态）", "每题得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
     :aggregate "count" ; :groupBy :outpQuestionCode, :outpOutcome ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目与审核结果分组）" ;
@@ -536,29 +536,29 @@
 :SocThemeClaim rdfs:subClassOf :Claim ;
     :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'S')" .
 
-:claimsEnvCount a owl:DatatypeProperty ; rdfs:label "环境类主张数" ;
-    :askedAs "环境类主张数", "环境评了几条" ; rdfs:domain :Claim ;
+:claimsEnvCount a owl:DatatypeProperty ; rdfs:label "环境类评分项数" ;
+    :askedAs "环境类评分项数", "环境评了几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :EnvThemeClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（环境类评分项计数）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条**。这不是「环境表现 0 分」，是「本版未纳入环境议题」：环境那五道题（ENV102 / ENV313 / ENV354 / ENV602 / ENV605）一条主张都没有建。看板把这一格单独摆出来，是为了让读者一眼看到缺口在哪一类，而不是把 0 混进平均分。" .
 
-:claimsGovCount a owl:DatatypeProperty ; rdfs:label "治理类主张数" ;
-    :askedAs "治理类主张数", "治理评了几条" ; rdfs:domain :Claim ;
+:claimsGovCount a owl:DatatypeProperty ; rdfs:label "治理类评分项数" ;
+    :askedAs "治理类评分项数", "治理评了几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :GovThemeClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（治理类评分项计数）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条**。治理那两道题（FBP100 反腐败与信息管理、FB330 伦理措施与举报程序）一条主张都没有建。同样：0 是「未评估」，不是「表现好」。" .
 
-:claimsSocCount a owl:DatatypeProperty ; rdfs:label "社会类主张数" ;
-    :askedAs "社会类主张数", "社会评了几条" ; rdfs:domain :Claim ;
+:claimsSocCount a owl:DatatypeProperty ; rdfs:label "社会类评分项数" ;
+    :askedAs "社会类评分项数", "社会评了几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :SocThemeClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（社会类评分项计数）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim × dim_question × dim_theme —— 20 条，即本版全部主张。**三类加起来 = requiredClaims**，所以 E 与 G 的 0 是被数出来的，不是被省略的。" .
 
-:claimsByEsgCategory a owl:DatatypeProperty ; rdfs:label "主张数按 ESG 分类" ;
-    :askedAs "主张数按 ESG 分类", "三类各几条" ; rdfs:domain :Claim ;
+:claimsByEsgCategory a owl:DatatypeProperty ; rdfs:label "评分项数按 ESG 分类" ;
+    :askedAs "评分项数按 ESG 分类", "三类各几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :groupBy :themeEsgCategory ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按 ESG 分类分组）" ;
     :source "ESG-D1" ;
