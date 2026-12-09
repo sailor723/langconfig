@@ -173,5 +173,13 @@
       "check_samples",
       "check_dashboard"
     ]
+  },
+  "esg_labor_v1": {
+    "why": "ESG 劳工与人权窄切片：20 个可得分主张、2 站点、mock 数据集。三门全部适用并已各自跑绿（structure 145 / samples ALL PASS / dashboard 70）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_labor_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL，8/8 一致）另行手工跑过，不是跳过。",
+    "profile": [
+      "check_structure",
+      "check_samples",
+      "check_dashboard"
+    ]
   }
 }

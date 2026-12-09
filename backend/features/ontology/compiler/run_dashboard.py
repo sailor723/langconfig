@@ -269,6 +269,36 @@ def normalise_policy(dash: dict) -> list[dict]:
     return []
 
 
+
+
+def brief_refs_named(dash: dict) -> list[tuple[str, str]]:
+    """The briefing's metric citations, tagged so callers can tell prose from chart data."""
+    return [(m, f"briefing:{m}") for m, _key in briefing_refs(dash)]
+
+def text_refs(dash: dict) -> list[tuple[str, str]]:
+    """Every metric a USER-VISIBLE STRING cites, wherever that string lives.
+
+    Notes, titles, questions and hovertips reach the page as text, and `fill_placeholders` renders
+    `{metric}` inside them. But `collect_metrics` only walked cards, panels and the briefing — so a
+    note that cited a metric the board did not otherwise show got a `⟪…⟫` instead of a number, and
+    the cure was to add a card nobody asked for. Measured 2026-12-09 on esg_labor_v1: a KPI note
+    cited `contractorHeadcount`, the metric was declared and correct, and the note still printed a
+    refusal marker because nothing on the board referenced it.
+
+    A declaration may therefore cite ANY declared metric in any of its strings; this is what makes
+    that true.
+    """
+    out: list[tuple[str, str]] = []
+    for kpi in dash.get("kpis") or []:
+        for metric, _key, _echo in PLACEHOLDER.findall(kpi.get("note") or ""):
+            out.append((metric, f"kpi-note:{kpi.get('metric')}"))
+    for panel in dash.get("panels") or []:
+        pid = panel.get("id") or panel.get("kind")
+        for field in ("title", "question", "hovertip", "note"):
+            for metric, _key, _echo in PLACEHOLDER.findall(panel.get(field) or ""):
+                out.append((metric, f"panel-{field}:{pid}"))
+    return out
+
 def collect_metrics(dash: dict) -> list[tuple[str, str]]:
     """(metric, why-it-is-here) in FIRST-SEEN order, deduped — stable output, readable errors."""
     out: list[tuple[str, str]] = []
@@ -291,6 +321,10 @@ def collect_metrics(dash: dict) -> list[tuple[str, str]]:
         add(pol.get("metric"), f"policy:{pol.get('id')}")
     for metric, _key in briefing_refs(dash):
         add(metric, "briefing")
+    # ANY string may cite a metric (notes, titles, questions, hovertips). Without this a note could
+    # reference a declared metric and still render ⟪not compiled⟫ — the fix used to be "add a card".
+    for metric, why in text_refs(dash):
+        add(metric, why)
     return out
 
 
@@ -439,6 +473,31 @@ def _breached(value, op: str, threshold) -> bool:
         return False
     v, t = float(value), float(threshold)
     return {">": v > t, ">=": v >= t, "<": v < t, "<=": v <= t, "==": v == t}.get(op, False)
+
+
+
+def fill_placeholders(text, results: dict) -> tuple[str, list[str]]:
+    """Render `{metric}` / `{metric:key}` in ANY declaration text, notes included.
+
+    A note reached the page verbatim, so a count in a note could only be hand-typed — and therefore
+    could only drift from the number on the card above it. The fix is not "ban counts in notes" (a
+    note that explains a denominator NEEDS the count: "八项政策要求 = 四项政策 × 两个站点" is the
+    definition of the number); it is to give notes the same contract as the briefing: placeholders
+    are allowed and every one must resolve. Measured 2026-12-09 on esg_labor_v1.
+    """
+    problems: list[str] = []
+
+    def sub(m):
+        metric, key, echo = m.group(1), m.group(2), m.group(3)
+        value, unit, why = _lookup(results, metric, key)
+        if why:
+            problems.append(why)
+            return f"⟪{why}⟫"
+        if echo:
+            return "未判定" if key is None or key.lower() in ("null", "none") else str(key)
+        return _fmt(value, unit)
+
+    return PLACEHOLDER.sub(sub, text or ""), problems
 
 
 def resolve_briefing(dash: dict, results: dict) -> dict:
@@ -646,13 +705,24 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         })
 
     declared_holes = {h.get("metric") for h in dash.get("holes") or []}
+    # A metric cited ONLY by a note/title is not a board-level failure: the note renders ⟪reason⟫ in
+    # place and the rest of the board is unaffected. Without this split, one un-compilable metric
+    # mentioned in prose would flip `ok` to False and the page would replace the whole dashboard with
+    # an error card — the reader would lose eleven working panels to teach them about a footnote.
+    prose_only = {m for m, why in text_refs(dash)
+                  if str(why).startswith(("kpi-note:", "panel-note:", "panel-title:",
+                                          "panel-question:", "panel-hovertip:"))}
+    panel_shown = {m for pn in dash.get("panels") or [] for m in panel_metric_refs(pn)}
+    panel_shown |= {k.get("metric") for k in dash.get("kpis") or []}
+    panel_shown |= {m for m, why in brief_refs_named(dash)}
     live_refused = [{"metric": n, "label": results[n].get("label"),
                      "status": results[n].get("status"),
                      "refused": results[n].get("refused"), "why": results[n].get("why")}
                     for n, _ in wanted
                     if results.get(n, {}).get("status") in ("refused", "error", "missing_declaration")
                     and n not in declared_holes
-                    and not results[n].get("filter_unsupported")]
+                    and not results[n].get("filter_unsupported")
+                    and not (n in prose_only and n not in panel_shown)]
 
     value_sets: dict[str, list] = {}
     for panel in dash.get("panels") or []:
@@ -670,12 +740,16 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         "profile": str(profile), "dashboard": str(path),
         "title": dash.get("title"), "subtitle": dash.get("subtitle"),
         "events": dash.get("events") or [],
-        "kpis": [{"metric": k.get("metric"), "note": k.get("note"),
+        "kpis": [{"metric": k.get("metric"),
+                  "note": fill_placeholders(k.get("note") or "", results)[0],
+                  "note_problems": fill_placeholders(k.get("note") or "", results)[1],
                   "result": results.get(k.get("metric"))} for k in dash.get("kpis") or []],
         # `kind` is what every renderer keys off; `render` is the same field under another name.
         # Without this normalisation a board declared with `render: "slope"` arrived as
         # `kind: None` and the page drew six empty frames — the numbers were there, the chart was not.
         "panels": [{**p,
+                    "note": fill_placeholders(p.get("note") or "", results)[0],
+                    "note_problems": fill_placeholders(p.get("note") or "", results)[1],
                     "resultset": None,
                     "kind": p.get("kind") or p.get("render"),
                     "render": p.get("render") or p.get("kind"),

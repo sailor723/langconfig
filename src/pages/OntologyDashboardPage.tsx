@@ -728,6 +728,22 @@ export default function OntologyDashboardPage() {
 
   const events = data?.events || [];
   const panels = data?.panels || [];
+  // A panel may declare `section` in dashboard.json. The board then reads as chapters instead of one
+  // flat grid — a 12-panel ESG board is unreadable without it, and the ordering is the DECLARATION's,
+  // never the page's. A panel without `section` keeps the old behaviour: one unnamed group.
+  const sectioned = (() => {
+    const out: Array<{ heading?: string; hint?: string; panel?: (typeof panels)[number] }> = [];
+    let current: string | undefined;
+    for (const p of panels) {
+      const sec = (p as { section?: string }).section;
+      if (sec !== current) {
+        current = sec;
+        if (sec) out.push({ heading: sec, hint: (p as { section_hint?: string }).section_hint });
+      }
+      out.push({ panel: p });
+    }
+    return out;
+  })();
   const focusKey = focus?.key || null;
   const copy = async (text: string, id: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(id); setTimeout(() => setCopied(null), 1600); } catch { /* clipboard denied */ }
@@ -922,7 +938,16 @@ export default function OntologyDashboardPage() {
           <Section title="面板" hint="交叉高亮：点一个值，全页标出它；不会在浏览器里重算任何数">
             <div ref={grid.ref}
                  style={{ display: 'grid', gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gap: 14 }}>
-              {panels.map(p => (
+              {sectioned.map((entry, i) => entry.panel === undefined ? (
+                <div key={`sec-${entry.heading}-${i}`} style={{ gridColumn: '1 / -1', marginTop: i === 0 ? 0 : 10 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: t.textPrimary, letterSpacing: 0.2 }}>
+                    {entry.heading}
+                  </div>
+                  {entry.hint && (
+                    <div style={{ fontSize: 11, color: t.textMuted, marginTop: 2, lineHeight: 1.6 }}>{entry.hint}</div>
+                  )}
+                </div>
+              ) : (() => { const p = entry.panel; return (
                 <div key={p.id} style={{ gridColumn: ['slope', 'sankey', 'treemap', 'bubble', 'bar', 'table'].includes(p.kind) && grid.cols > 1 ? 'span 2' : undefined }}>
                   <PanelFrame panel={p} tone={p.kind === 'hole' ? DANGER : undefined}>
                     {p.kind === 'slope' && <SlopePanel panel={p} />}
@@ -962,7 +987,7 @@ export default function OntologyDashboardPage() {
                     {p.kind === 'parallel' && <ParallelPanel panel={p} results={p.results} />}
                   </PanelFrame>
                 </div>
-              ))}
+              ); })())}
             </div>
           </Section>
 

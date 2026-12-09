@@ -592,6 +592,53 @@ def main() -> int:
             check("D7 no number is typed by hand (every digit came from a placeholder)",
                   [w for w, _ in bare], [])
             check("D7 every claim resolved", [c["id"] for c in brief["claims"] if not c["resolvable"]], [])
+            # ── D7b/D7c: EVERY user-visible string, not just the briefing ─────
+            # A hand-typed count is a lie the moment the data moves, and it does not stop being one
+            # because it was written in a panel title instead of the headline. Two shapes:
+            #
+            #   · a `\d` inside text — D7 caught this for the briefing only.
+            #   · a CJK numeral + measure word (「八项」「四类」「两个人」) — D7 never saw these at all,
+            #     because they are not digits. Measured 2026-12-09 on esg_labor_v1: the headline read
+            #     八项 while `{policyGridCells}` existed and said the same thing, so the sentence and
+            #     the data would have diverged the day a site or a policy was added.
+            #
+            # Scanned fields: every kpi note; panel title / question / hovertip / note / the three
+            # label fields; the section heading and its hint; and the briefing. A digit glued to a
+            # letter (ENV102, LAB313xs) is a CODE, not a count, and passes. A `{placeholder}` is
+            # allowed in any of them — run_dashboard.fill_placeholders renders it — but every one
+            # must resolve to a compiled value.
+            CJK_COUNT = re.compile(r"[一二三四五六七八九十百千万两][一二三四五六七八九十百千万两]*\s*"
+                                   r"(项|条|个|道|类|格|人|名|家|次|种|倍|成)")
+            BARE_DIGIT = re.compile(r"(?<![A-Za-z0-9])\d")
+
+            surfaces: list[tuple[str, str]] = []
+            for _k in dash.get("kpis") or []:
+                surfaces.append((f"kpi {_k.get('metric')} note", _k.get("note") or ""))
+            for _pn in dash.get("panels") or []:
+                _pid = _pn.get("id") or _pn.get("kind")
+                for _field in ("title", "question", "hovertip", "note",
+                               "row_label", "col_label", "null_label"):
+                    surfaces.append((f"panel {_pid} {_field}", _pn.get(_field) or ""))
+                surfaces.append((f"panel {_pid} section", _pn.get("section") or ""))
+                surfaces.append((f"panel {_pid} section_hint", _pn.get("section_hint") or ""))
+            surfaces += [(where, t2) for where, t2 in texts]
+
+            cjk_hits, digit_hits, unresolved = [], [], []
+            for where, body in surfaces:
+                if not isinstance(body, str) or not body:
+                    continue
+                bare = [m.group(0) for m in CJK_COUNT.finditer(PH.sub("", body))]
+                if bare:
+                    cjk_hits.append((where, " ".join(bare)))
+                if BARE_DIGIT.search(PH.sub("", body)):
+                    digit_hits.append(where)
+                for metric_name, _key, _echo in PH.findall(body):
+                    if metric_name not in results or results[metric_name].get("status") != "ok":
+                        unresolved.append(f"{where} → {{{metric_name}}}")
+
+            check("D7b no count is written as a CHINESE numeral anywhere", cjk_hits, [])
+            check("D7c no hand-typed digit anywhere in a page string", digit_hits, [])
+            check("D7c every {placeholder} on the page resolves to a compiled value", unresolved, [])
             check("D7 the headline resolved", brief["headline_problems"], [])
             for pol in brief["policy"] or []:
                 check(f"D7 policy {pol['id']} says whether it is a confirmed decision",
