@@ -740,9 +740,13 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         "profile": str(profile), "dashboard": str(path),
         "title": dash.get("title"), "subtitle": dash.get("subtitle"),
         "events": dash.get("events") or [],
+        # `group` (and any other display-only field) must survive to the page: the payload used to
+        # list its keys explicitly, so a card that declared `group` arrived without it and the strip
+        # rendered flat — the declaration looked correct and the page silently ignored it.
         "kpis": [{"metric": k.get("metric"),
                   "note": fill_placeholders(k.get("note") or "", results)[0],
                   "note_problems": fill_placeholders(k.get("note") or "", results)[1],
+                  "group": fill_placeholders(k.get("group") or "", results)[0] or None,
                   "result": results.get(k.get("metric"))} for k in dash.get("kpis") or []],
         # `kind` is what every renderer keys off; `render` is the same field under another name.
         # Without this normalisation a board declared with `render: "slope"` arrived as
