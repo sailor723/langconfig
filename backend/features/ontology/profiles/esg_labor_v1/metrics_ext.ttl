@@ -690,3 +690,12 @@
     :source "ESG-D2", "ESG-D3", "ESG-D6" ;
     :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
 
+
+
+:policyCellsByTopicResult a owl:DatatypeProperty ; rdfs:label "政策要求按政策与结果" ;
+    :askedAs "政策要求按政策与结果", "每项政策各自什么结果" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrTopic, :pcrResultZh ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，按政策主题与审核结果分组）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 按政策主题 × 结果分组，5 行：员工健康与安全/有效 2、工作条件/有效 1、工作条件/站点未部署 1、职业发展与培训/无承诺对象 2、多元平等包容/证据失效 2。**流量图读这一条**：左侧按政策名分流，右侧按结果汇合，于是「哪项政策死在哪一类」不必再靠文字说明。" .

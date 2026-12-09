@@ -134,64 +134,94 @@
       "kind": "sankey",
       "section": "② 社会（S）—— 劳工与人权",
       "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
-      "title": "政策覆盖结果分布：哪些要求项通过、哪些没通过",
-      "question": "{policyGridCells} 项政策要求中，哪几项通过审核？未通过的各自是什么原因？",
+      "title": "各项政策的审核去向：通过，或未通过的原因",
+      "question": "每项政策各自落在哪个结果？哪项政策唯一没有全通过？",
       "nodes": [
         {
-          "id": "all",
-          "label": "政策要求（4 项政策 × 2 个站点）"
+          "id": "hs",
+          "label": "员工健康与安全政策"
         },
         {
-          "id": "effective",
+          "id": "wc",
+          "label": "工作条件政策"
+        },
+        {
+          "id": "ct",
+          "label": "职业发展与培训政策"
+        },
+        {
+          "id": "dei",
+          "label": "多元平等包容政策"
+        },
+        {
+          "id": "ok",
           "label": "通过（有效落实）"
         },
         {
-          "id": "no_objectives",
+          "id": "absent",
+          "label": "未通过：站点未部署"
+        },
+        {
+          "id": "no_obj",
           "label": "未通过：政策内容不达要求"
         },
         {
-          "id": "evidence_expired",
+          "id": "expired",
           "label": "未通过：证据超时效"
-        },
-        {
-          "id": "unwritten",
-          "label": "未通过：站点未部署"
         }
       ],
       "links": [
         {
-          "from": "all",
-          "to": "effective",
-          "metric": "policyCellsByResult",
-          "key": "有效"
+          "from": "hs",
+          "to": "ok",
+          "metric": "policyCellsByTopicResult",
+          "key": "员工健康与安全政策|有效"
         },
         {
-          "from": "all",
-          "to": "no_objectives",
-          "metric": "policyCellsByResult",
-          "key": "无承诺对象"
+          "from": "wc",
+          "to": "ok",
+          "metric": "policyCellsByTopicResult",
+          "key": "工作条件政策|有效"
         },
         {
-          "from": "all",
-          "to": "evidence_expired",
-          "metric": "policyCellsByResult",
-          "key": "证据失效"
+          "from": "wc",
+          "to": "absent",
+          "metric": "policyCellsByTopicResult",
+          "key": "工作条件政策|站点未部署"
         },
         {
-          "from": "all",
-          "to": "unwritten",
-          "metric": "policyCellsByResult",
-          "key": "站点未部署"
+          "from": "ct",
+          "to": "no_obj",
+          "metric": "policyCellsByTopicResult",
+          "key": "职业发展与培训政策|无承诺对象"
+        },
+        {
+          "from": "dei",
+          "to": "expired",
+          "metric": "policyCellsByTopicResult",
+          "key": "多元平等包容政策|证据失效"
         }
       ],
       "conservation": [
         {
-          "node": "all",
-          "whole": "policyGridCells"
+          "node": "hs",
+          "whole": "hsPolSites"
+        },
+        {
+          "node": "wc",
+          "whole": "wcPolSites"
+        },
+        {
+          "node": "ct",
+          "whole": "ctPolSites"
+        },
+        {
+          "node": "dei",
+          "whole": "deiPolSites"
         }
       ],
-      "hovertip": "各条去向之和 = 政策要求总数（守恒，门禁复算）",
-      "note": "**这张图的价值在于没有遗落**：全部政策要求都归入这几条去向，不存在「其他」或「待确认」。ESG 报告最常见的问题是未通过原因写成一段散文，读者无法验算；这里每条去向都有数量，加起来必须等于 {policyGridCells}。各节点用的是业务说法，不是建模术语：通过 / 政策内容不达要求 / 证据超时效 / 站点未部署。"
+      "hovertip": "左侧是政策名、右侧是审核结果；每条政策的流向之和 = 该国政策的站点数（门禁逐条复算）",
+      "note": "**左侧是政策名，不是「政策要求」这样的结构描述**：读者一眼看到是哪项政策、去了哪里。健康与安全全通过、职业发展与培训全因「无承诺对象」、多元平等包容全因「证据超时效」——每项政策大体都只流向单一结果；**只有工作条件政策分叉**：总部通过、生产厂区未部署，这是全板唯一在站点之间不一致的政策。每条政策的流向之和必须等于该国政策的站点数，门禁逐条复算；没有「其他」这样的兜底项。"
     },
     {
       "id": "workforce_composition",
