@@ -126,6 +126,13 @@ interface DashboardPayload {
     }>;
     verdict: { level: 'red' | 'green'; breaches: string[]; unconfirmed: string[] };
     resolvable: boolean;
+    /** A declared `briefing.table`: rows come from a compiled metric, never typed into prose. */
+    table?: {
+      metric: string; label: string; status: string; unit?: string | null;
+      key_columns?: number | null; columns: string[]; caption: string;
+      rows: Array<Array<string | number | null>>; refused?: string | null;
+      hide_value?: boolean;
+    } | null;
   };
   declaration_stale?: boolean;
   elapsed_ms?: number;
@@ -248,6 +255,47 @@ function BriefingBlock({ briefing }: { briefing: NonNullable<DashboardPayload['b
               有结论算不出来：{briefing.headline_problems.join(' · ')}
             </div>
           )}
+          {/* A declared table: the briefing's prose can state one number, but it cannot enumerate a
+              SET. When the opening assessment has to show every member of a set ("these 8 policy
+              requirements, and what happened to each"), the rows come from a compiled metric —
+              never from numbers typed into the sentence. */}
+          {briefing.table && briefing.table.rows.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              {briefing.table.caption && (
+                <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 5 }}>{briefing.table.caption}</div>
+              )}
+              <table style={{ borderCollapse: 'collapse', fontSize: 11, ...mono }}>
+                <thead>
+                  <tr>
+                    {(briefing.table.columns.length
+                      ? briefing.table.columns
+                      : (briefing.table.rows[0] || []).map((_, i) => String(i + 1))
+                    ).map((h, i) => (
+                      <th key={i} style={{
+                        textAlign: i === (briefing.table!.columns.length || 1) - 1 ? 'right' : 'left',
+                        padding: '4px 10px', borderBottom: `1px solid ${t.border}`,
+                        color: t.textMuted, fontWeight: 600,
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {briefing.table.rows.map((r, ri) => (
+                    <tr key={ri}>
+                      {(briefing.table!.hide_value ? r.slice(0, -1) : r).map((cell, ci, arr) => (
+                        <td key={ci} style={{
+                          padding: '3px 10px', borderBottom: `1px solid ${t.border}22`,
+                          textAlign: ci === arr.length - 1 && !briefing.table!.hide_value ? 'right' : 'left',
+                          color: cell === '—' || cell === 0 || cell === '0' ? t.textDim : t.textPrimary,
+                        }}>{String(cell)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
             {briefing.claims.map(c => (
               <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -314,9 +362,29 @@ function BriefingBlock({ briefing }: { briefing: NonNullable<DashboardPayload['b
 // ── KPI ─────────────────────────────────────────────────────────────────────────────────────
 function KpiStrip({ kpis }: { kpis: NonNullable<DashboardPayload['kpis']> }) {
   const t = useLayoutTokens();
+  // A kpi may declare `group`. Cards then render in TITLED BLOCKS of consecutive cards sharing a
+  // group, in declaration order — the page never sorts and never invents a group. A board whose
+  // cards answer different questions (per-policy verdicts vs workforce coverage vs ESG scope) is
+  // unreadable as one flat row of thirteen equally-weighted numbers: the reader cannot tell which
+  // numbers belong together, and every card looks as important as every other.
+  const blocks: Array<{ group?: string; items: NonNullable<DashboardPayload['kpis']> }> = [];
+  for (const k of kpis) {
+    const g = (k as { group?: string }).group;
+    if (!blocks.length || blocks[blocks.length - 1].group !== g) blocks.push({ group: g, items: [] });
+    blocks[blocks.length - 1].items.push(k);
+  }
+  const gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 } as const;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
-      {kpis.map(k => {
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {blocks.map((b, bi) => (
+        <div key={`${b.group ?? '_'}-${bi}`}>
+          {b.group && (
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: t.textPrimary, marginBottom: 6, letterSpacing: 0.2 }}>
+              {b.group}
+            </div>
+          )}
+          <div style={gridStyle}>
+      {b.items.map(k => {
         const r = k.result;
         const bad = r && r.status !== 'ok';
         return (
@@ -331,6 +399,9 @@ function KpiStrip({ kpis }: { kpis: NonNullable<DashboardPayload['kpis']> }) {
           </Card>
         );
       })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

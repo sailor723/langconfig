@@ -390,6 +390,10 @@ def briefing_refs(dash: dict) -> list[tuple[str, str | None]]:
     """
     out: list[tuple[str, str | None]] = []
     names = set(metrics_by_name) if isinstance(metrics_by_name, dict) else set()
+    # a declared table cites a metric OUTSIDE the prose; without this the table would render empty
+    spec = (dash.get("briefing") or {}).get("table")
+    if isinstance(spec, dict) and spec.get("metric"):
+        out.append((str(spec["metric"]), "briefing-table"))
     for text in _documentation_shapes(dash.get("briefing")):
         for metric, key, _echo in PLACEHOLDER.findall(text):
             if (metric, key) not in out:
@@ -498,6 +502,34 @@ def fill_placeholders(text, results: dict) -> tuple[str, list[str]]:
         return _fmt(value, unit)
 
     return PLACEHOLDER.sub(sub, text or ""), problems
+
+
+
+def resolve_briefing_table(dash: dict, results: dict) -> dict | None:
+    """A declared `briefing.table` → rows the page can print, or None when nothing is declared.
+
+    WHY THIS EXISTS. The opening assessment is prose, and prose cannot enumerate a set: a briefing
+    can say "8 项政策要求里 3 项通过" (one number), but not "which 8, and what happened to each"
+    (a list). Putting the list into the sentence by hand is exactly the hand-typed-number failure
+    D7 exists to stop. A `table` turns it into a declaration:
+
+        "table": {"metric": "policyCellsByTopicResult", "key_columns": 2,
+                  "columns": ["政策", "审核结果", "项数"], "caption": "…"}
+
+    The rows ARE the metric's rows — no numbering, no sorting, no summary added here.
+    """
+    spec = (dash.get("briefing") or {}).get("table")
+    if not isinstance(spec, dict) or not spec.get("metric"):
+        return None
+    name = spec["metric"]
+    res = results.get(name) or {}
+    rows = [[("—" if v is None else v) for v in r] for r in (res.get("rows") or [])]
+    keys = spec.get("key_columns")
+    return {"metric": name, "label": res.get("label") or name, "status": res.get("status"),
+            "unit": res.get("unit"), "key_columns": keys,
+            "columns": spec.get("columns") or [], "caption": spec.get("caption") or "",
+            "hide_value": bool(spec.get("hide_value")),
+            "rows": rows, "refused": res.get("refused")}
 
 
 def resolve_briefing(dash: dict, results: dict) -> dict:
@@ -760,7 +792,8 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
                     "metrics": [n for n in panel_metric_refs(p)],
                     "results": {n: results[n] for n in panel_metric_refs(p) if n in results}}
                    for p in dash.get("panels") or []],
-        "briefing": resolve_briefing(dash, results),
+        "briefing": {**resolve_briefing(dash, results),
+                     "table": resolve_briefing_table(dash, results)},
         "filters": dim_filters,
         "value_sets": value_sets,
         "holes": holes,
