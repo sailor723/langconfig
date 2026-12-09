@@ -1,6 +1,6 @@
 {
-  "_doc": "esg_labor_v1 的看板声明（v18）。**面板文字一律用 ESG 业务语言**：一个「政策 × 站点」的评估单位叫「政策要求项」，审核结论叫「通过 / 未通过」，未通过的原因是业务说法（政策内容不达要求 / 证据超时效 / 站点未部署），不出现「格子」「下落不明」「分母里有谁」这类建模术语——那些词对内是准确的，对 ESG 读者是黑话。章节按 ESG 三类排序（E → S → G），分类来自数据（dim_theme.esg_category）。 v9：简介里的计数一律走占位符——**中文数字也是手打数字**，「八项政策要求」曾被 D7 放过（它只认阿拉伯数字），现由新增的 D7b 抓住。 v13：卡片改成**逐项政策**——四项政策各自一个通过率，合计率退到其后。一个合并的率会把「哪一项、因为什么」全部抹平，而那是读者真正要的。 v15：卡片按 group 分块——**逐项政策**自成一组，其后才是人员与培训、ESG 覆盖、评估明细。一排十三个同等权重的数字读不出谁和谁是一回事。 v16：简介新增一节解释计量单位——「政策 × 站点」而不是「份」，四个数（政策数 / 站点数 / 政策要求数 / 通过率）全部来自编译。 v17：简介新增**表**——散文只能说出一个数，列不出一个集合；8 项政策要求的逐条去向改为读编译出来的指标行，而不是写进句子里。 v18：新增**政策管理流程漏斗**——发文 → 承诺 → 时效 → 通过，八项政策要求逐关收窄，卡在第几关的是哪项政策一目了然。",
-  "version": 18,
+  "_doc": "esg_labor_v1 的看板声明（v20）。**面板文字一律用 ESG 业务语言**：一个「政策 × 站点」的评估单位叫「政策要求项」，审核结论叫「通过 / 未通过」，未通过的原因是业务说法（政策内容不达要求 / 证据超时效 / 站点未部署），不出现「格子」「下落不明」「分母里有谁」这类建模术语——那些词对内是准确的，对 ESG 读者是黑话。章节按 ESG 三类排序（E → S → G），分类来自数据（dim_theme.esg_category）。 v9：简介里的计数一律走占位符——**中文数字也是手打数字**，「八项政策要求」曾被 D7 放过（它只认阿拉伯数字），现由新增的 D7b 抓住。 v13：卡片改成**逐项政策**——四项政策各自一个通过率，合计率退到其后。一个合并的率会把「哪一项、因为什么」全部抹平，而那是读者真正要的。 v15：卡片按 group 分块——**逐项政策**自成一组，其后才是人员与培训、ESG 覆盖、评估明细。一排十三个同等权重的数字读不出谁和谁是一回事。 v16：简介新增一节解释计量单位——「政策 × 站点」而不是「份」，四个数（政策数 / 站点数 / 政策要求数 / 通过率）全部来自编译。 v17：简介新增**表**——散文只能说出一个数，列不出一个集合；8 项政策要求的逐条去向改为读编译出来的指标行，而不是写进句子里。 v18：新增**政策管理流程漏斗**——发文 → 承诺 → 时效 → 通过，八项政策要求逐关收窄，卡在第几关的是哪项政策一目了然。 v19：**流程图进概览**——briefing.flow 复用面板的 sankey 声明形状（同一套规则、同一个渲染器），读者第一屏就能看到 8 项要求如何逐关收窄，而不必先读一段关于图的散文。 v20：流程图**可点击**——每个节点声明 detail（一条解释 + 它引用的指标），点击在图下展开；解释文案同样走占位符，数字仍来自编译。",
+  "version": 20,
   "ontology": "esg_labor_v1",
   "title": "ESG · 劳工与人权（制造业）",
   "subtitle": "社会（S）类已评估 · 环境（E）与治理（G）未纳入 · 两个站点 · 一个评估周期",
@@ -51,6 +51,132 @@
       ],
       "hide_value": true,
       "caption": "八项政策要求逐条：四项政策 × 两个站点，每一项各自的审核结论"
+    },
+    "flow": {
+      "nodes": [
+        {
+          "id": "all",
+          "label": "八项政策要求",
+          "detail": {
+            "message": "起点：{policyTopicCount} 项政策 × {siteCount} 个站点 = {policyGridCells} 项政策要求。每一项都要独立判定——一项政策在一个站点落地、在另一个没落地，是两项不同的要求。",
+            "metrics": [
+              "policyTopicCount",
+              "siteCount",
+              "policyGridCells"
+            ],
+            "source": "政策主题表 × 站点表；分母不是问卷题数"
+          }
+        },
+        {
+          "id": "has_doc",
+          "label": "① 该站点有政策文件",
+          "detail": {
+            "message": "{CellWithPolicyCount} 项在该站点能找到政策文件。**有文件只是第一关**——它证明不了政策有具体承诺内容，也证明不了文件还在时效内。",
+            "metrics": [
+              "CellWithPolicyCount",
+              "CellNoPolicyCount"
+            ],
+            "source": "该站点是否有该政策（fact_policy 有该站点行）"
+          }
+        },
+        {
+          "id": "no_doc",
+          "label": "卡在第①关：站点未部署",
+          "detail": {
+            "message": "{CellNoPolicyCount} 项卡在第一关：该站点根本没有这项政策。就是工作条件政策在生产厂区——政策只在总部发文，厂区没有落地版本。这是最容易补的一关（发一份厂区版政策即可）。",
+            "metrics": [
+              "CellNoPolicyCount"
+            ],
+            "source": "fact_policy 无该站点行 = 未部署"
+          }
+        },
+        {
+          "id": "has_obj",
+          "label": "② 政策有具体承诺内容",
+          "detail": {
+            "message": "{CellWithObjCount} 项的政策有具体承诺内容。评分表要求政策 'demonstrate commitments'：**定性目标即可**，不要求量化目标——但必须说清管什么、管到哪。",
+            "metrics": [
+              "CellWithObjCount",
+              "CellNoObjCount"
+            ],
+            "source": "fact_policy.has_objectives"
+          }
+        },
+        {
+          "id": "no_obj",
+          "label": "卡在第②关：政策内容不达要求",
+          "detail": {
+            "message": "{CellNoObjCount} 项卡在第二关：政策存在、但**没有具体承诺内容**。就是职业发展与培训政策——员工手册里只有一句口号，无法证明管得住什么。这一关的改进动作是**重写政策**，成本高于补部署。",
+            "metrics": [
+              "CellNoObjCount"
+            ],
+            "source": "has_policy 且 has_objectives = false"
+          }
+        },
+        {
+          "id": "evidence_ok",
+          "label": "③ 证据在政策时效内",
+          "detail": {
+            "message": "{CellEvidenceOkCount} 项的证据在政策时效内。评分表给政策文件设了明确的时效窗口（窗口本身存在评估预算表里，是单一出处）。这一关考的不是有没有文件，是文件**还作不作数**。",
+            "metrics": [
+              "CellEvidenceOkCount",
+              "CellEvidenceBadCount"
+            ],
+            "source": "文件签发日 vs 政策时效"
+          }
+        },
+        {
+          "id": "evidence_bad",
+          "label": "卡在第③关：证据超时效",
+          "detail": {
+            "message": "{CellEvidenceBadCount} 项卡在第三关：文件在，但**签发日期已超出政策时效**。就是多元平等包容政策（签发于八年前）。这一关的改进动作是**重新签发**，不是新写——成本最低，但最容易被忽略。",
+            "metrics": [
+              "CellEvidenceBadCount"
+            ],
+            "source": "issued_on 早于 as_of − 8 年"
+          }
+        }
+      ],
+      "links": [
+        {
+          "from": "all",
+          "to": "has_doc",
+          "metric": "CellWithPolicyCount"
+        },
+        {
+          "from": "all",
+          "to": "no_doc",
+          "metric": "CellNoPolicyCount"
+        },
+        {
+          "from": "has_doc",
+          "to": "has_obj",
+          "metric": "CellWithObjCount"
+        },
+        {
+          "from": "has_doc",
+          "to": "no_obj",
+          "metric": "CellNoObjCount"
+        },
+        {
+          "from": "has_obj",
+          "to": "evidence_ok",
+          "metric": "CellEvidenceOkCount"
+        },
+        {
+          "from": "has_obj",
+          "to": "evidence_bad",
+          "metric": "CellEvidenceBadCount"
+        }
+      ],
+      "conservation": [
+        {
+          "node": "all",
+          "whole": "policyGridCells"
+        }
+      ],
+      "scalar_links": true,
+      "hovertip": "进入下一关的数量 = 上一关通过的数量；每关的进出由门禁 D8 逐节点复算"
     }
   },
   "kpis": [
@@ -262,31 +388,85 @@
       "nodes": [
         {
           "id": "all",
-          "label": "八项政策要求"
+          "label": "八项政策要求",
+          "detail": {
+            "message": "起点：{policyTopicCount} 项政策 × {siteCount} 个站点 = {policyGridCells} 项政策要求。每一项都要独立判定——一项政策在一个站点落地、在另一个没落地，是两项不同的要求。",
+            "metrics": [
+              "policyTopicCount",
+              "siteCount",
+              "policyGridCells"
+            ],
+            "source": "政策主题表 × 站点表；分母不是问卷题数"
+          }
         },
         {
           "id": "has_doc",
-          "label": "① 该站点有政策文件"
+          "label": "① 该站点有政策文件",
+          "detail": {
+            "message": "{CellWithPolicyCount} 项在该站点能找到政策文件。**有文件只是第一关**——它证明不了政策有具体承诺内容，也证明不了文件还在时效内。",
+            "metrics": [
+              "CellWithPolicyCount",
+              "CellNoPolicyCount"
+            ],
+            "source": "该站点是否有该政策（fact_policy 有该站点行）"
+          }
         },
         {
           "id": "no_doc",
-          "label": "卡在第①关：站点未部署"
+          "label": "卡在第①关：站点未部署",
+          "detail": {
+            "message": "{CellNoPolicyCount} 项卡在第一关：该站点根本没有这项政策。就是工作条件政策在生产厂区——政策只在总部发文，厂区没有落地版本。这是最容易补的一关（发一份厂区版政策即可）。",
+            "metrics": [
+              "CellNoPolicyCount"
+            ],
+            "source": "fact_policy 无该站点行 = 未部署"
+          }
         },
         {
           "id": "has_obj",
-          "label": "② 政策有具体承诺内容"
+          "label": "② 政策有具体承诺内容",
+          "detail": {
+            "message": "{CellWithObjCount} 项的政策有具体承诺内容。评分表要求政策 'demonstrate commitments'：**定性目标即可**，不要求量化目标——但必须说清管什么、管到哪。",
+            "metrics": [
+              "CellWithObjCount",
+              "CellNoObjCount"
+            ],
+            "source": "fact_policy.has_objectives"
+          }
         },
         {
           "id": "no_obj",
-          "label": "卡在第②关：政策内容不达要求"
+          "label": "卡在第②关：政策内容不达要求",
+          "detail": {
+            "message": "{CellNoObjCount} 项卡在第二关：政策存在、但**没有具体承诺内容**。就是职业发展与培训政策——员工手册里只有一句口号，无法证明管得住什么。这一关的改进动作是**重写政策**，成本高于补部署。",
+            "metrics": [
+              "CellNoObjCount"
+            ],
+            "source": "has_policy 且 has_objectives = false"
+          }
         },
         {
           "id": "evidence_ok",
-          "label": "③ 证据在政策时效内"
+          "label": "③ 证据在政策时效内",
+          "detail": {
+            "message": "{CellEvidenceOkCount} 项的证据在政策时效内。评分表给政策文件设了明确的时效窗口（窗口本身存在评估预算表里，是单一出处）。这一关考的不是有没有文件，是文件**还作不作数**。",
+            "metrics": [
+              "CellEvidenceOkCount",
+              "CellEvidenceBadCount"
+            ],
+            "source": "文件签发日 vs 政策时效"
+          }
         },
         {
           "id": "evidence_bad",
-          "label": "卡在第③关：证据超时效"
+          "label": "卡在第③关：证据超时效",
+          "detail": {
+            "message": "{CellEvidenceBadCount} 项卡在第三关：文件在，但**签发日期已超出政策时效**。就是多元平等包容政策（签发于八年前）。这一关的改进动作是**重新签发**，不是新写——成本最低，但最容易被忽略。",
+            "metrics": [
+              "CellEvidenceBadCount"
+            ],
+            "source": "issued_on 早于 as_of − 8 年"
+          }
         }
       ],
       "links": [
