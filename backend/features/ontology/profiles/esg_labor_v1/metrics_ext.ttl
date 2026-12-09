@@ -563,3 +563,130 @@
     :unit "条（评分项计数，按 ESG 分类分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_question → dim_theme.esg_category —— 只返回有主张的那一类（S 20）。**E 与 G 不会以「0」出现，而是缺席**——这一点很重要：分组只对存在的行分组，而「没有行」与「值为 0」在图上必须分开画，所以看板另用 claimsEnvCount / claimsGovCount 两个单值卡片把缺席显式化。" .
+
+
+# =========================================================== ⑨ 逐项政策的指标（不是汇总口径）
+#
+# 「八项里通过三项」是一个平台记账式的汇总数：读者读不出**哪一项**管住了。ESG 里每项政策
+# 都是一个独立准则，所以每项政策各自是一个指标——四张卡片、四个可比的数，而不是一个合并的率。
+# 汇总率仍然保留（policyEffectiveRate），但它是**合计**，排在四项之后，不作为第一屏的主语。
+:hsPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '员工健康与安全政策'" .
+
+:hsPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '员工健康与安全政策' AND result_code = 'effective'" .
+
+:hsPolSites a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·应覆盖站点数" ;
+    :askedAs "员工健康与安全政策·应覆盖站点数", "员工健康与安全政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :hsPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:hsPolOkSites a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·已通过站点数" ;
+    :askedAs "员工健康与安全政策·已通过站点数", "员工健康与安全政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :hsPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:hsPolCoverage a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·站点通过率" ;
+    :askedAs "员工健康与安全政策·站点通过率", "员工健康与安全政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :hsPolOkSites ; :denominator :hsPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:wcPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '工作条件政策'" .
+
+:wcPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '工作条件政策' AND result_code = 'effective'" .
+
+:wcPolSites a owl:DatatypeProperty ; rdfs:label "工作条件政策·应覆盖站点数" ;
+    :askedAs "工作条件政策·应覆盖站点数", "工作条件政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :wcPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:wcPolOkSites a owl:DatatypeProperty ; rdfs:label "工作条件政策·已通过站点数" ;
+    :askedAs "工作条件政策·已通过站点数", "工作条件政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :wcPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:wcPolCoverage a owl:DatatypeProperty ; rdfs:label "工作条件政策·站点通过率" ;
+    :askedAs "工作条件政策·站点通过率", "工作条件政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :wcPolOkSites ; :denominator :wcPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:ctPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '职业发展与培训政策'" .
+
+:ctPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '职业发展与培训政策' AND result_code = 'effective'" .
+
+:ctPolSites a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·应覆盖站点数" ;
+    :askedAs "职业发展与培训政策·应覆盖站点数", "职业发展与培训政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :ctPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:ctPolOkSites a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·已通过站点数" ;
+    :askedAs "职业发展与培训政策·已通过站点数", "职业发展与培训政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :ctPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:ctPolCoverage a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·站点通过率" ;
+    :askedAs "职业发展与培训政策·站点通过率", "职业发展与培训政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :ctPolOkSites ; :denominator :ctPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:deiPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '多元平等包容政策'" .
+
+:deiPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '多元平等包容政策' AND result_code = 'effective'" .
+
+:deiPolSites a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·应覆盖站点数" ;
+    :askedAs "多元平等包容政策·应覆盖站点数", "多元平等包容政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :deiPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:deiPolOkSites a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·已通过站点数" ;
+    :askedAs "多元平等包容政策·已通过站点数", "多元平等包容政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :deiPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:deiPolCoverage a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·站点通过率" ;
+    :askedAs "多元平等包容政策·站点通过率", "多元平等包容政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :deiPolOkSites ; :denominator :deiPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
