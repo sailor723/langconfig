@@ -1,151 +1,306 @@
 {
-  "_doc": "esg_labor_v1 的看板声明。页面里没有一个手打数字、没有一句 SQL：每个值都是 metrics_ext.ttl 里一条已编译的指标，页面只排版。20 条声明里 17 条可编译、5 条按名拒绝（站点覆盖率 / 主题分 / 总分 / 培训覆盖率 / 剩余文件配额）——本文件**不引用**它们，所以看板上不会出现一个假装算得出来的数。所有「主张 × 类型」「编制 × 员别」的分组都是同一份声明的两种切法，其恒等式在本文件 identities 里声明并由 D3 复算。",
-  "version": 1,
+  "_doc": "esg_labor_v1 的看板声明（v9）。**面板文字一律用 ESG 业务语言**：一个「政策 × 站点」的评估单位叫「政策要求项」，审核结论叫「通过 / 未通过」，未通过的原因是业务说法（政策内容不达要求 / 证据超时效 / 站点未部署），不出现「格子」「下落不明」「分母里有谁」这类建模术语——那些词对内是准确的，对 ESG 读者是黑话。章节按 ESG 三类排序（E → S → G），分类来自数据（dim_theme.esg_category）。 v9：简介里的计数一律走占位符——**中文数字也是手打数字**，「八项政策要求」曾被 D7 放过（它只认阿拉伯数字），现由新增的 D7b 抓住。",
+  "version": 12,
   "ontology": "esg_labor_v1",
-  "title": "ESG · 劳工与人权（制造业，首版）",
-  "subtitle": "小企业版问卷 LAB100 + LAB313 + LAB600 · 2 站点 · 20 个可得分主张",
+  "title": "ESG · 劳工与人权（制造业）",
+  "subtitle": "社会（S）类已评估 · 环境（E）与治理（G）未纳入 · 两个站点 · 一个评估周期",
   "events": [],
   "policy": [],
-  "_policy_note": "本版不设业务红绿灯（沿用 store_monthly_v1 的 D13）：阈值只能由业务方给，编出来的红绿灯会被当成承诺。护栏只做质量类（行数、除零、空值）。",
+  "_policy_note": "本版不设业务红绿灯（沿用 store_monthly_v1 的 D13 决定）：阈值只能由业务方给，编出来的红绿灯会被当成承诺。护栏只做质量类（行数、除零、空值）。",
   "briefing": {
-    "headline": "应申报 {requiredClaims} 条主张，已得分 {creditedClaims} 条，得分率 {claimCreditRate}。其中政策类主张 {creditedPolicyClaims} 条得分。证据侧共 {evidenceLinks} 条引证，来自 {documentsUsed} 份文件。",
+    "headline": "这块板回答这个问题：这家制造业企业的**劳工与人权管理**在 {siteCount} 个站点上真正管住了多少风险。{policyGridCells} 项政策要求中，写入政策 {policyWrittenCells} 项（写入率 {policyWrittenRate}%），其中真正通过审核 {policyEffectiveCells} 项（通过率 {policyEffectiveRate}%）。员工健康与安全培训受训 {hsEmployeeTrained} 人，**承包商受训 {hsContractorTrained} 人**。",
     "claims": [
       {
-        "id": "evidence_vs_document",
-        "text": "证据引证 {evidenceLinks} 条，文件 {documentsUsed} 份 —— **两个数不是同一个**：同一份《行为准则》挂进多个回答是「多条引证、一份文件」。评分表规定的文件上限已经顶满，所以剩余配额是零而不是差值。",
-        "note": "这就是 D3 的意义：把引证当文件数会让人以为文件预算还有富余。本次评估的文件上限是 55 份，已用 55 份。有页码的引证 {pageLinkedEvidenceCount} 条，比总数少一条 —— 少的那条是家庭友好计划：文件在、页码空，等于只说「有」不给页码。"
+        "id": "written_vs_effective",
+        "text": "**写了不等于管住。** {policyGridCells} 项政策要求里有 {policyWrittenCells} 项能找到政策文件，但只有 {policyEffectiveCells} 项同时满足全部判定条件：政策有具体承诺内容、支撑文件在时效内、该站点确实部署。写入率 {policyWrittenRate}% 与通过率 {policyEffectiveRate}% 之间的差距，就是「有文件」与「管得住风险」之间的差距。",
+        "note": "判定条件缺一不可（共三项：政策承诺 / 文件时效 / 站点部署）。职业发展与培训政策的两项死在第一条（员工手册里只有一句口号）；多元平等包容政策的两项死在第二条（政策签发已八年两个月，超出政策八年时效）；工作条件政策在生产厂区那一项死在第三条（该站点没有部署）。"
       },
       {
-        "id": "contractor_in_denominator",
-        "text": "编制总人数 {workforceHeadcount}，其中承包商 {contractorHeadcount}。这个分母**含承包商**（承包商进分母那条口径）——制造业的安装、调试、检修大量外包，承包商是真实劳动力而不是边角料。",
-        "note": "D5。H&S 培训受训 {trainedHeadcount} 人（全是员工，承包商一行记录都没有），所以培训覆盖率 {trainingCoverage} 是含承包商分母下的真实值；若分母只算员工则是满分。这一格把口径摆在明面上，而不是藏进一个比率。"
+        "id": "why_it_fails",
+        "text": "未通过的审核原因互斥，只有以下几类：**政策内容不达要求**、**证据超时效**、**站点未部署**。这些原因加上「通过」，就是全部 {policyGridCells} 项政策要求的去向。",
+        "note": "把「为什么没通过」做成一次分类计数而不是一段散文，是这块板与普通 ESG 报告最大的区别：读者不需要相信作者的判断，可以自己数，四类之和必须等于八项。"
+      },
+      {
+        "id": "contractor_gap",
+        "text": "**同一批培训记录，在不同用工群体上给出不同的答案。** 员工健康与安全培训覆盖 {hsEmployeeTrained} 人（应训 {hsEmployeeHeadcount} 人），承包商受训 {hsContractorTrained} 人（应训 {hsContractorHeadcount} 人）。合计口径下培训覆盖率是 {trainingCoverage}%。",
+        "note": "制造业的安装、调试、检修大量外包，承包商是真实劳动力而不是边角料。厂区作业人员里承包商占 26.32%、全员占比 23.08%。买方审计最先问的就是这一项：厂区里干活的外包人员有没有被安全培训覆盖。本板把用工群体单列成卡片与构成图，就是不让人把这个数折进一个「平均覆盖率」里。"
+      },
+      {
+        "id": "category_scope",
+        "text": "ESG 分类中，本版只评估了**社会（S）**：{claimsSocCount} 个评分项。环境（E）与治理（G）均为零项——含义是**未纳入评估，不是零分**。",
+        "note": "把零说清楚比把零藏起来重要：一个读者看到「环境零项」若理解成「环境表现零分」，会得出完全错误的结论。所以 E 与 G 各有独立卡片与章节，并在注记里写明它们是缺席而不是失败。"
       },
       {
         "id": "what_is_refused",
-        "text": "本看板刻意不显示两样东西：**主题分**（Coverage 的 band 边界未公布）与**总分**（权重档位到百分数的映射不在手上文档里），另外**员工加权的覆盖率**也按名拒绝（它必然落到未公布的 band 边界上）。",
-        "note": "这不是没做完，是这三种数一旦硬算就会变成「看起来合理、无法追溯」的数。站点覆盖率与培训覆盖率已经算出来了（{siteCoverage} 与 {trainingCoverage}），因为它们的槽位在库里被物化成了同一 grain 的两列。"
+        "text": "刻意不显示：**主题分**、**总分**、**员工加权覆盖率**。它们不是没做完，是这些数一旦硬算就会变成「看起来合理、无法追溯」的数。",
+        "note": "主题分与总分按名拒绝：评分表的分块权重与「覆盖率是乘数」只读自方法论文档的图，而 Coverage 分档边界未公布；没有边界就无法把覆盖率换算成乘数。"
       }
     ]
   },
   "kpis": [
     {
-      "metric": "requiredClaims",
-      "note": "20 条必答主张 = LAB100 4 + LAB313 12 + LAB600 4。所有率的固定分母。"
+      "metric": "policyEffectiveRate",
+      "note": "**最重要的 ESG 数**：同时满足「有具体承诺内容 + 证据在时效内 + 该站点已部署」的政策要求才计入。写入率再高也不等于管住风险——两张卡之间的差，就是「有文件」与「管得住」之间的差。"
     },
     {
-      "metric": "creditedClaims",
-      "note": "12 条得分。判定走 :CreditedClaim 的五条支路，不是查某一列——dim_claim 里没有 is_credited。"
+      "metric": "policyWrittenRate",
+      "note": "能找到政策文件的政策要求占比。必须与下一张卡一起读——单独看会得出「政策管得不错」的错误结论。"
     },
     {
-      "metric": "claimCreditRate",
-      "note": "12 ÷ 20 = 60.00%。百分数口径，不是 0.60。"
+      "metric": "policyEffectiveCells",
+      "note": "通过审核的政策要求项：健康与安全政策在总部与厂区、工作条件政策仅在总部；职业发展与培训政策缺承诺内容、多元平等包容政策文件超时效。"
     },
     {
-      "metric": "siteCoverage",
-      "note": "3 ÷ 4 = 75.00%。分母是物化槽位（2 条已得分政策主张 × 2 站点）；未覆盖的那格是工作条件政策只在总部落地。（分子 ≤ 分母是定义，不是恒等式——D3 只验求和，所以它不列在 identities 里）"
+      "metric": "policyGridCells",
+      "note": "{policyGridCells} 项政策要求 = 政策主题 × {siteCount} 个站点。**「该审核多少」的分母，不是问卷题数**；也是结果分布图守恒的基准——基准本身必须在板上被编译，否则守恒检查是空验。"
+    },
+    {
+      "metric": "hsContractorTrained",
+      "note": "**承包商受训人数为零**（应训 {hsContractorHeadcount} 人）。这不是没采到数据，是安全与人力项目对承包商全线为空。整块板最该被董事会看到的地方。"
+    },
+    {
+      "metric": "hsEmployeeTrained",
+      "note": "员工侧健康与安全培训已满覆盖（{hsEmployeeTrained} / {hsEmployeeHeadcount}）。与上一张卡对照读，差距就是社会（S）维度的核心问题。"
     },
     {
       "metric": "trainingCoverage",
-      "note": "200 ÷ 260 = 76.92%。**分母含承包商**；只算员工会是满分，差额全在口径上。"
+      "note": "合计口径的培训覆盖率。**分群体看是员工满覆盖、承包商为零**——合并成单一数字会同时掩盖两端。"
     },
     {
-      "metric": "creditedPolicyClaims",
-      "note": "4 条政策主张里 2 条得分。它是站点覆盖率分母的一个因子。"
+      "metric": "claimsSocCount",
+      "note": "ESG 分类：社会（S）的评分项 —— 即本版全部内容。"
     },
     {
-      "metric": "evidenceLinks",
-      "note": "68 条（主张 × 文件 × 页码）对。**不是文件数**。"
+      "metric": "claimsEnvCount",
+      "note": "ESG 分类：环境（E）没有评分项 —— **未纳入评估，不是零分**。"
     },
     {
-      "metric": "documentsUsed",
-      "note": "55 份 = 评分表规定的每次评估上限，已顶满。distinct document 口径。"
+      "metric": "claimsGovCount",
+      "note": "ESG 分类：治理（G）没有评分项 —— **未纳入评估，不是零分**。举报程序本是成本最低的通过项，所以这里的空缺是机会成本。"
     },
     {
-      "metric": "pageLinkedEvidenceCount",
-      "note": "67 条有页码。少一条：只说「有」不给页码不算证据。"
+      "metric": "claimCreditRate",
+      "note": "评估明细：评分项通过率。技术口径，放在末尾只为与前面的业务口径对齐。"
     },
     {
-      "metric": "trainedHeadcount",
-      "note": "H&S 受训 200 人（员工 60 + 140）。承包商零记录。"
-    },
-    {
-      "metric": "workforceHeadcount",
-      "note": "编制 260 = 员工 200 + 承包商 60。**这个分母含承包商**。"
-    },
-    {
-      "metric": "contractorHeadcount",
-      "note": "承包商 60（总部 10 + 厂区 50），占全员 23.08%。"
-    },
-    {
-      "metric": "documentsRemaining",
-      "note": "0 —— 文件库 55/55 已顶满。减法发生在视图里，不是指标里的常量运算。"
+      "metric": "siteCoverage",
+      "note": "已通过的政策在各站点上的覆盖程度。分母是「已通过政策 × 站点」，不是政策总数。"
     }
   ],
   "panels": [
     {
+      "id": "env_not_assessed",
+      "kind": "kpi",
+      "section": "① 环境（E）—— 未纳入评估",
+      "section_hint": "环境**没有被评估**，不是评了零分。环境题（政策 / 能效与温室气体 / 废弃物 / 环境披露 / 总能耗）没有建成任何评分项，所以下面这张卡是一份缺席清单，不是成绩单。",
+      "title": "环境（E）：尚未纳入评估范围",
+      "question": "环境议题做了几项审核？",
+      "metric": "claimsEnvCount",
+      "hovertip": "零项 = 没做审核，不是审核得零分",
+      "note": "**这个值的含义是「未评估」，不是「表现好」或「表现差」。** 环境题的政策、能效与温室气体、废弃物、环境披露、总能耗等要求都已写在评分表里（Environment 主题权重低，但其中数题的指标影响是 High），只是本版没有把它们建成评分项。要补，路径与社会类完全一样：建评分项、建证据链、建覆盖表、编译指标。**注意环境题里还有要求样本覆盖几乎全部运营的题目，那会比社会类的覆盖率题更难。**"
+    },
+    {
+      "id": "policy_failure_mix",
+      "kind": "composition",
+      "section": "② 社会（S）—— 劳工与人权",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
+      "title": "政策覆盖结果：各项政策在各站点的通过情况",
+      "question": "{policyGridCells} 项政策要求里，哪几项通过、未通过的分别因为什么？",
+      "metric": "policyCellsByResult",
+      "null_label": "（未判定）",
+      "hovertip": "各去向之和 = 政策要求总数（守恒，门禁复算）",
+      "note": "通过、政策内容不达要求、证据超时效、站点未部署——这些去向互斥且穷尽。**这不是并列的原因清单，而是改进优先序**：站点未部署最容易补（发一份厂区版政策）；政策内容不达要求要重写政策；证据超时效要重新签发或换文件，且受时效约束。按这个顺序做，同样工作量带来的通过率提升最大。"
+    },
+    {
+      "id": "policy_site_grid",
+      "kind": "matrix",
+      "section": "② 社会（S）—— 劳工与人权",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
+      "title": "政策覆盖对照：各项政策在各站点的落地情况",
+      "question": "哪项政策、在哪个站点没有落地？",
+      "metric": "policyEffectiveByTopicSite",
+      "cols": "key2",
+      "row_label": "政策主题",
+      "col_label": "站点",
+      "hovertip": "只有有效落实的要求项上有值；空白不是缺数据，是缺口——那正是站点复查要问的东西",
+      "note": "只有有效落实的要求项上有值：健康与安全政策在总部与厂区、工作条件政策在总部。**空白不是缺数据，是缺口**——生产厂区没有工作条件政策、职业发展与培训政策在总部与厂区都只有口号、多元平等包容政策的文件在总部与厂区都已超时效。矩阵比清单好用：管理层一眼看到「哪个厂区、哪项政策」是空的。"
+    },
+    {
+      "id": "policy_flow",
+      "kind": "sankey",
+      "section": "② 社会（S）—— 劳工与人权",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
+      "title": "政策覆盖结果分布：哪些要求项通过、哪些没通过",
+      "question": "{policyGridCells} 项政策要求中，哪几项通过审核？未通过的各自是什么原因？",
+      "nodes": [
+        {
+          "id": "all",
+          "label": "政策要求（4 项政策 × 2 个站点）"
+        },
+        {
+          "id": "effective",
+          "label": "通过（有效落实）"
+        },
+        {
+          "id": "no_objectives",
+          "label": "未通过：政策内容不达要求"
+        },
+        {
+          "id": "evidence_expired",
+          "label": "未通过：证据超时效"
+        },
+        {
+          "id": "unwritten",
+          "label": "未通过：站点未部署"
+        }
+      ],
+      "links": [
+        {
+          "from": "all",
+          "to": "effective",
+          "metric": "policyCellsByResult",
+          "key": "有效"
+        },
+        {
+          "from": "all",
+          "to": "no_objectives",
+          "metric": "policyCellsByResult",
+          "key": "无承诺对象"
+        },
+        {
+          "from": "all",
+          "to": "evidence_expired",
+          "metric": "policyCellsByResult",
+          "key": "证据失效"
+        },
+        {
+          "from": "all",
+          "to": "unwritten",
+          "metric": "policyCellsByResult",
+          "key": "站点未部署"
+        }
+      ],
+      "conservation": [
+        {
+          "node": "all",
+          "whole": "policyGridCells"
+        }
+      ],
+      "hovertip": "各条去向之和 = 政策要求总数（守恒，门禁复算）",
+      "note": "**这张图的价值在于没有遗落**：全部政策要求都归入这几条去向，不存在「其他」或「待确认」。ESG 报告最常见的问题是未通过原因写成一段散文，读者无法验算；这里每条去向都有数量，加起来必须等于 {policyGridCells}。各节点用的是业务说法，不是建模术语：通过 / 政策内容不达要求 / 证据超时效 / 站点未部署。"
+    },
+    {
       "id": "workforce_composition",
       "kind": "composition",
-      "title": "编制构成：员工与承包商",
-      "question": "分母里到底有谁？承包商占多少？",
+      "section": "② 社会（S）—— 劳工与人权",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
+      "title": "劳动力构成：员工与承包商",
+      "question": "培训与覆盖率的基数里有哪些人？",
       "metric": "workforceByType",
       "null_label": "未标注员别",
       "hovertip": "employee + contractor = workforceHeadcount（守恒，门禁复算）",
-      "note": "按 workforce_type 分组：employee 200 / contractor 60。这一格是 D5 那条口径的可视形态——承包商在分母里，不是附注。**比率不能在这里做算术平均**：两个员别各算一个覆盖率再加权平均，与合计重算 ∑分子/∑分母不是同一个数。"
+      "note": "员工 {hsEmployeeHeadcount} 人、承包商 {contractorHeadcount} 人 —— 这是所有覆盖率的分母。**承包商没有任何健康与安全培训记录**，所以「培训覆盖率」这个合计值会被两端掩盖：员工侧满覆盖、承包商侧为零。放在政策对照之后、安全与培训缺口之前，是为了让读者先看到基数再看到比率。"
     },
     {
-      "id": "required_by_type",
+      "id": "training_gap_grid",
+      "kind": "matrix",
+      "section": "② 社会（S）—— 劳工与人权",
+      "title": "安全与培训覆盖缺口：按项目与用工群体",
+      "question": "哪些安全或培训项目、哪些人员没有被覆盖，缺口多大？",
+      "metric": "untrainedByProgramWorkforce",
+      "cols": "key2",
+      "row_label": "培训/评估程序",
+      "col_label": "员别（employee 员工 / contractor 承包商）",
+      "hovertip": "值 = 应训人数 − 受训人数；承包商整列数值相同，说明是系统性缺口而不是偶发遗漏",
+      "note": "**承包商在每一行都缺同样的人数**：安全与人力项目对承包商全线为空。**这是系统性的，不是偶发遗漏**——矩阵能说明卡片说明不了的事。员工侧要分开读：技能提升培训是「该做没做」（发展议题）；应急演练、职业健康体检、工作场所风险评估是「整项没跑」（本身没有执行记录）。**不同缺口对应的改进动作完全不同**：有的要把人送去培训，有的要把项目跑起来。合并成单一比率会同时掩盖它们。",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。"
+    },
+    {
+      "id": "policy_bubble",
+      "kind": "bubble",
+      "section": "② 社会（S）—— 劳工与人权",
+      "section_hint": "本版的实际内容：劳工与人权政策在各站点的落地情况、各项政策各自的落实水平，以及各安全与人力项目在不同用工群体上的覆盖缺口。",
+      "title": "各项政策的落实水平对照",
+      "question": "哪项政策落实得最好，哪项完全没落地？",
+      "x": "policyEffectiveRateByTopic",
+      "y": "policyEffectiveByTopic",
+      "size": "policyCellsByTopic",
+      "hovertip": "横轴 = 落实率、纵轴 = 通过项数、气泡大小 = 应覆盖项数",
+      "note": "**横坐标就是改进优先级**：健康与安全政策在最右、工作条件政策居中、职业发展与培训政策和多元平等包容政策并列最左——但后两者失败原因不同，前者政策没有具体承诺内容、后者文件超出时效。所以「零」这个数读不出改进动作，必须回到原因分布那张图。**零通过的政策在纵轴上是缺席而不是零**：通过项数只统计通过的要求项，它们没有纵轴值。本面板声明了 allow_missing，图表会把它们画成洞并计入缺口，而不是假装有值——把「无」写成零的图表，会让人以为「没有通过」和「没有审核」是同一件事。",
+      "allow_missing": true
+    },
+    {
+      "id": "gov_not_assessed",
+      "kind": "kpi",
+      "section": "③ 治理（G）—— 未纳入评估",
+      "section_hint": "治理（反腐败与信息管理政策、伦理措施与举报程序）没有建成任何评分项。**举报程序只需满足保密、不报复、专用渠道这几项要素即可审核通过**，是整份问卷里成本最低、确定性最高的要求——所以这里的空缺是机会成本，不是难度问题。",
+      "title": "治理（G）：尚未纳入评估范围",
+      "question": "治理议题做了几项审核？",
+      "metric": "claimsGovCount",
+      "hovertip": "零项 = 没做审核，不是审核得零分",
+      "note": "**同样是「未评估」而不是「零分」。** 治理题里，反腐败与负责任信息管理各要求一份政策，伦理措施要求若干项，其中**举报程序只需满足保密、不报复、专用渠道这几项要素**，是本切片外成本最低、最确定的要求。换句话说：这里的空缺不是因为难，是因为没排上。"
+    },
+    {
+      "id": "claims_by_question",
       "kind": "ranked",
-      "title": "应申报主张按类型",
-      "question": "这三类主张各占多少条？",
-      "metric": "requiredClaimsByType",
+      "section": "④ 评估明细 —— 每个数凭什么",
+      "section_hint": "这一层给审核与复核用：评分项、判定结论、支撑证据。它不是管理层的第一屏，所以放在最后。",
+      "title": "评估明细：各道必答题的评分项数量",
+      "question": "这些结论背后有多少个被逐条审核的评分项？",
+      "metric": "claimsByQuestion",
       "limit": 3,
       "sort": "desc",
-      "hovertip": "三类之和 = requiredClaims（守恒，门禁复算）",
-      "note": "action 12 / kpi 4 / policy 4，合计 20。行动类占六成：这是 LAB313 那 12 条命名行动的权重在结构上的体现。"
+      "hovertip": "三题之和 = requiredClaims（守恒，门禁复算）",
+      "note": "行动类、政策类、披露类各自的评分项数量——合起来就是本版全部评分项。**全部都是独立判定的**，不是从总分倒推的。这一层回答的是「凭什么叫通过/不通过」，不是「覆盖多少」。技术口径，故意放在最后。",
+      "note_technical": "技术口径：这是问卷记账层，不是 ESG 结论层。它放在最后一节，故意不抢第一屏。"
     },
     {
       "id": "credited_by_type",
       "kind": "ranked",
-      "title": "已得分主张按类型",
-      "question": "哪一类主张得分多、哪一类掉得多？",
+      "section": "④ 评估明细 —— 每个数凭什么",
+      "section_hint": "这一层给审核与复核用：评分项、判定结论、支撑证据。它不是管理层的第一屏，所以放在最后。",
+      "title": "评估明细：通过的评分项按类别",
+      "question": "通过的评分项集中在哪些类别？",
       "metric": "creditedClaimsByType",
       "limit": 3,
       "sort": "desc",
-      "hovertip": "三类之和 = creditedClaims（守恒，门禁复算）",
-      "note": "action 8/12、kpi 2/4、policy 2/4，合计 12。**与上一块对照着读**：政策类掉一半（P1 口号式政策、P5 政策过期），KPI 类掉一半（只有目标没有实测、以及完全没有披露）。两条计数分开列，比三个百分比更不容易读错——分组上的比率不可加。"
-    },
-    {
-      "id": "training_denominator",
-      "kind": "composition",
-      "title": "培训覆盖率的分母构成",
-      "question": "这个覆盖率的分母里，承包商占多少？",
-      "metric": "workforceByType",
-      "null_label": "未标注员别",
-      "hovertip": "employee + contractor = workforceHeadcount（守恒，门禁复算）",
-      "note": "受训 {trainedHeadcount} 人全是员工；承包商 {contractorHeadcount} 人零记录。所以含承包商分母给出 {trainingCoverage}，而只算员工会给出满分。**同一批记录、两个答案，差别只在分母口径**——这就是 D5 要摆在面板上的原因。"
+      "hovertip": "各类别之和 = 通过总数（守恒，门禁复算）",
+      "note": "通过的评分项按类别——各类别之和就是通过总数。政策类掉分的原因已在政策覆盖结果里逐项拆开；披露类掉分是因为只有目标值没有实测值、以及完全没有披露。**分组计数比百分比更不容易读错**——分组上的比率不可加。"
     }
   ],
   "identities": [
     {
-      "label": "应申报主张按类型之和 = 应申报主张数",
-      "grouped": "requiredClaimsByType",
+      "label": "政策要求按结果之和 = 政策要求总数",
+      "grouped": "policyCellsByResult",
+      "whole": "policyGridCells",
+      "width": 1
+    },
+    {
+      "label": "政策要求按主题之和 = 政策要求总数",
+      "grouped": "policyCellsByTopic",
+      "whole": "policyGridCells",
+      "width": 1
+    },
+    {
+      "label": "人员按用工群体之和 = 总人数",
+      "grouped": "workforceByType",
+      "whole": "workforceHeadcount",
+      "width": 1
+    },
+    {
+      "label": "评分项按必答题之和 = 评分项总数",
+      "grouped": "claimsByQuestion",
       "whole": "requiredClaims",
       "width": 1
     },
     {
-      "label": "已得分主张按类型之和 = 已得分主张数",
+      "label": "通过的评分项按类别之和 = 通过总数",
       "grouped": "creditedClaimsByType",
       "whole": "creditedClaims",
-      "width": 1
-    },
-    {
-      "label": "编制人数按员别之和 = 编制总人数",
-      "grouped": "workforceByType",
-      "whole": "workforceHeadcount",
       "width": 1
     }
   ],
   "no_filterable_dimension": true,
-  "_no_filterable_dimension_note": "本板声明不做交互式筛选（沿用 store_monthly_v1 的范围决定）：20 条主张、2 个站点，任何筛选都会把格子切到个位数，读起来比整块更误人。若要按站点切，正确做法是加一张 (主张 × 站点) 槽位表并让站点覆盖率先可编译——那是下一版的结构改动，不在这一版给一个人造的下拉框。",
+  "_no_filterable_dimension_note": "本板不做交互式筛选：八项政策要求、两个站点，任何筛选都会把样本切到个位数，读起来比整块更误人。若要按站点切，正确做法是把覆盖率的样本维度再做细——那已经是预先落库的覆盖表，扩展它是结构改动，不是加一个下拉框。",
   "holes": []
 }

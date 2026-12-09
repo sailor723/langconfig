@@ -27,7 +27,8 @@
     "tutorial": true
   },
   "exempt_tables": {
-    "v_claim_status": "派生视图，不是业务表：它是判定规则的编译产物 —— credit_rule_satisfied 由「证据链有页码 + 文件已发布且未过时效 + 政策有承诺对象 / 培训记录完整 / 风险评估要素齐全 / KPI 有实测值」算出来的。它没有独立事实，建模它等于把 01-structure.ttl 的 7 个已声明列用另一批属性名重声明一遍（S1d 明确禁止一个属性名属于两个类，而这 7 列里的 claim_id / question_code / option_code / claim_name_zh / claim_type / evidence_rule / is_required 在 Claim 上已有归属）。工具层可以用它，声明层不重复它。"
+    "v_claim_status": "派生视图，不是业务表：它是判定规则的编译产物 —— credit_rule_satisfied 由「证据链有页码 + 文件已发布且未过时效 + 政策有承诺对象 / 培训记录完整 / 风险评估要素齐全 / KPI 有实测值」算出来的。它没有独立事实，建模它等于把 01-structure.ttl 的 7 个已声明列用另一批属性名重声明一遍（S1d 明确禁止一个属性名属于两个类，而这 7 列里的 claim_id / question_code / option_code / claim_name_zh / claim_type / evidence_rule / is_required 在 Claim 上已有归属）。工具层可以用它，声明层不重复它。",
+    "v_policy_coverage": "被 v_policy_coverage_reason 完全包含（同一批 8 行 + result_code / result_zh 两列）。只建模 reason 视图：两份声明会让「一格是什么状态」有两个出处，而状态的判定只该有一处。"
   },
   "ui": {
     "currency": ""

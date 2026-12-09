@@ -137,7 +137,16 @@
     rdfs:comment "评分表给的主题权重档位：Medium / **High**（Labor）/ Low / Low。它是档位不是百分数——**档位到百分数的映射不在手上的文档里**（只有 360° Watch 分册），所以主题分按名拒绝（D8）" .
 
 :themeWeightNote a owl:DatatypeProperty ; rdfs:label "权重备注" ; rdfs:domain :Theme ; :physicalColumn "theme_weight_note_zh" ;
-    rdfs:comment "自由文本：说明该主题是否在本切片内" .
+    rdfs:comment "自由文本：说明该主题是否在本切片内（人读）；机读用 :themeInScope" .
+
+:themeEsgCategory a owl:DatatypeProperty ; rdfs:label "ESG 分类代码" ; rdfs:domain :Theme ; :physicalColumn "esg_category" ;
+    rdfs:comment "E / S / G / X。**看板按这一列排章节**——分类是数据，不是标题里的文字。X = 跨类：General 主题含认证与通用信息，硬塞进 G 会把通用项冒充治理项，所以单列一类且不计入 E/S/G 覆盖。" .
+
+:themeEsgCategoryZh a owl:DatatypeProperty ; rdfs:label "ESG 分类名" ; rdfs:domain :Theme ; :physicalColumn "esg_category_zh" ;
+    rdfs:comment "环境 / 社会 / 治理 / 跨类（通用）。报表直接印这一列。" .
+
+:themeInScope a owl:DatatypeProperty ; rdfs:label "是否在本切片内" ; rdfs:domain :Theme ; :physicalColumn "is_in_scope" ;
+    rdfs:comment "布尔。**范围本身是数据，不是看板上的手打文字**：1 个主题为真（Labor & Human Rights）、3 个为假。这样「主题覆盖 1 / 4」是一个可编译的数，而不是简介里的一句话。" .
 
 
 # ================================================================ 属性：Question（dim_question，5 列）
@@ -166,7 +175,10 @@
 
 :claimQuestion a owl:ObjectProperty ; rdfs:label "所属题目" ; rdfs:domain :Claim ; :physicalColumn "question_code" ;
     :references :Question ;
-    rdfs:comment "→ Question.question_code" .
+    rdfs:comment "→ Question.question_code。**关系用它**（join 走声明的关系）" .
+
+:claimQuestionCode a owl:DatatypeProperty ; rdfs:label "所属题目编号" ; rdfs:domain :Claim ; :physicalColumn "question_code" ;
+    rdfs:comment "同一列 (question_code) 的**分组用**属性。GROUP BY 只接受数据属性（对象属性是关系不是列），所以按题目分组要这条。两条属性指同一列不冲突：一条被 relationship() 用来生成 join，一条被 :groupBy 用来分组；S1d 管的是「一个属性名属于一个类」，不是「一列只能有一个属性名」。勿删其中任一。" .
 
 :optionCode a owl:DatatypeProperty ; rdfs:label "选项编号" ; rdfs:domain :Claim ; :physicalColumn "option_code" ;
     rdfs:comment "**外部权威**：如 LAB313#opt-07，指评分表上第 7 个勾选项。02-meaning.ttl 的 :source 会引用它，证明这个格子是问卷要的、不是我编的" .
@@ -366,6 +378,12 @@
 :reportValidityYears a owl:DatatypeProperty ; rdfs:label "报告时效年数" ; rdfs:domain :AssessmentBudget ; :physicalColumn "report_validity_years" ;
     rdfs:comment "2。评分表原文：'reports for max. 2 years'" .
 
+:questionnaireQuestions a owl:DatatypeProperty ; rdfs:label "问卷题目总数" ; rdfs:domain :AssessmentBudget ; :physicalColumn "questionnaire_questions" ;
+    rdfs:comment "12。小企业版问卷一共 12 题（评分表事实），本切片只做其中 3 题。**它是「3 / 12」这个分式的分母**。" .
+
+:questionnaireThemes a owl:DatatypeProperty ; rdfs:label "问卷主题总数" ; rdfs:domain :AssessmentBudget ; :physicalColumn "questionnaire_themes" ;
+    rdfs:comment "4（General / Labor / Environment / Ethics）。本切片只做 1 个。**它是「1 / 4」这个分式的分母**。" .
+
 :asOfDate a owl:DatatypeProperty ; rdfs:label "评估基准日" ; rdfs:domain :AssessmentBudget ; :physicalColumn "as_of_date" ;
     rdfs:comment "2026-12-09。时效判定的参照日。注意它同时以字面量形式出现在 :ExpiredPolicyDocument 与 :CreditedClaim 的谓词里（DATE '2018-12-09' = 本日 − 8 年）——谓词无法读表，所以那个字面量是不得已的重复，改基准日要同时改两处" .
 
@@ -413,3 +431,74 @@
 
 :slotPageNo a owl:DatatypeProperty ; rdfs:label "证据页码" ; rdfs:domain :PolicyClaimSiteSlot ; :physicalColumn "page_no" ;
     rdfs:comment "可空：未覆盖的槽位没有页码" .
+
+
+# ================================================================ 判定结果（派生，供 Sankey / Treemap 分组）
+# 「得分 / 未得分」是算出来的状态，不是 dim_claim 的列；而 Sankey 的流量与 Treemap 的两维分组
+# 都要求它当一列，所以落成视图。**新建这个视图而不是把状态存回 dim_claim**：存回表等于把答案
+# 写进题目，而视图随时可以重算。
+:ClaimOutcome a owl:Class ; rdfs:label "主张判定结果（派生）" ; :physicalTable "v_claim_outcome" ; :primaryKey "claim_id" ;
+    rdfs:comment "20 行 = 每个主张一行，带 outcome（credited / not_credited）。它是 v_claim_status 的可见形态：Sankey 从「题目」流向「得分状态」、Treemap 按「题目 × 类型」铺格，都读这张表。" .
+
+:outpClaim a owl:ObjectProperty ; rdfs:label "主张" ; rdfs:domain :ClaimOutcome ; :physicalColumn "claim_id" ; :references :Claim ;
+    rdfs:comment "→ Claim.claim_id，主键" .
+
+:outpQuestionCode a owl:DatatypeProperty ; rdfs:label "题目编号" ; rdfs:domain :ClaimOutcome ; :physicalColumn "question_code" ;
+    rdfs:comment "分组用列（Sankey 的第二层、Treemap 的行）" .
+
+:outpClaimType a owl:DatatypeProperty ; rdfs:label "主张类型" ; rdfs:domain :ClaimOutcome ; :physicalColumn "claim_type" ;
+    rdfs:comment "分组用列（Treemap 的列）" .
+
+:outpOutcome a owl:DatatypeProperty ; rdfs:label "判定结果" ; rdfs:domain :ClaimOutcome ; :physicalColumn "outcome" ;
+    rdfs:comment "credited / not_credited。**Sankey 的右侧节点就是它**；它有两个取值，所以「全部 → 得分 / 未得分」是一次二分流。" .
+
+
+# ================================================================ 业务槽位（ESG 读者看的表，不是问卷记账）
+
+:PolicyCoverageReason a owl:Class ; rdfs:label "政策覆盖与失效原因" ; :physicalTable "v_policy_coverage_reason" ; :primaryKey "claim_id, site_id" ;
+    rdfs:comment "8 行 = 4 项政策 × 2 个站点。**这是 ESG 读者要的第一张表**：不是「问卷几题」，而是「哪一项政策在哪个站点落地、有没有被认、没被认是因为什么」。result_code 四类互斥穷尽，4 类之和恰好 8：有效 / 无承诺对象 / 证据失效 / 站点未部署。" .
+
+:TrainingProgramWorkforce a owl:Class ; rdfs:label "培训覆盖（程序 × 员别）" ; :physicalTable "v_training_by_program_workforce" ; :primaryKey "program_code, workforce_type" ;
+    rdfs:comment "12 行 = 6 个程序 × 2 种员别（跨站点合计）。**承包商那一列的 0 是制造业 S 维度的核心事实**：健康与安全培训员工 200/200、承包商 0/60；DE&I 意识培训同样。没有这一列，董事会看不到「一半劳动力没被覆盖」。" .
+
+:pcrClaim a owl:ObjectProperty ; rdfs:label "政策主张" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "claim_id" ; :references :Claim ;
+    rdfs:comment "→ Claim.claim_id，复合主键的一半" .
+
+:pcrTopic a owl:DatatypeProperty ; rdfs:label "政策主题" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "topic_zh" ;
+    rdfs:comment "四项政策的中文名（员工健康与安全 / 工作条件 / 职业发展与培训 / 多元平等包容）。报表用它，不用 claim_id" .
+
+:pcrSite a owl:ObjectProperty ; rdfs:label "站点" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "site_id" ; :references :Site ;
+    rdfs:comment "→ Site.site_id，复合主键的另一半" .
+
+:pcrSiteName a owl:DatatypeProperty ; rdfs:label "站点名" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "site_zh" ;
+    rdfs:comment "总部 / 生产厂区" .
+
+:pcrHasPolicy a owl:DatatypeProperty ; rdfs:label "该站点是否有该政策" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "has_policy" ;
+    rdfs:comment "8 格里 7 格为真：工作条件政策在生产厂区没有（只在总部）" .
+
+:pcrHasObjectives a owl:DatatypeProperty ; rdfs:label "政策是否有承诺对象" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "has_objectives" ;
+    rdfs:comment "职业发展与培训政策两格都为假：员工手册里只有一句口号（P1）" .
+
+:pcrHasEvidence a owl:DatatypeProperty ; rdfs:label "证据是否在时效内" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "has_valid_evidence" ;
+    rdfs:comment "多元平等包容政策两格都为假：该政策签发 8 年 2 个月，超出 8 年时效（P5）" .
+
+:pcrResultCode a owl:DatatypeProperty ; rdfs:label "失效原因代码" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "result_code" ;
+    rdfs:comment "unwritten / no_objectives / evidence_expired / effective。机读用这一列，分组与计数都走它" .
+
+:pcrResultZh a owl:DatatypeProperty ; rdfs:label "失效原因" ; rdfs:domain :PolicyCoverageReason ; :physicalColumn "result_zh" ;
+    rdfs:comment "站点未部署 / 无承诺对象 / 证据失效 / 有效。**报表直接印这一列**——ESG 读者问的第一个问题是「为什么不行」，这里就是答案" .
+
+:tpwProgram a owl:ObjectProperty ; rdfs:label "培训程序" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "program_code" ; :references :Program ;
+    rdfs:comment "→ Program.program_code" .
+
+:tpwProgramName a owl:DatatypeProperty ; rdfs:label "程序名称" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "program_name_zh" ;
+    rdfs:comment "健康与安全培训 / 技能提升培训 / DE&I 意识培训 …" .
+
+:tpwWorkforceType a owl:DatatypeProperty ; rdfs:label "员别" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "workforce_type" ;
+    rdfs:comment "employee / contractor。**这一列让「一半劳动力没被覆盖」看得见**" .
+
+:tpwTrained a owl:DatatypeProperty ; rdfs:label "受训人数" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "trained_count" ;
+    rdfs:comment "健康与安全：员工 200、承包商 0。技能提升：员工 24、承包商 0" .
+
+:tpwHeadcount a owl:DatatypeProperty ; rdfs:label "应训人数" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "headcount" ;
+    rdfs:comment "员工 200、承包商 60。同程序下两个员别共用这两个分母" .
