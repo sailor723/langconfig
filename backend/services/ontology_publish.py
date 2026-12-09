@@ -290,7 +290,16 @@ def _git(key: str, message: str) -> tuple[str | None, str | None]:
         p = subprocess.run(["git", "-C", str(app_repo), *identity, "commit", "-m", message],
                            capture_output=True, text=True, timeout=120)
         if p.returncode != 0:
-            err = " ".join(((p.stdout or "") + " " + (p.stderr or "")).split())[:300]
+            combined = ((p.stdout or "") + " " + (p.stderr or ""))
+            # A publish whose FILE CONTENT did not change (e.g. an engine-only release that restages
+            # the same declarations) has nothing to commit. That is not a failure: it exited 1 with
+            # "nothing to commit, working tree clean", and the caller reported it as
+            # "git commit for esg_labor_v1 failed" next to a publish that had already applied.
+            if "nothing to commit" in combined or "no changes added to commit" in combined:
+                sha = subprocess.run(["git", "-C", str(app_repo), "rev-parse", "--short", "HEAD"],
+                                     capture_output=True, text=True, timeout=30).stdout.strip()
+                return (sha or None), None
+            err = " ".join(combined.split())[:300]
             logger.warning("git commit for %s failed: %s", key, err)
             return None, (err or f"git commit exited {p.returncode}")
         sha = subprocess.run(["git", "-C", str(app_repo), "rev-parse", "--short", "HEAD"],

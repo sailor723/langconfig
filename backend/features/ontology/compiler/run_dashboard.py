@@ -850,7 +850,17 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         # `kind` is what every renderer keys off; `render` is the same field under another name.
         # Without this normalisation a board declared with `render: "slope"` arrived as
         # `kind: None` and the page drew six empty frames — the numbers were there, the chart was not.
+        # EVERY text field a panel shows goes through the same substitution as its note. Only `note`
+        # used to be rendered, so a title or a question written with a placeholder printed the braces
+        # verbatim on the page (`{policyGridCells} 项政策要求卡在哪一关？`) — the declaration was
+        # right, the string just never met the renderer.
         "panels": [{**p,
+                    "title": fill_placeholders(p.get("title") or "", results)[0],
+                    "question": fill_placeholders(p.get("question") or "", results)[0],
+                    "hovertip": fill_placeholders(p.get("hovertip") or "", results)[0],
+                    "row_label": fill_placeholders(p.get("row_label") or "", results)[0],
+                    "col_label": fill_placeholders(p.get("col_label") or "", results)[0],
+                    "null_label": fill_placeholders(p.get("null_label") or "", results)[0],
                     "nodes": resolve_node_details(p, results),
                     "note": fill_placeholders(p.get("note") or "", results)[0],
                     "note_problems": fill_placeholders(p.get("note") or "", results)[1],
