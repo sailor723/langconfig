@@ -245,7 +245,7 @@
   },
   "models": {},
   "ontology": {
-    "default_key": "new_coldchain_v6",
+    "default_key": "esg_labor_v1",
     "items": [
       {
         "enabled": true,
