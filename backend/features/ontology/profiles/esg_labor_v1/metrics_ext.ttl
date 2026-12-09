@@ -699,3 +699,11 @@
     :unit "项（政策要求项计数，按政策主题与审核结果分组）" ;
     :source "ESG-D2", "ESG-D3", "ESG-D6" ;
     :businessDescription "table: v_policy_coverage_reason —— 按政策主题 × 结果分组，5 行：员工健康与安全/有效 2、工作条件/有效 1、工作条件/站点未部署 1、职业发展与培训/无承诺对象 2、多元平等包容/证据失效 2。**流量图读这一条**：左侧按政策名分流，右侧按结果汇合，于是「哪项政策死在哪一类」不必再靠文字说明。" .
+
+
+:policyTopicCount a owl:DatatypeProperty ; rdfs:label "政策主题数" ;
+    :askedAs "政策主题数", "少项政策", "几项政策" ; rdfs:domain :PolicyTopic ;
+    :aggregate "count" ; :grain :PolicyTopic ; :universe :PolicyTopic ;
+    :unit "项（政策主题计数）" ;
+    :source "ESG-D1", "ESG-D2" ;
+    :businessDescription "table: v_policy_topic —— 劳工与人权主题下的政策项数。**它是「政策 {policyTopicCount} × 站点 {siteCount} = 政策要求 {policyGridCells}」这个恒等式的左因子**，也是简介里解释计量单位时唯一的数据来源。" .

@@ -502,3 +502,13 @@
 
 :tpwHeadcount a owl:DatatypeProperty ; rdfs:label "应训人数" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "headcount" ;
     rdfs:comment "员工 200、承包商 60。同程序下两个员别共用这两个分母" .
+
+
+:PolicyTopic a owl:Class ; rdfs:label "政策主题" ; :physicalTable "v_policy_topic" ; :primaryKey "claim_id" ;
+    rdfs:comment "4 行 = 劳工与人权主题下的四项政策（健康与安全 / 工作条件 / 职业发展与培训 / 多元平等包容）。**它存在的理由只有一个：让「有几项政策」成为可编译的数**。没有它，简介里写「四项政策 × 两个站点」时，那个「四」只能是手打的中文数字，范围一变就静默变错。" .
+
+:polTopicClaim a owl:ObjectProperty ; rdfs:label "政策主张" ; rdfs:domain :PolicyTopic ; :physicalColumn "claim_id" ; :references :Claim ;
+    rdfs:comment "→ Claim.claim_id，主键" .
+
+:polTopicName a owl:DatatypeProperty ; rdfs:label "政策名" ; rdfs:domain :PolicyTopic ; :physicalColumn "topic_zh" ;
+    rdfs:comment "政策中文名，报表与流量图的节点标签都用它" .
