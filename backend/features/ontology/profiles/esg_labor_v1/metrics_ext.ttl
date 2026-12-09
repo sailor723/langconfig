@@ -716,3 +716,66 @@
     :unit "项（政策要求项计数，一行一项）" ;
     :source "ESG-D2", "ESG-D3", "ESG-D6" ;
     :businessDescription "table: v_policy_coverage_reason —— 按政策 × 站点 × 结果分组，**一行就是一项政策要求**，共 8 行。它是简介里那张表的数据来源：散文只能说出「8 项里 3 项通过」这一个数，列不出这 8 项各自是什么；把 8 行写进句子里就是手打数字。逐条明细走指标，句子只负责说「下面这张表」。计数列恒为 1（一行一项），所以看板声明 hide_value，不把它印出来当噪音。" .
+
+
+# =========================================================== ⑩ 政策管理流程（漏斗的四道关）## 这块板原来只讲「结果」，缺「过程」：一项政策从发文到通过要过几道关，八项各自卡在哪一关。# 四个关口是评分表的判定顺序，不是我的发明：该站点有没有这项政策 → 政策有没有具体承诺内容 →# 支撑文件是否还在时效内 → 通过。**每一关的数都必须是可编译的**，否则漏斗的两端对不上，# 而「漏斗加起来不等于总数」正是这类图最常见的错。:
+:CellWithPolicy rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy" .
+
+:CellWithPolicyCount a owl:DatatypeProperty ; rdfs:label "有政策文件的项数" ;
+    :askedAs "有政策文件的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellWithPolicy ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 1 关的计数。" .
+:CellNoPolicy rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "NOT has_policy" .
+
+:CellNoPolicyCount a owl:DatatypeProperty ; rdfs:label "缺政策文件的项数" ;
+    :askedAs "缺政策文件的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellNoPolicy ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 2 关的计数。" .
+:CellWithObjectives rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives" .
+
+:CellWithObjCount a owl:DatatypeProperty ; rdfs:label "政策有具体承诺的项数" ;
+    :askedAs "政策有具体承诺的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellWithObjectives ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 3 关的计数。" .
+:CellNoObjectives rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND NOT has_objectives" .
+
+:CellNoObjCount a owl:DatatypeProperty ; rdfs:label "政策无具体承诺的项数" ;
+    :askedAs "政策无具体承诺的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellNoObjectives ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 4 关的计数。" .
+:CellEvidenceValid rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives AND has_valid_evidence" .
+
+:CellEvidenceOkCount a owl:DatatypeProperty ; rdfs:label "证据在时效内的项数" ;
+    :askedAs "证据在时效内的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellEvidenceValid ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 5 关的计数。" .
+:CellEvidenceExpired rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives AND NOT has_valid_evidence" .
+
+:CellEvidenceBadCount a owl:DatatypeProperty ; rdfs:label "证据超时效的项数" ;
+    :askedAs "证据超时效的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellEvidenceExpired ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 6 关的计数。" .
