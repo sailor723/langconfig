@@ -1,0 +1,151 @@
+{
+  "_doc": "esg_labor_v1 的看板声明。页面里没有一个手打数字、没有一句 SQL：每个值都是 metrics_ext.ttl 里一条已编译的指标，页面只排版。20 条声明里 17 条可编译、5 条按名拒绝（站点覆盖率 / 主题分 / 总分 / 培训覆盖率 / 剩余文件配额）——本文件**不引用**它们，所以看板上不会出现一个假装算得出来的数。所有「主张 × 类型」「编制 × 员别」的分组都是同一份声明的两种切法，其恒等式在本文件 identities 里声明并由 D3 复算。",
+  "version": 1,
+  "ontology": "esg_labor_v1",
+  "title": "ESG · 劳工与人权（制造业，首版）",
+  "subtitle": "小企业版问卷 LAB100 + LAB313 + LAB600 · 2 站点 · 20 个可得分主张",
+  "events": [],
+  "policy": [],
+  "_policy_note": "本版不设业务红绿灯（沿用 store_monthly_v1 的 D13）：阈值只能由业务方给，编出来的红绿灯会被当成承诺。护栏只做质量类（行数、除零、空值）。",
+  "briefing": {
+    "headline": "应申报 {requiredClaims} 条主张，已得分 {creditedClaims} 条，得分率 {claimCreditRate}。其中政策类主张 {creditedPolicyClaims} 条得分。证据侧共 {evidenceLinks} 条引证，来自 {documentsUsed} 份文件。",
+    "claims": [
+      {
+        "id": "evidence_vs_document",
+        "text": "证据引证 {evidenceLinks} 条，文件 {documentsUsed} 份 —— **两个数不是同一个**：同一份《行为准则》挂进多个回答是「多条引证、一份文件」。评分表规定的文件上限已经顶满，所以剩余配额是零而不是差值。",
+        "note": "这就是 D3 的意义：把引证当文件数会让人以为文件预算还有富余。本次评估的文件上限是 55 份，已用 55 份。有页码的引证 {pageLinkedEvidenceCount} 条，比总数少一条 —— 少的那条是家庭友好计划：文件在、页码空，等于只说「有」不给页码。"
+      },
+      {
+        "id": "contractor_in_denominator",
+        "text": "编制总人数 {workforceHeadcount}，其中承包商 {contractorHeadcount}。这个分母**含承包商**（承包商进分母那条口径）——制造业的安装、调试、检修大量外包，承包商是真实劳动力而不是边角料。",
+        "note": "D5。H&S 培训受训 {trainedHeadcount} 人（全是员工，承包商一行记录都没有），所以培训覆盖率 {trainingCoverage} 是含承包商分母下的真实值；若分母只算员工则是满分。这一格把口径摆在明面上，而不是藏进一个比率。"
+      },
+      {
+        "id": "what_is_refused",
+        "text": "本看板刻意不显示两样东西：**主题分**（Coverage 的 band 边界未公布）与**总分**（权重档位到百分数的映射不在手上文档里），另外**员工加权的覆盖率**也按名拒绝（它必然落到未公布的 band 边界上）。",
+        "note": "这不是没做完，是这三种数一旦硬算就会变成「看起来合理、无法追溯」的数。站点覆盖率与培训覆盖率已经算出来了（{siteCoverage} 与 {trainingCoverage}），因为它们的槽位在库里被物化成了同一 grain 的两列。"
+      }
+    ]
+  },
+  "kpis": [
+    {
+      "metric": "requiredClaims",
+      "note": "20 条必答主张 = LAB100 4 + LAB313 12 + LAB600 4。所有率的固定分母。"
+    },
+    {
+      "metric": "creditedClaims",
+      "note": "12 条得分。判定走 :CreditedClaim 的五条支路，不是查某一列——dim_claim 里没有 is_credited。"
+    },
+    {
+      "metric": "claimCreditRate",
+      "note": "12 ÷ 20 = 60.00%。百分数口径，不是 0.60。"
+    },
+    {
+      "metric": "siteCoverage",
+      "note": "3 ÷ 4 = 75.00%。分母是物化槽位（2 条已得分政策主张 × 2 站点）；未覆盖的那格是工作条件政策只在总部落地。（分子 ≤ 分母是定义，不是恒等式——D3 只验求和，所以它不列在 identities 里）"
+    },
+    {
+      "metric": "trainingCoverage",
+      "note": "200 ÷ 260 = 76.92%。**分母含承包商**；只算员工会是满分，差额全在口径上。"
+    },
+    {
+      "metric": "creditedPolicyClaims",
+      "note": "4 条政策主张里 2 条得分。它是站点覆盖率分母的一个因子。"
+    },
+    {
+      "metric": "evidenceLinks",
+      "note": "68 条（主张 × 文件 × 页码）对。**不是文件数**。"
+    },
+    {
+      "metric": "documentsUsed",
+      "note": "55 份 = 评分表规定的每次评估上限，已顶满。distinct document 口径。"
+    },
+    {
+      "metric": "pageLinkedEvidenceCount",
+      "note": "67 条有页码。少一条：只说「有」不给页码不算证据。"
+    },
+    {
+      "metric": "trainedHeadcount",
+      "note": "H&S 受训 200 人（员工 60 + 140）。承包商零记录。"
+    },
+    {
+      "metric": "workforceHeadcount",
+      "note": "编制 260 = 员工 200 + 承包商 60。**这个分母含承包商**。"
+    },
+    {
+      "metric": "contractorHeadcount",
+      "note": "承包商 60（总部 10 + 厂区 50），占全员 23.08%。"
+    },
+    {
+      "metric": "documentsRemaining",
+      "note": "0 —— 文件库 55/55 已顶满。减法发生在视图里，不是指标里的常量运算。"
+    }
+  ],
+  "panels": [
+    {
+      "id": "workforce_composition",
+      "kind": "composition",
+      "title": "编制构成：员工与承包商",
+      "question": "分母里到底有谁？承包商占多少？",
+      "metric": "workforceByType",
+      "null_label": "未标注员别",
+      "hovertip": "employee + contractor = workforceHeadcount（守恒，门禁复算）",
+      "note": "按 workforce_type 分组：employee 200 / contractor 60。这一格是 D5 那条口径的可视形态——承包商在分母里，不是附注。**比率不能在这里做算术平均**：两个员别各算一个覆盖率再加权平均，与合计重算 ∑分子/∑分母不是同一个数。"
+    },
+    {
+      "id": "required_by_type",
+      "kind": "ranked",
+      "title": "应申报主张按类型",
+      "question": "这三类主张各占多少条？",
+      "metric": "requiredClaimsByType",
+      "limit": 3,
+      "sort": "desc",
+      "hovertip": "三类之和 = requiredClaims（守恒，门禁复算）",
+      "note": "action 12 / kpi 4 / policy 4，合计 20。行动类占六成：这是 LAB313 那 12 条命名行动的权重在结构上的体现。"
+    },
+    {
+      "id": "credited_by_type",
+      "kind": "ranked",
+      "title": "已得分主张按类型",
+      "question": "哪一类主张得分多、哪一类掉得多？",
+      "metric": "creditedClaimsByType",
+      "limit": 3,
+      "sort": "desc",
+      "hovertip": "三类之和 = creditedClaims（守恒，门禁复算）",
+      "note": "action 8/12、kpi 2/4、policy 2/4，合计 12。**与上一块对照着读**：政策类掉一半（P1 口号式政策、P5 政策过期），KPI 类掉一半（只有目标没有实测、以及完全没有披露）。两条计数分开列，比三个百分比更不容易读错——分组上的比率不可加。"
+    },
+    {
+      "id": "training_denominator",
+      "kind": "composition",
+      "title": "培训覆盖率的分母构成",
+      "question": "这个覆盖率的分母里，承包商占多少？",
+      "metric": "workforceByType",
+      "null_label": "未标注员别",
+      "hovertip": "employee + contractor = workforceHeadcount（守恒，门禁复算）",
+      "note": "受训 {trainedHeadcount} 人全是员工；承包商 {contractorHeadcount} 人零记录。所以含承包商分母给出 {trainingCoverage}，而只算员工会给出满分。**同一批记录、两个答案，差别只在分母口径**——这就是 D5 要摆在面板上的原因。"
+    }
+  ],
+  "identities": [
+    {
+      "label": "应申报主张按类型之和 = 应申报主张数",
+      "grouped": "requiredClaimsByType",
+      "whole": "requiredClaims",
+      "width": 1
+    },
+    {
+      "label": "已得分主张按类型之和 = 已得分主张数",
+      "grouped": "creditedClaimsByType",
+      "whole": "creditedClaims",
+      "width": 1
+    },
+    {
+      "label": "编制人数按员别之和 = 编制总人数",
+      "grouped": "workforceByType",
+      "whole": "workforceHeadcount",
+      "width": 1
+    }
+  ],
+  "no_filterable_dimension": true,
+  "_no_filterable_dimension_note": "本板声明不做交互式筛选（沿用 store_monthly_v1 的范围决定）：20 条主张、2 个站点，任何筛选都会把格子切到个位数，读起来比整块更误人。若要按站点切，正确做法是加一张 (主张 × 站点) 槽位表并让站点覆盖率先可编译——那是下一版的结构改动，不在这一版给一个人造的下拉框。",
+  "holes": []
+}

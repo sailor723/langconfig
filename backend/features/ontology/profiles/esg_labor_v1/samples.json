@@ -1,0 +1,157 @@
+{
+  "_doc": "esg_labor_v1 的前门问题集。每个问题是对外承诺：点它必须有答案，或者**按名拒绝**。value 一律来自第二条路线（手写 SQL，见 route），不是本管线自己的输出——否则门禁只证明「它还返回它以前返回的东西」。",
+  "samples": [
+    {
+      "question": "应申报主张数是多少",
+      "expect": {
+        "metric": "requiredClaims",
+        "value": "20",
+        "route": "SELECT count(*) FROM dim_claim WHERE is_required"
+      },
+      "_why": "LAB100 4 + LAB313 12 + LAB600 4。它是所有率的固定分母（D3：分子换集合，分母不动）。"
+    },
+    {
+      "question": "已得分主张数是多少",
+      "expect": {
+        "metric": "creditedClaims",
+        "value": "12",
+        "route": "SELECT count(*) FROM v_claim_status WHERE is_required AND credit_rule_satisfied"
+      },
+      "_why": "12/20。判定走 :CreditedClaim 的五条支路；dim_claim 里没有 is_credited 列，状态是算出来的。"
+    },
+    {
+      "question": "主张得分率是多少",
+      "expect": {
+        "metric": "claimCreditRate",
+        "value": "60.00",
+        "tolerance": 0.005,
+        "route": "SELECT round(100.0*count(*) FILTER (WHERE credit_rule_satisfied)/count(*),2) FROM v_claim_status WHERE is_required"
+      },
+      "_why": "12 ÷ 20 = 60.00%。百分数口径（:scale 100.0），不是 0.60。"
+    },
+    {
+      "question": "已得分政策主张数是多少",
+      "expect": {
+        "metric": "creditedPolicyClaims",
+        "value": "2",
+        "route": "SELECT count(*) FROM v_claim_status WHERE claim_type='policy' AND credit_rule_satisfied"
+      },
+      "_why": "4 条里 2 条：健康与安全、工作条件得分；职业发展（P1 口号式政策）与 DE&I（P5 政策过期）不得分。"
+    },
+    {
+      "question": "证据引证数是多少",
+      "expect": {
+        "metric": "evidenceLinks",
+        "value": "68",
+        "route": "SELECT count(*) FROM fact_evidence_link"
+      },
+      "_why": "68 = 20 主体 + 6 条《行为准则》复用 + 42 填充。**它不是文件数**（55）。"
+    },
+    {
+      "question": "已用文件数是多少",
+      "expect": {
+        "metric": "documentsUsed",
+        "value": "55",
+        "route": "SELECT count(*) FROM dim_document"
+      },
+      "_why": "55 = 评分表规定的每次评估文件上限（distinct document 口径，D3）。"
+    },
+    {
+      "question": "过期政策文件数是多少",
+      "expect": {
+        "metric": "expiredPolicyDocuments",
+        "value": "1",
+        "route": "SELECT count(*) FROM dim_document WHERE doc_type='policy' AND issued_on < DATE '2026-12-09' - INTERVAL '8 years'"
+      },
+      "_why": "只有多元平等包容政策（2018-10-01，8 年 2 个月）。对照：工作条件政策 2018-12-20（7 年 11 个月）**不在**此集合——两份差 80 天，这是时效谓词咬边界的证据（P5/D6）。"
+    },
+    {
+      "question": "有页码的引证数是多少",
+      "expect": {
+        "metric": "pageLinkedEvidenceCount",
+        "value": "67",
+        "route": "SELECT count(*) FROM fact_evidence_link WHERE page_no IS NOT NULL"
+      },
+      "_why": "68 − 1。少的那条是家庭友好计划：文件在、页码空，等于只说「有」不给页码，不得分（评分表要求指出分析师在哪一页找到证据）。"
+    },
+    {
+      "question": "受训人数是多少",
+      "expect": {
+        "metric": "trainedHeadcount",
+        "value": "200",
+        "route": "SELECT sum(trained_count) FROM fact_training WHERE program_code='HS_TRAINING'"
+      },
+      "_why": "员工 60 + 140 = 200。**承包商 60 人一行都没有**——这不是没采到数据，这是「承包商零培训」（P6）。"
+    },
+    {
+      "question": "编制总人数是多少",
+      "expect": {
+        "metric": "workforceHeadcount",
+        "value": "260",
+        "route": "SELECT sum(headcount) FROM dim_workforce"
+      },
+      "_why": "员工 200 + 承包商 60。这个分母**含承包商**（D5）；去掉承包商就是 200。"
+    },
+    {
+      "question": "承包商人数是多少",
+      "expect": {
+        "metric": "contractorHeadcount",
+        "value": "60",
+        "route": "SELECT sum(headcount) FROM dim_workforce WHERE workforce_type='contractor'"
+      },
+      "_why": "总部 10 + 厂区 50 = 60，占全员 23.08%。制造业的安装/调试主要靠外包，这是 D5 那条口径的现实依据。"
+    },
+    {
+      "question": "站点数是多少",
+      "expect": {
+        "metric": "siteCount",
+        "value": "2",
+        "route": "SELECT count(*) FROM dim_site"
+      },
+      "_why": "总部 + 生产厂区。单站点下覆盖率永远 100%，这个失败模式在结构上不可能出现（D2）。"
+    },
+    {
+      "question": "站点覆盖率是多少",
+      "expect": {
+        "metric": "siteCoverage",
+        "value": "75.00",
+        "tolerance": 0.005,
+        "route": "SELECT round(100.0*count(*) FILTER (WHERE is_covered)/count(*),2) FROM v_policy_claim_site_slot"
+      },
+      "_why": "3 ÷ 4 = 75.00%。分母是物化槽位（已得分政策主张 2 × 站点 2）；第 4 个槽位（工作条件政策 × 生产厂区）未覆盖，因为该政策只在总部落地（D2）。**按站点数计，不按员工加权**（D4：加权要落 band 边界，band 未公布）。"
+    },
+    {
+      "question": "主题分是多少",
+      "expect": {
+        "refused_by_name": "Coverage 的 band 边界"
+      },
+      "_why": "D8 按名拒绝。没有 band 边界就无法把覆盖率换算成乘数，硬算的主题分会看起来合理但无法追溯。"
+    },
+    {
+      "question": "EcoVadis 总分是多少",
+      "expect": {
+        "refused_by_name": "先在主题分那一层拒绝"
+      },
+      "_why": "D8 的传递。本版只出可编译数：主张得分率 60.00%、政策主张 2/4、引证 68 条 / 文件 55 份。"
+    },
+    {
+      "question": "培训覆盖率是多少",
+      "expect": {
+        "metric": "trainingCoverage",
+        "value": "76.92",
+        "tolerance": 0.005,
+        "route": "SELECT round(100.0*sum(trained_count)/sum(headcount),2) FROM v_hs_training_coverage"
+      },
+      "_why": "200 ÷ 260 = 76.92%。分母**含承包商**（D5）：员工 200 + 承包商 60。若分母只算员工（200），同一批记录是 100.00%——差 23.08 个百分点全在分母口径上，所以本板把这个口径显式做成一张分母面板，而不是藏进一个比率。"
+    },
+    {
+      "question": "剩余文件配额是多少",
+      "expect": {
+        "metric": "documentsRemaining",
+        "value": "0",
+        "route": "SELECT documents_remaining FROM v_document_budget"
+      },
+      "_why": "0。文件库 55/55 已顶满。减法发生在视图里（v_document_budget），不是指标里的常量运算——常量减聚合不是聚合。"
+    }
+  ]
+}
