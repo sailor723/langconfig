@@ -707,3 +707,12 @@
     :unit "项（政策主题计数）" ;
     :source "ESG-D1", "ESG-D2" ;
     :businessDescription "table: v_policy_topic —— 劳工与人权主题下的政策项数。**它是「政策 {policyTopicCount} × 站点 {siteCount} = 政策要求 {policyGridCells}」这个恒等式的左因子**，也是简介里解释计量单位时唯一的数据来源。" .
+
+
+:policyCellsDetail a owl:DatatypeProperty ; rdfs:label "政策要求逐条明细" ;
+    :askedAs "政策要求逐条明细", "每一项政策要求的结果" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrTopic, :pcrSiteName, :pcrResultZh ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，一行一项）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 按政策 × 站点 × 结果分组，**一行就是一项政策要求**，共 8 行。它是简介里那张表的数据来源：散文只能说出「8 项里 3 项通过」这一个数，列不出这 8 项各自是什么；把 8 行写进句子里就是手打数字。逐条明细走指标，句子只负责说「下面这张表」。计数列恒为 1（一行一项），所以看板声明 hide_value，不把它印出来当噪音。" .
