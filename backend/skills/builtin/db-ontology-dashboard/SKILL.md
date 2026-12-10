@@ -85,6 +85,8 @@ $PY ../backend/skills/builtin/db-ontology-dashboard/scripts/scaffold_dashboard.p
 
 十种面板种类、每种各需要哪些字段、门禁检查什么，见 `references/chart-kinds.md`。让面板保持诚实的规则：
 
+`references/design-and-order.md` 回答下一层问题：**哪个业务问题用哪种图型**、每张图的硬要求（堆叠柱要两个指标、显示键物化进视图、Top-N 要 `limit`、风险编号怎么挂）、数字纪律的扫描面，以及**章节要照业务文档排而不是照建模分层排**。
+
 - **色带 / 单元 / 圆点都是一个已声明的值。** Sankey 的一条连线是 `metric:key`，不是两个面板相加。
 - **空洞本身就是一个面板。** 拒绝的指标要么成为一张点名缺失声明的拒绝卡片，要么成为一条已声明的 `holes` 条目，
   写明它预期的那个拒绝（`D4` 会让一个开始作答的空洞失败）。

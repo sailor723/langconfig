@@ -1,0 +1,1089 @@
+@prefix : <https://cube.local/ontology/cream_pilot#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ---------------- 结果层 · 吨位（结构层的分子与分母）
+:creamTonnage a owl:DatatypeProperty ;
+  rdfs:label "稀奶油动销吨位（MT，全期）" ;
+  :aggregate "sum" ; :grain :SellOutRow ; :universe :CreamSellOut ; :where :CreamSellOut ;
+  :formula "tonnage_mt" ; :unit "MT" ;
+  :askedAs "稀奶油动销吨位" ; :askedAs "稀奶油动销吨位是多少" ;
+  :businessDescription "answers:四、度量体系 · 结构层 —— 方案 结构层：结构层第一句是「稀奶油吨位 / 总吨位」。吨位只从 sell-out 取，不从 sell-in 取——后者含压货（实测 2 家客户 4 个月的 sell-in 冲到 sell-out 的 1.35 倍，共 8 个客户月）。" .
+
+:allTonnage a owl:DatatypeProperty ;
+  rdfs:label "三品类合计动销吨位（MT，全期）" ;
+  :aggregate "sum" ; :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+  :formula "tonnage_mt" ; :unit "MT" ;
+  :askedAs "总吨位" ; :askedAs "合计吨位" ; :askedAs "三品类合计动销吨位" ; :askedAs "三品类合计吨位" ;
+  :businessDescription "answers:四、度量体系 · 结构层 —— 方案 结构层分母：三个品类加总。它同时也解释了为什么 30% 项不能按总吨位挂——客户经理的试点指标不得挂总吨位（4.3）。" .
+
+:creamShare a owl:DatatypeProperty ;
+  rdfs:label "稀奶油吨位占比（%）" ;
+  :aggregate "ratio_of_sums" ; :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+  :numerator :creamTonnage ; :denominator :allTonnage ;
+  :scale "100.0" ; :unit "percent" ;
+  :askedAs "稀奶油占比" ; :askedAs "稀奶油吨位占比" ; :askedAs "稀奶油吨位占比是多少" ; :askedAs "吨位占比" ;
+  :businessDescription "answers:四、度量体系 · 结构层 —— 方案 结构层第一项：领先信号。它是「同一批客户里稀奶油越卖越多」的直接证据，也是结果层还没动的时候唯一能看的东西。两侧同粒度（都在 fact_sellout_monthly 的行上求和），所以比率成立；分子分母都取 sum，不是平均再平均。" .
+
+# ---------------- 结果层 · 客户级单位贡献毛利（4.2 净额口径）
+:creamNetRevenue a owl:DatatypeProperty ;
+  rdfs:label "稀奶油净收入（元，扣折扣返利仓配损耗）" ;
+  :aggregate "sum" ; :grain :UnitGpRow ; :universe :CreamGpRow ; :where :CreamGpRow ;
+  :formula "net_revenue" ; :unit "RMB" ;
+  :askedAs "稀奶油净收入" ;
+  :businessDescription "answers:四、度量体系 · 4.2（U10 口径） —— 方案 4.2：70% 那一项的口径要求「扣折扣返利、仓配、损耗；按客户」（U10）。净收入就是那四个减项都扣完的金额，来自 v_kpi_unit_gp 的净额列，不是开票金额。" .
+
+:creamMtIn a owl:DatatypeProperty ;
+  rdfs:label "稀奶油出货吨位（MT，净额口径的分母）" ;
+  :aggregate "sum" ; :grain :UnitGpRow ; :universe :CreamGpRow ; :where :CreamGpRow ;
+  :formula "mt_in" ; :unit "MT" ;
+  :askedAs "稀奶油出货吨位（净额分母）" ;
+  :businessDescription "answers:四、度量体系 · 4.2（U10 口径） —— 与 :creamTonnage 不是同一个数：这个来自 sell-in（开票口径），那个来自 sell-out（动销口径）。差 0.81 MT 就是压货与账期的时间差；把两者当成一个，三源对账就永远对不平。" .
+
+:creamUnitGp a owl:DatatypeProperty ;
+  rdfs:label "稀奶油客户级单位贡献毛利（元/MT）" ;
+  :aggregate "ratio_of_sums" ; :grain :UnitGpRow ; :universe :CreamGpRow ; :where :CreamGpRow ;
+  :numerator :creamNetRevenue ; :denominator :creamMtIn ;
+  :scale "0.33" ; :unit "RMB/MT" ;
+  :askedAs "单位贡献毛利" ; :askedAs "稀奶油单位贡献毛利" ; :askedAs "稀奶油单位贡献毛利是多少" ;
+  :businessDescription "answers:四、度量体系 · 结果层 —— 方案 结果层的乘数：Σ（本期 sell-out 吨位 − 反事实基线吨位）× 客户级单位贡献毛利。先把净收入/吨位算出来（实测 40,198.36 元/MT），再乘稀奶油毛利率 0.33（三年都是 0.330，年度锁定所以可以写成常量；一旦某年毛利率跌破 5% 触发紧急下调，这个常量必须换成连接 dim_category_weight）。得 13,265.37 元/MT —— 不是品类基准的 13,860。" .
+
+# ---------------- 过程层 · 提案
+:adoptedProposals a owl:DatatypeProperty ;
+  rdfs:label "已采纳提案数" ;
+  :aggregate "sum" ; :grain :Proposal ; :universe :AdoptedProposalRow ; :where :AdoptedProposalRow ;
+  :formula "1" ; :unit "count" ;
+  :askedAs "已采纳提案数" ; :askedAs "采纳数" ;
+  :businessDescription "answers:四、度量体系 · 过程层 —— 方案 过程层：采纳率的分子。方案明确过程层「不进验收」，所以这个数再好看也不能替结果层说话——它的用途是解释结果层为什么没动，以及给「有条件成功」提供判据（增量达下沿但采纳率低 → 补产能与配方库）。" .
+
+:deliveredProposals a owl:DatatypeProperty ;
+  rdfs:label "已交付提案数（采纳率分母）" ;
+  :aggregate "sum" ; :grain :Proposal ; :universe :DeliveredProposalRow ; :where :DeliveredProposalRow ;
+  :formula "1" ; :unit "count" ;
+  :askedAs "已交付提案数" ;
+  :businessDescription "answers:四、度量体系 · 过程层 —— 分母只认有交付日的提案。未回的 12 份没有交付日，它们既不是已交付也不是已拒绝——把未回塞进分母，采纳率会从 59.00% 掉到 51.75%，方向上等于替销售背了没回单的责任。" .
+
+:adoptionRate a owl:DatatypeProperty ;
+  rdfs:label "提案采纳率（%）" ;
+  :aggregate "ratio_of_sums" ; :grain :Proposal ; :universe :DeliveredProposalRow ; :where :DeliveredProposalRow ;
+  :numerator :adoptedProposals ; :denominator :deliveredProposals ;
+  :scale "100.0" ; :unit "percent" ;
+  :askedAs "采纳率" ; :askedAs "提案采纳率" ; :askedAs "提案采纳率是多少" ;
+  :businessDescription "answers:四、度量体系 · 过程层 —— 方案 过程层：采纳率。分子分母同粒度（都落在 fact_proposal 的行上），所以比率成立。这个数不进验收，但它是「成功 / 有条件成功」的分岔口：增量达区间下沿而采纳率低，判「有条件成功」，处置是补产能与配方库，不是扩场景。" .
+
+# ---------------- 配方库治理
+:inForceRecipeLines a owl:DatatypeProperty ;
+  rdfs:label "在役配方的物料行数" ;
+  :aggregate "sum" ; :grain :RecipeLine ; :universe :InForceRecipeLine ; :where :InForceRecipeLine ;
+  :formula "1" ; :unit "count" ;
+  :askedAs "在役配方行数" ; :askedAs "配方库条目数" ; :askedAs "配方库在役条目" ; :askedAs "配方库有多少条目" ;
+  :businessDescription "answers:六、治理 · R6 —— 方案 R6：配方库要按月回顾（新增/修订/退役），退役配方不得被新提案默认调用。所以「配方库有多大」数的是在役行（16），不是全部行（20）：另外 4 行属于 2024 年退役、2026-01 失效的 BOM-CREAM v1。" .
+
+# ---------------- 按名拒绝：这三个数当前的口径形态声明不出来
+:didIncrementalGp a owl:DatatypeProperty ;
+  rdfs:label "增量贡献毛利（DID 口径，元）" ;
+  :aggregate "sum" ; :formula "did_gp" ;
+  :grain :IncrementalGp ; :universe :IncrementalGp ;
+  :unit "RMB" ;
+  :askedAs "增量贡献毛利" ; :askedAs "DID 增量" ; :askedAs "验收口径" ;
+  :businessDescription "table: v_kpi_incremental_gp —— 方案 结果层，唯一验收口径：Σ（本期 sell-out 吨位 − 反事实基线吨位）× 客户级单位贡献毛利。本版把它从「按名拒绝」迁移成「可编译」。迁移的理由不是 DSL 变强了，而是本版把 v_kpi_incremental_gp 声明成了对象（此前 12 个 KPI 视图一条都没建模，结构门禁 S1f 判红），于是那个「聚合之上的算术」有了具名的落脚处——减法发生在视图里，指标只对这一列求和。这正是本仓的既有原则：派生量落在视图里，指标只做聚合（同 v_kpi_unit_gp）。**方法学上的保留没有变**：反事实基线是估计不是实测，这个数不得单独用作奖惩依据，必须与数据可信度一起读。" ;
+  rdfs:comment "迁移记录：本指标此前按名拒绝，理由是缺「聚合之上的算术」这一声明形态（:formula 只能引用已连接表的列；:numerator/:denominator 只能引用同粒度同 groupBy 的两条指标；都表达不了「一个聚合值 × 另一个聚合值 − 第三个聚合」）。本版解除阻塞的路径是把结果物化进视图并声明该视图，而不是给 DSL 加形态。**DSL 的这一限制仍然存在**：写不成 :formula。" .
+
+:weightedProgress a owl:DatatypeProperty ;
+  rdfs:label "月度加权进度（偏差率 %）" ;
+  :aggregate "sum" ; :formula "dev_pct" ;
+  :grain :ProgressWeighted ; :universe :ProgressWeighted ;
+  :timeBucket "month" ;
+  :unit "percent" ;
+  :askedAs "加权进度" ; :askedAs "偏离率" ; :askedAs "偏差率" ;
+  :businessDescription "table: v_kpi_progress_weighted —— 方案 4.1：偏差率 = (A_m − T_m) / T_m。本版从「按名拒绝」迁移为可编译：v_kpi_progress_weighted 已声明为对象，T_m（年度目标按 s_m 分摊）、A_m（当月 DID 实际）、偏差率与档位都在视图里算好，指标只对 dev_pct 求和 —— 因为该视图的粒度是「月」，每个月只有一行，所以对一列求和就是取该月的值，不会跨月相加。**这也是为什么必须带 :timeBucket month**：不带时间桶，求和会把 12 个月的偏差率加成一个没有意义的数。前三个月是校准期（方案 U7 明确不作检讨），档位列已经在视图里区分好了。" ;
+  rdfs:comment "迁移记录：此前按名拒绝，理由是依赖已拒绝的 :didIncrementalGp，且 T_m 的分摊分母 Σs_m 与 s_m 同源（聚合引用聚合）。本版两条都已解开：DID 经物化视图可编译；Σs_m 的分摊在视图内完成（v_season_factor）。**DSL 仍写不出它**：这是视图的功劳，不是声明的功劳。" .
+
+:scoreWeighted a owl:DatatypeProperty ;
+  rdfs:label "70/30 加权总分" ;
+  :aggregate "sum" ; :formula "score" ;
+  :grain :ScoreWeighted ; :universe :ScoreWeighted ;
+  :unit "index" ;
+  :askedAs "加权总分" ; :askedAs "考核分" ;
+  :businessDescription "table: v_kpi_score_weighted —— 方案 4.2：70% 增量贡献毛利 + 30% 品类加权 MT。本版从「按名拒绝」迁移为可编译：两个分项现在都有落脚处（增量贡献毛利经 v_kpi_incremental_gp，加权 MT 经 v_kpi_weighted_mt），合成结果落在 v_kpi_score_weighted 的 score 列上（实测 105.45）。**它仍然不是验收口径**：方案唯一验收口径是增量贡献毛利，总分只用于内部考核排序；把总分当验收会让「加权 MT 冲量」替「增量贡献毛利」说话，而 30% 那一项恰好最容易被低毛利 SKU 冲量污染（病理 13）。" ;
+  rdfs:comment "迁移记录：此前按名拒绝，理由是分子项皆已拒绝，「一个由拒绝项合成的数不能悄悄变成绿灯」。现在分子项可编译，总分随之可查 —— 但保留上面那条口径警告：可查不等于该当验收。" .
+
+# ==================================================================== 概念（谓词）· 第二批
+#
+# 这里的谓词都不新增业务含义，它们只是把「方案里的那句话」写成一个能出现在 :where 上的类。
+# 没有这些类，指标就只能「对整张表求和」，而那正是把退役版本、影子期、重复行混在一起的起点。
+
+:RealProposalRow a owl:Class ;
+    rdfs:label "真实提案（排除影子期试跑）" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "NOT is_shadow" ;
+    :businessDescription "M1 影子期试跑的那两份提案不进任何分母：它们没有真实客户承诺，进了分母会把采纳率做低、把提案量做高。这是唯一一处「排除行」的理由，不含业务判断。" .
+
+:GpTargetRow a owl:Class ;
+    rdfs:label "年度增量贡献毛利目标（财务分解）" ;
+    rdfs:subClassOf :PlanTarget ;
+    :physicalPredicate "target_key = 'gp_incremental_year'" ;
+    :businessDescription "dim_plan_target 有三条目标（增量贡献毛利 / 加权 MT / 稀奶油吨位）。这个类只取第一条，因为结果层的验收口径是增量贡献毛利；三条混在一起求和会得到一个没有单位的数。" .
+
+:FlaggedReconRow a owl:Class ;
+    rdfs:label "被标红的三源对账行" ;
+    rdfs:subClassOf :DataTrust ;
+    :physicalPredicate "flagged" ;
+    :businessDescription "一行 = 某月某组源的偏差超过阈值。方案的数据可信度要求：超阈值的月份该组源不参与判定，该月客户状态转蓝、不进 DID 分母（病理 14）。" .
+
+:DataTrustPrimaryRow a owl:Class ;
+    rdfs:label "三源对账的一个主源对（避免月份级计数被三倍计）" ;
+    rdfs:subClassOf :DataTrust ;
+    :physicalPredicate "source_pair = 'sellout_vs_sellin'" ;
+    :businessDescription "**这个类存在的理由是防止聚合乘法。** v_kpi_data_trust 的粒度是「月 × 源对」，而 n_stuffed_customer_months / n_unregistered_promo_customer_months 是月份级属性，三行重复同一份值（实测三组源都是 8 与 3）。直接把整列求和会得到 24 与 9 —— 三倍。所以月份级指标必须钉在一个具名源对上；这不是过滤掉数据，是不让同一份数据被数三次。" .
+
+:RetiredBomProposal a owl:Class ;
+    rdfs:label "引用了退役配方版本的提案" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_bom b WHERE b.bom_id = fact_proposal.bom_id AND b.version = fact_proposal.bom_version AND b.status = 'retired')" ;
+    :businessDescription "方案 R6：退役配方不得被新提案默认调用。status 属于版本头、不属于物料行，所以谓词必须从提案回连 dim_bom 并同时匹配 bom_id 与 version —— 只匹配 bom_id 会把 BOM-CREAM 的 v2（在役）也算成退役。" .
+
+:LateRetiredProposal a owl:Class ;
+    rdfs:label "在配方退役之后才发起、却仍引用退役版本的提案" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_bom b WHERE b.bom_id = fact_proposal.bom_id AND b.version = fact_proposal.bom_version AND b.status = 'retired' AND b.valid_to IS NOT NULL AND fact_proposal.created_date > b.valid_to)" ;
+    :businessDescription "**这是 RetiredBomProposal 的严格子集**：引用退役版本本身不是违规（提案可能发起于退役之前，那是历史事实），违规是「退役之后还在引用」。实测 3 份引用里只有 1 份越线 —— 把 3 当成违规数会把 2 份合法历史算成治理缺陷（病理 2）。" .
+
+
+# ==================================================================== 结构层（3 品类吨位与加权）
+:tonnageByCategory a owl:DatatypeProperty ;
+    rdfs:label "品类吨位构成" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+    :groupBy :sellOutRowCategoryid ;
+    :unit "MT" ;
+    :askedAs "各品类吨位" ; :askedAs "三品类各自多少吨" ; :askedAs "品类吨位构成" ;
+    :businessDescription "answers:四、度量体系 · 结构层 —— 结构层的分母拆开看：稀奶油 / 芝士 / 黄油各自多少吨。只给一个合计，读者无法判断稀奶油占比的变动来自稀奶油涨还是芝士跌。三条之和必须等于 allTonnage（D3 复算）。" .
+
+:creamTonnageByMonth a owl:DatatypeProperty ;
+    rdfs:label "稀奶油动销吨位（按月）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :CreamSellOut ; :where :CreamSellOut ;
+    :timeBucket "month" ;
+    :unit "MT" ;
+    :askedAs "稀奶油月度吨位" ; :askedAs "稀奶油吨位趋势" ; :askedAs "每月稀奶油动销" ;
+    :businessDescription "answers:四、度量体系 · 结构层 —— 结构层的时间轴。它是领先信号的形状：结果层的 DID 要到批次上线后才动，稀奶油吨位当月就能看出来。时间桶取 month，因为 month_id 本来就是月首日；跨月求和会掩盖上线前后的拐点。" .
+
+:weightedMtTotal a owl:DatatypeProperty ;
+    rdfs:label "加权动销吨位合计（年度品类权重 × SKU 系数）" ;
+    :aggregate "sum" ; :formula "mt_weighted" ;
+    :grain :WeightedMtRow ; :universe :WeightedMtRow ;
+    :unit "加权 MT" ;
+    :askedAs "加权吨位" ; :askedAs "加权动销吨位" ; :askedAs "30% 项的加权 MT" ;
+    :businessDescription "answers:四、度量体系 · 4.2（30% 项） —— 品类加权 MT。权重年度锁定（稀奶油 1.5 / 芝士 1.0 / 黄油 0.8），SKU 在 ±30% 带内有 0.80/1.00/1.25 三个系数，相乘后落成视图里的一列。整个加权过程在 v_kpi_weighted_mt 里，指标只做求和。" .
+
+:rawMtTotal a owl:DatatypeProperty ;
+    rdfs:label "原始动销吨位合计（未加权，30% 项的对照面）" ;
+    :aggregate "sum" ; :formula "mt_raw" ;
+    :grain :WeightedMtRow ; :universe :WeightedMtRow ;
+    :unit "MT" ;
+    :askedAs "原始吨位" ; :askedAs "未加权吨位" ; :askedAs "平权吨位" ;
+    :businessDescription "answers:四、度量体系 · 4.2（30% 项） —— 与 weightedMtTotal 同粒度同来源，只差「乘不乘权重」。它让加权这一步可检验：两列相除就是加权带来的抬升；若相等，说明权重没生效（权重表读到 3 行，或 SKU 系数没连上）。" .
+
+:weightUpliftPct a owl:DatatypeProperty ;
+    rdfs:label "加权抬高幅度" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :WeightedMtRow ; :universe :WeightedMtRow ;
+    :numerator :weightedMtTotal ; :denominator :rawMtTotal ;
+    :scale "100.0" ; :unit "percent" ;
+    :askedAs "加权抬高幅度" ; :askedAs "加权比原始高多少" ;
+    :businessDescription "answers:四、度量体系 · 4.2（30% 项） —— 30% 这一项的争议点：按原始吨位算等于默认平权。同一份 12/6/10 MT 的销量，声明口径 32.00、平权 28.00（缩水 12.5%）。这个比率把「权重到底抬了多少」变成一个可查的数。" .
+
+
+# ==================================================================== 结果层（DID）
+:didGpByBatch a owl:DatatypeProperty ;
+    rdfs:label "增量贡献毛利（按批次）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByBatch ; :universe :DidByBatch ;
+    :groupBy :didBatchNo ;
+    :unit "RMB" ;
+    :askedAs "各批次增量贡献毛利" ; :askedAs "批次增量" ; :askedAs "分批次 DID" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 验收口径按批次拆开。拆批次不是为了好看：四批上线时间不同（每两周一批），把 44 个批次月加总成一个数会掩盖「早期批次已跑 12 个月、末批只跑 10 个月」，批次之间就没法比。各批次之和必须等于 didIncrementalGp（D3 复算）。" .
+
+:didMtByBatch a owl:DatatypeProperty ;
+    rdfs:label "增量吨位（按批次）" ;
+    :aggregate "sum" ; :formula "did_mt" ;
+    :grain :DidByBatch ; :universe :DidByBatch ;
+    :groupBy :didBatchNo ;
+    :unit "MT" ;
+    :askedAs "各批次增量吨位" ; :askedAs "批次增量吨位" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 与 didGpByBatch 同粒度，换成吨位。用途是交叉检验：吨位与毛利的批次排序若不一致，说明客户级单位贡献毛利在批次间差异很大（高毛利客户先上线），那就不是「增量不够」而是「增量落在高毛利客户身上」。" .
+
+:didMtTotal a owl:DatatypeProperty ;
+    rdfs:label "全期增量吨位" ;
+    :aggregate "sum" ; :formula "did_mt" ;
+    :grain :IncrementalGp ; :universe :IncrementalGp ;
+    :unit "MT" ;
+    :askedAs "增量吨位" ; :askedAs "全期增量吨位" ; :askedAs "DID 增量吨位" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 增量贡献毛利的吨位侧。didIncrementalGp 除以它就是「增量部分的平均单位贡献毛利」；它显著低于 creamUnitGp 时，说明增量落在低毛利 SKU 上（病理 13）。" .
+
+:gpTargetAmount a owl:DatatypeProperty ;
+    rdfs:label "增量贡献毛利目标" ;
+    :aggregate "sum" ; :formula "amount" ;
+    :grain :PlanTarget ; :universe :GpTargetRow ; :where :GpTargetRow ;
+    :unit "RMB" ;
+    :askedAs "增量贡献毛利目标" ; :askedAs "验收目标" ; :askedAs "财务分解目标" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 验收目标取财务分解的 210 万。这个数必须从 dim_plan_target 取，不能写在看板文字里：目标是财务分解的一行数据、有 owner 有审批人（approved_by），手打进句子的数字一旦与它不一致，看板就在自证与财务脱钩。" .
+
+:gpTargetAttainment a owl:DatatypeProperty ;
+    rdfs:label "增量目标达成率" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :IncrementalGp ; :universe :IncrementalGp ;
+    :numerator :didIncrementalGp ; :denominator :gpTargetAmount ;
+    :scale "100.0" ; :unit "percent" ;
+    :askedAs "目标达成率" ; :askedAs "增量目标达成率" ; :askedAs "验收达成率" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 分子与分母各一处、各一行，所以比率成立。分子是估计值（DID 基线是反事实），分母是财务分解值，两者不确定性不对称，所以这个百分比只能用于「是否达到下沿」的判定，不能用于趋势外推。" .
+
+:didGpByMonth a owl:DatatypeProperty ;
+    rdfs:label "增量贡献毛利（按月，跨批次合计）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByBatch ; :universe :DidByBatch ;
+    :timeBucket "month" ;
+    :unit "RMB" ;
+    :askedAs "月度增量贡献毛利" ; :askedAs "增量毛利趋势" ;
+    :businessDescription "answers:四、度量体系 · 结果层 —— 结果层的时间轴。按月的口径是「所有已上线批次的当月 DID 之和」，所以月份越往后参与的批次越多、这个数天然走高。它不能用来判断「效果是否在增强」：要看效果，得看同一批次自己的时间序列或偏差率。" .
+
+
+# ==================================================================== 过程层
+:proposalsTotal a owl:DatatypeProperty ;
+    rdfs:label "提案总数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :unit "count" ;
+    :askedAs "提案数" ; :askedAs "一共提了多少份提案" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 采纳率的上游分母。它比已交付数大：差额里有未回（没有交付日）与仍在下游处理中的提案。过程层不进验收，它的用途是解释结果层。" .
+
+:proposalsByDepth a owl:DatatypeProperty ;
+    rdfs:label "提案深度分布" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :proposalDepthzh ;
+    :unit "count" ;
+    :askedAs "提案按深度" ; :askedAs "深度分布" ; :askedAs "各深度的提案数" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 提案深度（应用方案做多深）的分布。深提案与浅提案的采纳率不是一个量级，把采纳率混在一起看会得出「提案质量一般」的错误结论；先看分布，再看采纳率。" .
+
+:visitsTotal a owl:DatatypeProperty ;
+    rdfs:label "拜访次数" ;
+    :aggregate "sum" ; :formula "n_visit" ;
+    :grain :ProcessMonth ; :universe :ProcessMonth ;
+    :unit "次" ;
+    :askedAs "拜访次数" ; :askedAs "一共拜访多少次" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 过程层活动量。它含重复拜访：重复拜访是数据质量问题（病理 12），不是活动量。所以看这个数必须同时看 dupVisitsTotal，否则会把录入重复当成拜访勤奋。" .
+
+:dupVisitsTotal a owl:DatatypeProperty ;
+    rdfs:label "重复拜访次数" ;
+    :aggregate "sum" ; :formula "n_duplicate_visit" ;
+    :grain :ProcessMonth ; :universe :ProcessMonth ;
+    :unit "次" ;
+    :askedAs "重复拜访次数" ; :askedAs "拜访重复" ;
+    :businessDescription "answers:六、治理 · 数据可信度 —— 病理 12：4 条复制行，dup_of 指回原始行。它们在 fact_visit 里是真实存在的行，所以拜访次数天然虚高；这个指标把虚高部分单独数出来，让「拜访次数」可以被正确解读，而不是靠一句脚注。" .
+
+
+# ==================================================================== 数据可信度
+:flaggedReconRows a owl:DatatypeProperty ;
+    rdfs:label "对账告警组数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :DataTrust ; :universe :FlaggedReconRow ; :where :FlaggedReconRow ;
+    :unit "组（月 × 源对）" ;
+    :askedAs "对账告警数" ; :askedAs "标红的对账行" ; :askedAs "三源差异告警" ;
+    :businessDescription "answers:六、治理 · 数据可信度 —— 偏差超阈值的组数（实测 10 组：三组源分别 3 / 4 / 3）。粒度是「月 × 源对」，所以不能按月份去重后再加总：同一个月里两组源同时告警，是两个不同的对不上的地方。" .
+
+:stuffedCustomerMonths a owl:DatatypeProperty ;
+    rdfs:label "压货的客户月数" ;
+    :aggregate "sum" ; :formula "n_stuffed_customer_months" ;
+    :grain :DataTrust ; :universe :DataTrustPrimaryRow ; :where :DataTrustPrimaryRow ;
+    :unit "客户月" ;
+    :askedAs "压货客户月" ; :askedAs "有多少客户月压货" ;
+    :businessDescription "answers:六、治理 · 数据可信度 —— 病理 7：2 家客户 Sep–Dec 的 sell-in 冲到 sell-out 的 1.35 倍，共 8 个客户月超过 1.2 倍阈值。这就是吨位只从 sell-out 取的理由：若用 sell-in，这 8 个客户月会把结果层虚高。谓词钉在单一源对上，避免月份级属性被三倍计。" .
+
+:unregisteredPromoMonths a owl:DatatypeProperty ;
+    rdfs:label "未登记促销的客户月数" ;
+    :aggregate "sum" ; :formula "n_unregistered_promo_customer_months" ;
+    :grain :DataTrust ; :universe :DataTrustPrimaryRow ; :where :DataTrustPrimaryRow ;
+    :unit "客户月" ;
+    :askedAs "未登记促销客户月" ; :askedAs "未登记促销" ;
+    :businessDescription "answers:六、治理 · 数据可信度 —— 病理 6：3 个客户月有折扣、fact_promotion 里没有对应登记。这些折扣只能剔除、不能校正：没有登记就没有促销信息（力度、起止），无法把净拉动还原。这个指标让「剔除」这个动作可见，而不是悄悄发生在某个 WHERE 里。" .
+
+
+# ==================================================================== 治理（配方库）
+:retiredBomCalls a owl:DatatypeProperty ;
+    rdfs:label "退役配方引用数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RetiredBomProposal ; :where :RetiredBomProposal ;
+    :unit "份" ;
+    :askedAs "退役配方引用数" ; :askedAs "引用了退役配方" ;
+    :businessDescription "answers:六、治理 · R6 —— 实测 3 份提案引用 BOM-CREAM v1（已退役）。这个数本身不是违规数：引用可能发生在退役之前。违规数看 lateRetiredCalls。" .
+
+:lateRetiredCalls a owl:DatatypeProperty ;
+    rdfs:label "退役后仍引用数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :LateRetiredProposal ; :where :LateRetiredProposal ;
+    :unit "份" ;
+    :askedAs "退役后仍引用" ; :askedAs "违规引用退役配方" ;
+    :businessDescription "answers:六、治理 · R6 —— 严格子集：只有「退役之后才发起、却仍指向退役版本」才是违规（实测 1 份，2027-05 的 PR-X001）。把 3 当成违规数会把 2 份合法历史算成治理缺陷，这类误判比漏报更难纠正 —— 它会让配方库的维护人背不属于自己的责任。" .
+
+# ==================================================================== 过程层漏斗的两侧（守恒用）
+#
+# 漏斗只有在「上层 = 各下层之和」时才是漏斗，否则是一张示意图。这两个指标就是为了让
+# 112 = 100 + 12 与 100 = 59 + 41 两个恒等式成立，并且由 D3/D8 复算。
+:UndeliveredProposalRow a owl:Class ;
+    rdfs:label "未交付提案（未回，或仍在下游处理）" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "delivered_date IS NULL AND NOT is_shadow" ;
+    :businessDescription "**未回不是已拒绝，也不是已交付**：它没有交付日，所以既不能进采纳率的分子，也不能进分母（病理 10）。把它单列出来，是为了让「提案总数 − 已交付 = 未回」这个差额有一个名字，而不是消失在漏斗之外。" .
+
+:DeliveredNotAdoptedRow a owl:Class ;
+    rdfs:label "已交付但未采纳的提案" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "delivered_date IS NOT NULL AND NOT is_shadow AND status_zh <> '已采纳'" ;
+    :businessDescription "采纳率的分母减去分子。它与 :AdoptedProposalRow 互斥、与 :UndeliveredProposalRow 互补，三者之和 = 提案总数——漏斗两侧能对得上，靠的就是这两个补集被显式命名，而不是靠一句「其余未采纳」。" .
+
+:undeliveredProposals a owl:DatatypeProperty ;
+    rdfs:label "未交付提案数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :UndeliveredProposalRow ; :where :UndeliveredProposalRow ;
+    :unit "count" ;
+    :askedAs "未交付提案数" ; :askedAs "未回提案数" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 漏斗第一层的补集（实测 12）。**这些提案的「拒绝理由」在数据里根本不存在**（CRM 没有拒绝理由字段），所以本板只能说「没回」，不能说「因为什么没回」。" .
+
+:deliveredNotAdopted a owl:DatatypeProperty ;
+    rdfs:label "交付未采纳提案数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :DeliveredNotAdoptedRow ; :where :DeliveredNotAdoptedRow ;
+    :unit "count" ;
+    :askedAs "交付未采纳提案数" ; :askedAs "已交付但未采纳" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 漏斗第二层的补集（实测 41）。它与 adoptedProposals 之和必须等于 deliveredProposals，这条恒等式由 D3 复算；对不上就说明状态取值里出现了「已采纳但无交付日」这种自相矛盾的行。" .
+
+# ==================================================================== 方案点名的度量：补齐缺口
+#
+# 出处：`~/Downloads/03 首期商业试点方案.html` 第四节点名的度量体系。逐层对照之后，结果层与结构层
+# 已经齐了，缺的是**过程层的三件事**（提案周期 / 有效拜访 / 食谱转化）、**客户四色状态**、
+# 以及方案 4.2 的 70/30 与 4.1 的月度加权进度 —— 后两条指标本来就声明了，只是一直没上看板。
+#
+# 一条按名拒绝也在这里：单位吨收入。理由写在 :revenuePerTon 的 rdfs:comment 里，因为它是
+# 「收入/吨位」的加权平均，而 DSL 表达不了两个列相乘再相除。
+:ConvertedRow a owl:Class ;
+    rdfs:label "已转化的食谱判定" ;
+    rdfs:subClassOf :RecipeConversion ;
+    :physicalPredicate "converted" ;
+    :businessDescription "方案 4.4：转化判定是 6 个月一次，不是每月一次。这一行 = 一份提案到期的四信号判定（上架 / 试用 / 动销 / 客户反馈），converted 是判定结论。**它是判定记录，不是事件流**，所以可复算、不可回溯到每次试用的具体时点。" .
+
+:CustomerStateRow a owl:Class ;
+    rdfs:label "客户月度四色状态的一行" ;
+    rdfs:subClassOf :CustomerState ;
+    :physicalPredicate "1 = 1" ;
+    :businessDescription "方案 3.1：客户状态按四色（绿 / 黄 / 蓝 / 红）每月滚动，其中**蓝灯不进 DID 分母**。这一行 = 一家客户在某个月的状态，所以「绿多少」数的是客户月，不是客户。" .
+
+:customerStateByColor a owl:DatatypeProperty ;
+    rdfs:label "客户状态分布（按四色）" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :CustomerState ; :universe :CustomerStateRow ; :where :CustomerStateRow ;
+    :groupBy :customerStateColorzh ;
+    :unit "客户月" ;
+    :askedAs "客户状态分布" ; :askedAs "四色状态各多少" ; :askedAs "绿黄蓝红各几家" ;
+    :businessDescription "answers:三、名单与随机化 3.1 —— 方案把客户状态分成绿 / 黄 / 蓝 / 红四色，每月滚动。**其中蓝灯（客户没空 / 产出低 / 隔月拜访）不进 DID 分母**，所以这个分布不是装饰：它决定了结果层实际用了多少客户月。粒度是「客户 × 月」，所以数出来的是客户月而不是客户数——一家客户可能本月绿、下月蓝。" .
+
+
+
+:proposalCycleByMonth a owl:DatatypeProperty ;
+    rdfs:label "提案周期（天，按月）" ;
+    :aggregate "sum" ; :formula "cycle_days" ;
+    :grain :ProcessMonth ; :universe :ProcessMonth ;
+    :timeBucket "month" ;
+    :unit "天" ;
+    :askedAs "提案周期" ; :askedAs "提案周期是多少" ; :askedAs "从发起到交付几天" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 方案对提案周期的定义是「发起至交付天数」。视图按月给出当月均值，每月只有一行，所以对这一列求和就是取该月的值，**跨月相加没有意义**，这也是必须带 :timeBucket 的原因。它是判定「有条件成功」时要一起看的指标：增量达下沿而提案周期变长，说明产能是瓶颈而不是需求。" .
+
+:effectiveVisitRateByMonth a owl:DatatypeProperty ;
+    rdfs:label "有效拜访率（按月）" ;
+    :aggregate "sum" ; :formula "effective_visit_rate" ;
+    :grain :ProcessMonth ; :universe :ProcessMonth ;
+    :timeBucket "month" ;
+    :unit "percent" ;
+    :askedAs "有效拜访率" ; :askedAs "有效拜访率是多少" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 方案把拜访率与有效拜访率都列进过程层。**两者的差就是「跑了但没谈成事」的部分**：拜访次数含重复录入的行（病理 12），有效拜访率是剔除之后的口径。不看这个数，拜访勤奋与拜访有效会被混为一谈。" .
+
+:JudgedRow a owl:Class ;
+    rdfs:label "已做转化判定的记录（全部判定行）" ;
+    rdfs:subClassOf :RecipeConversion ;
+    :physicalPredicate "1 = 1" ;
+    :businessDescription "方案 4.4：判定的分母是「已判定」而不是「全部提案」。这个类的作用只是把那张表的所有行标成可数的集合——:RecipeConversion 是基类，没有可编译的谓词，直接拿它当 :where 会被拒绝（实测：RecipeConversion has no owl:equivalentClass axiom）。" .
+
+:judgedProposals a owl:DatatypeProperty ;
+    rdfs:label "已做转化判定的提案数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :RecipeConversion ; :universe :JudgedRow ; :where :JudgedRow ;
+    :unit "份" ;
+    :askedAs "已判定提案数" ; :askedAs "转化判定了多少份" ;
+    :businessDescription "answers:四、度量体系 · 4.4 —— 方案 4.4：转化判定是 6 个月一次，不是每月一次。所以这个数比提案总数小得多，差额是「还没到期」而不是「漏判」。把它与 :convertedProposals 一起看，才是一个率的两侧。" .
+
+:convertedProposals a owl:DatatypeProperty ;
+    rdfs:label "已转化的提案数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :RecipeConversion ; :universe :ConvertedRow ; :where :ConvertedRow ;
+    :unit "份" ;
+    :askedAs "已转化提案数" ; :askedAs "食谱转化了几份" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 方案点名的「食谱转化率」的分子：四信号（上架 / 试用 / 动销 / 客户反馈）齐备才算转化。**「上架」不等于「转化」**：客户把配方放上菜单但卖不动，销量信号就不成立。" .
+
+:recipeConversionRate a owl:DatatypeProperty ;
+    rdfs:label "食谱转化率" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :RecipeConversion ; :universe :JudgedRow ;
+    :numerator :convertedProposals ; :denominator :judgedProposals ;
+    :scale "100.0" ; :unit "percent" ;
+    :askedAs "食谱转化率" ; :askedAs "食谱转化率是多少" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 方案点名的「食谱转化率」。⚠️ 分母是**已判定**的提案，不是全部提案：判定 6 个月一次（方案 4.4），没到期的提案不该出现在分母里，否则这个率永远偏低。这是过程层里最像「能力」的一个数——提案能写出来、能采纳，但上不了产线，这个率就会卡住。" .
+
+:revenuePerTon a owl:DatatypeProperty ;
+    rdfs:label "单位吨收入（元/MT）" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :numerator :netRevenueTotal ; :denominator :mtInTotal ;
+    :unit "RMB/MT" ;
+    :askedAs "单位吨收入" ; :askedAs "每吨收入" ; :askedAs "收入除以总吨位" ;
+    :businessDescription "table: v_kpi_gp_econ —— 方案结构层点名的第二项：收入 ÷ 总吨位。**本版把它从「按名拒绝」撤回**：此前唯一来源是 v_kpi_structure 的逐行 revenue_per_mt，压成整体只能取算术平均（会让小客户与大客户等权）。现在 v_kpi_gp_econ 把 net_revenue 与 mt_in 作为同粒度的两列给出，Σ收入 ÷ Σ吨位 就是一个合法的 ratio_of_sums，不需要两列相乘。" ;
+    rdfs:comment "迁移记录：曾按名拒绝（加权平均需要两列相乘）。解除阻塞的方式是把分子分母物化成两列再相除，而不是放宽 DSL。" .
+
+:netRevenueTotal a owl:DatatypeProperty ;
+    rdfs:label "净收入合计" ;
+    :aggregate "sum" ; :formula "net_revenue" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :unit "RMB" ;
+    :askedAs "净收入合计" ; :askedAs "全部净收入" ;
+    :businessDescription "table: v_kpi_gp_econ —— 单位吨收入的分子。它与 :creamNetRevenue 不是同一个数：那个只算稀奶油，这个是三品类合计。" .
+
+:mtInTotal a owl:DatatypeProperty ;
+    rdfs:label "出货吨位合计" ;
+    :aggregate "sum" ; :formula "mt_in" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :unit "MT" ;
+    :askedAs "出货吨位合计" ; :askedAs "全部出货吨位" ;
+    :businessDescription "table: v_kpi_gp_econ —— 单位吨收入的分母（出货口径）。" .
+
+:revenuePerTonByCategory a owl:DatatypeProperty ;
+    rdfs:label "单位吨收入：按品类" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :numerator :netRevenueByCategory ; :denominator :mtInByCategory ;
+    :unit "RMB/MT" ;
+    :groupBy :gpCategorylabel ;
+    :askedAs "单位吨收入按品类" ; :askedAs "各品类每吨收入" ;
+    :businessDescription "table: v_kpi_gp_econ —— 按品类看每吨收入。它解释一个反直觉的现象：芝士的每吨收入最高，但每吨**毛利**不如稀奶油——因为它的毛利率低。" .
+
+:netRevenueByCategory a owl:DatatypeProperty ;
+    rdfs:label "净收入：按品类" ;
+    :aggregate "sum" ; :formula "net_revenue" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpCategorylabel ;
+    :unit "RMB" ;
+    :askedAs "净收入按品类" ; :askedAs "各品类净收入" ;
+    :businessDescription "table: v_kpi_gp_econ —— 分子（品类维度）。" .
+
+:mtInByCategory a owl:DatatypeProperty ;
+    rdfs:label "出货吨位：按品类" ;
+    :aggregate "sum" ; :formula "mt_in" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpCategorylabel ;
+    :unit "MT" ;
+    :askedAs "出货吨位按品类" ; :askedAs "各品类出货吨位" ;
+    :businessDescription "table: v_kpi_gp_econ —— 分母（品类维度）。" .
+
+# ── 4.1 月度加权进度：目标 / 实际 / 档位分布
+:progressTargetByMonth a owl:DatatypeProperty ;
+    rdfs:label "当月应有进度 T_m" ;
+    :aggregate "sum" ; :formula "t_m" ;
+    :grain :ProgressWeighted ; :universe :ProgressWeighted ;
+    :timeBucket "month" ;
+    :unit "RMB" ;
+    :askedAs "当月应有进度" ; :askedAs "月度目标进度" ;
+    :businessDescription "table: v_kpi_progress_weighted —— 方案 4.1：年度目标按季节系数 s_m 分摊到月。**它必须与季节系数同源**，否则分摊的分母与分子对不上。" .
+
+:progressActualByMonth a owl:DatatypeProperty ;
+    rdfs:label "当月实际达成 A_m" ;
+    :aggregate "sum" ; :formula "a_m" ;
+    :grain :ProgressWeighted ; :universe :ProgressWeighted ;
+    :timeBucket "month" ;
+    :unit "RMB" ;
+    :askedAs "当月实际达成" ; :askedAs "月度实际进度" ;
+    :businessDescription "table: v_kpi_progress_weighted —— 方案 4.1 的 A_m：当月增量贡献毛利（DID 口径）。" .
+
+:progressBandCount a owl:DatatypeProperty ;
+    rdfs:label "月度进度档位分布" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :ProgressWeighted ; :universe :ProgressWeighted ;
+    :groupBy :progressWeightedBandZh ;
+    :unit "个月" ;
+    :askedAs "月度进度档位分布" ; :askedAs "各档位几个月" ;
+    :businessDescription "table: v_kpi_progress_weighted —— 方案 4.1 的三级阈值（提示 / 检讨 / 升级）落成档位列之后，按档位计数。**前三个月是校准期**，档位在视图里已经区分好，所以这张分布不会把校准期算成偏离。" .
+
+# ── 4.2 70/30 分项
+:scoreGpComponent a owl:DatatypeProperty ;
+    rdfs:label "考核分：70% 分项" ;
+    :aggregate "sum" ; :formula "gp_component" ;
+    :grain :ScoreWeighted ; :universe :ScoreWeighted ;
+    :unit "分" ;
+    :askedAs "考核分七十分项" ; :askedAs "增量毛利分项" ;
+    :businessDescription "table: v_kpi_score_weighted —— 方案 4.2 的 70% 分项（增量贡献毛利额）。" .
+
+:scoreMtComponent a owl:DatatypeProperty ;
+    rdfs:label "考核分：30% 分项" ;
+    :aggregate "sum" ; :formula "mt_component" ;
+    :grain :ScoreWeighted ; :universe :ScoreWeighted ;
+    :unit "分" ;
+    :askedAs "考核分三十分项" ; :askedAs "加权 MT 分项" ;
+    :businessDescription "table: v_kpi_score_weighted —— 方案 4.2 的 30% 分项（按品类加权的 MT）。**若平权计分，销售会用黄油冲量**：加权之后卖稀奶油明显更划算。" .
+
+# ── 过程层：拜访覆盖率
+:visitCoverageByRep a owl:DatatypeProperty ;
+    rdfs:label "拜访覆盖率：按销售负责人" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :VisitRate ; :universe :VisitRate ;
+    :numerator :visitedCustomers ; :denominator :bookCustomers ;
+    :scale "100.0" ; :unit "percent" ;
+    :groupBy :vrDisplay ;
+    :askedAs "拜访覆盖率按销售" ; :askedAs "各销售拜访覆盖率" ;
+    :businessDescription "table: v_kpi_visit_rate —— 方案过程层点名的「拜访率」。**分母是客户清单，不是拜访次数**：有有效拜访的客户数 ÷ 该销售名下客户数。这样它才是一个覆盖率，而不是活动量。" .
+
+:visitedCustomers a owl:DatatypeProperty ;
+    rdfs:label "有效拜访过的客户数" ;
+    :aggregate "sum" ; :formula "n_customers_effective" ;
+    :grain :VisitRate ; :universe :VisitRate ;
+    :unit "家" ;
+    :askedAs "有效拜访客户数" ; :askedAs "有有效拜访的客户" ;
+    :businessDescription "table: v_kpi_visit_rate —— 分子。只数 is_effective 的拜访。" .
+
+:bookCustomers a owl:DatatypeProperty ;
+    rdfs:label "客户清单数" ;
+    :aggregate "sum" ; :formula "n_customers_book" ;
+    :grain :VisitRate ; :universe :VisitRate ;
+    :unit "家" ;
+    :askedAs "客户清单数" ; :askedAs "名下客户数" ;
+    :businessDescription "table: v_kpi_visit_rate —— 分母：dim_customer 里该销售名下的客户数（去重，不是客户月）。" .
+
+# ── 数据层：三源偏差率
+:reconDevByMonth a owl:DatatypeProperty ;
+    rdfs:label "三源偏差率（当月最坏）" ;
+    :aggregate "sum" ; :formula "max_abs_dev_pct" ;
+    :grain :ReconMonth ; :universe :ReconMonth ;
+    :timeBucket "month" ;
+    :unit "percent" ;
+    :askedAs "三源偏差率按月" ; :askedAs "各月对账偏差" ;
+    :businessDescription "table: v_kpi_recon_month —— 方案数据层点名的「三源偏差率」。**取当月最坏的一组源对**，不是求和：偏差是比率，跨源对相加没有意义，而「这个月数据可不可信」由最坏的那组决定。" .
+
+
+# ============================================================ 标准经营分析的切法（比较类）
+#
+# 四条标准问题，四种切法：**谁在贡献**（客户 / 销售 / 区域）、**贡献的是什么**（品类 / SKU）、
+# **谁在推进**（提案 / 采纳 / 拜访）、**拆分对不对**（对账）。每一条都是一个维度上的比较，
+# 所以它们在板上都画成柱状图，而不是折线或饼图——折线是时间轴，饼图不给排序。
+#
+# 注：区域与销售都不是事实表自己的列，编译器沿**已声明的对象属性**找维度
+# （SellOutRow → Customer → Rep / 直接 Customer.region；Proposal → Rep；Visit → Rep）。
+
+:tonnageByRegion a owl:DatatypeProperty ;
+    rdfs:label "地区动销吨位对比" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+    :groupBy :customerRegion ;
+    :unit "MT" ;
+    :askedAs "地区动销吨位对比" ; :askedAs "各区域吨位" ; :askedAs "区域销量对比" ;
+    :businessDescription "answers:三、名单与随机化 —— 区域维度的第一张比较图。**它是「谁在扛量」，不是「谁做得好」**：扛量大的区域可能是盘子大，不一定是扩品成功；要看扩品质量得看同区域的稀奶油占比。" .
+
+:creamShareByRegion a owl:DatatypeProperty ;
+    rdfs:label "地区稀奶油占比" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :SellOutRow ; :universe :AllSellOut ;
+    :numerator :creamTonnage ; :denominator :allTonnage ;
+    :scale "100.0" ; :unit "percent" ;
+    :groupBy :customerRegion ;
+    :askedAs "地区稀奶油占比" ; :askedAs "各区域稀奶油占比" ;
+    :businessDescription "answers:四、度量体系 · 结构层 —— 区域维度上的**质量**切片。与「地区吨位对比」是一对：吨位看盘子，占比看结构。大区吨位高但稀奶油占比低，说明那里卖的还是芝士与黄油。分子分母都是同一批动销行的 sum，所以分组比率成立。" .
+
+:tonnageByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人动销吨位" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+    :groupBy :repLabelzh ;
+    :unit "MT" ;
+    :askedAs "销售负责人动销吨位" ; :askedAs "各销售吨位" ; :askedAs "销售业绩对比" ;
+    :businessDescription "answers:三、名单与随机化 —— 按**客户归属人**汇总的动销吨位（SellOutRow → Customer → Rep）。它回答「谁的盘子在长」，不看单笔提案是谁写的；业绩归属看盘子，不看提案人。" .
+
+:didGpByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人增量贡献毛利" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepLabel ;
+    :unit "RMB" ;
+    :askedAs "销售负责人增量贡献毛利" ; :askedAs "各销售增量贡献毛利" ; :askedAs "销售增量业绩" ;
+    :businessDescription "table: v_kpi_did_by_rep —— **这是「销售业绩」唯一站得住的算法**：不是把总量按比例摊给销售，而是同一套反事实基线换一个归集维度。口径与 v_kpi_did_by_batch 逐字同源（同一个 obs 集合），所以各销售之和与各批次之和应当相等；实测差 0.01 元，纯粹是两级四舍五入，见 didSplitGap。" .
+
+:didMtByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人增量吨位" ;
+    :aggregate "sum" ; :formula "did_mt" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepLabel ;
+    :unit "MT" ;
+    :askedAs "销售负责人增量吨位" ; :askedAs "各销售增量吨位" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 与 didGpByRep 同粒度，换成吨位。两者排序不一致时，说明增量落在了不同毛利结构的客户上（高毛利客户多的人，吨位少但金额多）。" .
+
+:didSplitGap a owl:DatatypeProperty ;
+    rdfs:label "增量拆分对账差额" ;
+    :aggregate "sum" ; :formula "gap_gp" ;
+    :grain :DidReconcile ; :universe :DidReconcile ;
+    :unit "RMB" ;
+    :askedAs "增量拆分对账差额" ; :askedAs "按销售与按批次的差" ;
+    :businessDescription "table: v_kpi_did_reconcile —— 按销售求和 − 全期合计。**这不是一个「应该是零」的恒等式，而是一个要被看见的数**：三个视图各自在分组内先 round 再相加，舍入发生在不同层级，逐分相等在数学上不可能。差额的量级（分级）才是判据：它若跑到千元级，说明口径真的分叉了，而不是舍入。" .
+
+:proposalsByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人提案数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :repLabelzh ;
+    :unit "份" ;
+    :askedAs "销售负责人提案数" ; :askedAs "各销售提案数" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 按**提案发起人**汇总（Proposal → Rep）。注意它与动销吨位用的是不同的人：吨位按客户归属，提案按谁写的。两者并列才能看出「谁在推进」与「谁的盘子大」是不是同一批人。" .
+
+:adoptionRateByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人采纳率" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :Proposal ; :universe :DeliveredProposalRow ;
+    :numerator :adoptedProposals ; :denominator :deliveredProposals ;
+    :scale "100.0" ; :unit "percent" ;
+    :groupBy :repLabelzh ;
+    :askedAs "销售负责人采纳率" ; :askedAs "各销售采纳率" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 按人比采纳率。**分母只认已交付**：把未回的提案塞进分母会让人均采纳率普遍偏低，而这跟提案质量无关。同一维度的分子分母都在 fact_proposal 的行上，所以分组比率成立。" .
+
+:VisitRow a owl:Class ;
+    rdfs:label "全部拜访记录" ;
+    rdfs:subClassOf :Visit ;
+    :physicalPredicate "1 = 1" ;
+    :businessDescription "拜访表的全部行。**含重复录入的行**（病理 12）：dup_of 指回原始行的那几条是真实存在的记录，所以「拜访次数」天然虚高，这个类不替谁过滤，只把整张表标成可数集合——过滤是视图与指标的事。" .
+
+:visitsByRep a owl:DatatypeProperty ;
+    rdfs:label "销售负责人拜访次数" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Visit ; :universe :VisitRow ; :where :VisitRow ;
+    :groupBy :repLabelzh ;
+    :unit "次" ;
+    :askedAs "销售负责人拜访次数" ; :askedAs "各销售拜访次数" ;
+    :businessDescription "table: fact_visit —— 按**拜访执行人**汇总（Visit → Rep），含重复录入的行。把它与采纳率并排看才有意义：拜访多而采纳率低，是「跑了但没谈成」，不是勤奋。" .
+
+:tonnageByCustomer a owl:DatatypeProperty ;
+    rdfs:label "客户动销吨位排名" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+    :groupBy :customerName ;
+    :unit "MT" ;
+    :askedAs "客户动销吨位排名" ; :askedAs "各客户吨位" ; :askedAs "客户销量对比" ;
+    :businessDescription "answers:三、名单与随机化 —— 客户维度的比较图，用途是**看集中度**而不是看排名：前几名占比过高意味着增量靠少数客户，一期试点结束就不可持续。图上只画前若干名，其余在注记里说明。" .
+
+:tonnageBySku a owl:DatatypeProperty ;
+    rdfs:label "SKU 动销吨位" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SellOutRow ; :universe :AllSellOut ; :where :AllSellOut ;
+    :groupBy :skuLabelzh ;
+    :unit "MT" ;
+    :askedAs "SKU 动销吨位" ; :askedAs "各 SKU 吨位" ; :askedAs "产品销量对比" ;
+    :businessDescription "answers:四、度量体系 · 结构层 —— 产品维度（SellOutRow → Sku）。**它回答「量落在哪个品上」**：低毛利 SKU 冲量正是风险表点名的反模式，所以这个分布必须能看见，而不是只给品类合计。" .
+
+# ============================================================ 显示键与堆叠：让柱状图能读
+
+:tonnageByCustomerDim a owl:DatatypeProperty ;
+    rdfs:label "客户动销吨位（含区域）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimCustomerdisplay ;
+    :unit "MT" ;
+    :askedAs "客户动销吨位（含区域）" ; :askedAs "各客户的吨位" ;
+    :businessDescription "table: v_sellout_dims —— 客户维度的比较图，键是「客户名 · 区域」。**拼接进视图而不是前端**：客户名与区域同源，规则写在一处才可复核；写在前端就只能靠肉眼。分组粒度仍是（客户 × 月 × SKU），所以各客户之和等于总吨位。" .
+
+:tonnageByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人动销吨位（含区域）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimRepdisplay ;
+    :unit "MT" ;
+    :askedAs "销售负责人动销吨位（含区域）" ; :askedAs "各销售负责人的吨位" ;
+    :businessDescription "table: v_sellout_dims —— 键是「销售名 · 区域」。同名不同区在图上分得开，这是「全名 + 区域」的实际用途；各人之和等于总吨位。" .
+
+:tonnageBySkuDim a owl:DatatypeProperty ;
+    rdfs:label "SKU 动销吨位（含品类）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimSkudisplay ;
+    :unit "MT" ;
+    :askedAs "SKU 动销吨位（含品类）" ; :askedAs "各产品的吨位" ;
+    :businessDescription "table: v_sellout_dims —— 键是「SKU 名 · 品类」。**带上品类是必要的**：同一个 SKU 名称在不同品类下含义不同（都叫「主品」的两个 SKU 不是同一个东西），只显示名字会让读者以为量集中在同一个产品上。" .
+
+:didGpByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人增量贡献毛利（含区域）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepDisplay ;
+    :unit "RMB" ;
+    :askedAs "销售负责人增量贡献毛利（含区域）" ; :askedAs "各销售的增量（含区域）" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 增量按「销售名 · 区域」。同一个口径换一个可读的键，数字不变；各人之和仍应等于全期合计（差额有独立指标）。" .
+
+# ── 堆叠柱：一个分组里再分层，比并排的两张图更能说明「构成」
+:tonnageByRegionCategory a owl:DatatypeProperty ;
+    rdfs:label "各区域动销吨位（按品类堆叠）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimCustomerregion, :selloutDimCategorylabel ;
+    :unit "MT" ;
+    :askedAs "各区域动销吨位（按品类堆叠）" ; :askedAs "区域品类的量" ;
+    :businessDescription "table: v_sellout_dims —— 两级键（区域 × 品类），画成堆叠柱：**柱高是区域总量，段高是品类构成**。并排画两张图（区域总量 + 品类构成）读者要在脑子里做除法，堆叠柱把这步省掉。各柱之和仍等于总吨位。" .
+
+:didGpByRepBatch a owl:DatatypeProperty ;
+    rdfs:label "各销售增量贡献毛利（按批次堆叠）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepDisplay, :didRepBatchlabel ;
+    :unit "RMB" ;
+    :askedAs "各销售增量贡献毛利（按批次堆叠）" ; :askedAs "销售的增量按批次" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 两级键（销售 × 批次），画成堆叠柱：**柱高是该销售的增量合计，段高是批次构成**。它解释一件并排图看不出的事：某人的增量是各批均匀挣来的，还是靠末批一次性冲上来的。视图粒度已含批次，所以堆叠不是靠再分组做出来的假象。" .
+
+# ── 显示键版本的「谁在推进」：柱状图要放得下「名字 · 区域」
+:proposalsByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人提案数（含区域）" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :repDisplay ;
+    :unit "份" ;
+    :askedAs "销售负责人提案数（含区域）" ; :askedAs "各销售提案数（含区域）" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 按提案发起人（Proposal → Rep.rep_display）。键带区域，同名不同区才分得开。" .
+
+:adoptionRateByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人采纳率（含区域）" ;
+    :aggregate "ratio_of_sums" ;
+    :grain :Proposal ; :universe :DeliveredProposalRow ;
+    :numerator :adoptedProposals ; :denominator :deliveredProposals ;
+    :scale "100.0" ; :unit "percent" ;
+    :groupBy :repDisplay ;
+    :askedAs "销售负责人采纳率（含区域）" ; :askedAs "各销售采纳率（含区域）" ;
+    :businessDescription "answers:四、度量体系 · 过程层 —— 按人比采纳率，分母只认已交付。键带区域。" .
+
+:visitsByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人拜访次数（含区域）" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Visit ; :universe :VisitRow ; :where :VisitRow ;
+    :groupBy :repDisplay ;
+    :unit "次" ;
+    :askedAs "销售负责人拜访次数（含区域）" ; :askedAs "各销售拜访次数（含区域）" ;
+    :businessDescription "table: fact_visit —— 按拜访执行人（Visit → Rep.rep_display），含重复录入的行。" .
+
+:didMtByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人增量吨位（含区域）" ;
+    :aggregate "sum" ; :formula "did_mt" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepDisplay ;
+    :unit "MT" ;
+    :askedAs "销售负责人增量吨位（含区域）" ; :askedAs "各销售增量吨位（含区域）" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 与 didGpByRepDim 同源，换成吨位，键带区域。" .
+
+:tonnageByCustomerCategory a owl:DatatypeProperty ;
+    rdfs:label "各客户动销吨位（按品类堆叠）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimCustomerdisplay, :selloutDimCategorylabel ;
+    :unit "MT" ;
+    :askedAs "各客户动销吨位（按品类堆叠）" ; :askedAs "客户品类的量" ;
+    :businessDescription "table: v_sellout_dims —— 两级键（客户 × 品类），画成堆叠柱：**柱高是该客户的动销合计，段高是品类构成**。它回答「大客户是靠稀奶油还是靠黄油撑起来的」——这决定了下一位该谈什么，也决定了大客户集中度是不是「扩品成功」还是「一个大客户买了很多黄油」。各柱之和等于总吨位。" .
+
+:customersByRepDim a owl:DatatypeProperty ;
+    rdfs:label "销售负责人名下客户数（含区域）" ;
+    :aggregate "sum" ; :formula "n_customers" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepDisplay ;
+    :unit "家" ;
+    :askedAs "销售负责人名下客户数（含区域）" ; :askedAs "各销售几个客户" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 气泡图的**规模通道**（size）。⚠️ 这个数是「客户 × 批次」条目的和，不是去重客户数：同一客户换了批次会被数两次。它作为气泡大小足够（量级正确），但不能当「某人有几家客户」引用——那要去重，DSL 表达不了，列入下一版。" .
+
+# ── 品类经济性：权重按毛利率派生，每吨毛利是毛利率×单价——两者不等价
+:gpPerMtByCategory a owl:DatatypeProperty ;
+    rdfs:label "各品类每吨贡献毛利" ;
+    :aggregate "sum" ; :formula "gp_per_mt" ;
+    :grain :CategoryEcon ; :universe :CategoryEcon ;
+    :groupBy :cateconLabel ;
+    :unit "RMB/MT" ;
+    :askedAs "各品类每吨贡献毛利" ; :askedAs "卖哪个品类更划算" ;
+    :businessDescription "table: v_kpi_category_econ —— 每吨贡献毛利 = 毛利率 × 单价。**它与 30% 权重不是同一件事**：权重按毛利率派生（稀奶油 1.50 / 芝士 1.00 / 黄油 0.80），而每吨毛利芝士比稀奶油只少 21% 却只有 1.00 的权重，因为芝士单价更高。看懂这张图，才知道「多卖稀奶油」是结构选择而「多卖芝士」是金额选择。" .
+
+:weightByCategory a owl:DatatypeProperty ;
+    rdfs:label "各品类年度权重" ;
+    :aggregate "sum" ; :formula "weight" ;
+    :grain :CategoryEcon ; :universe :CategoryEcon ;
+    :groupBy :cateconLabel ;
+    :unit "倍" ;
+    :askedAs "各品类年度权重" ; :askedAs "品类权重" ;
+    :businessDescription "table: v_kpi_category_econ —— 30% 那一项用的权重。它由毛利率派生（同一年内 毛利率 ÷ 芝士毛利率），所以与每吨毛利同序但不同幅。" .
+
+:gmRateByCategory a owl:DatatypeProperty ;
+    rdfs:label "各品类毛利率" ;
+    :aggregate "sum" ; :formula "gm_rate" ;
+    :grain :CategoryEcon ; :universe :CategoryEcon ;
+    :groupBy :cateconLabel ;
+    :unit "percent" ;
+    :askedAs "各品类毛利率" ; :askedAs "品类毛利率" ;
+    :businessDescription "table: v_kpi_category_econ —— 权重的派生依据：33.0% / 22.0% / 17.6%，三者相除就是 1.50 / 1.00 / 0.80。" .
+
+# ============================================================ 全期毛利额（利润表的第一行）
+#
+# 「增量贡献毛利」回答试点挣了多少增量；「全期毛利额」回答这门生意现在挣多少。两者不是一回事：
+# 前者是 DID 估计值，后者是账面口径（净收入 × 毛利率），而且后者的分母是全部动销、不是中签客户。
+:gpTotal a owl:DatatypeProperty ;
+    rdfs:label "毛利合计" ;
+    :aggregate "sum" ; :formula "gp_amount" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :unit "RMB" ;
+    :askedAs "全期毛利额" ; :askedAs "毛利合计" ; :askedAs "全期毛利" ; :askedAs "总共毛利" ; :askedAs "毛利额合计"  ; :askedAs "一共挣了多少毛利" ;
+    :businessDescription "table: v_kpi_gp_econ —— Σ(净收入 × 毛利率)。**这一列必须物化进视图**：DSL 只能对单列求和或两条同粒度指标相除，两列相乘表达不了；不做代理（用品类基准单价反推），也不把乘法塞进指标。" .
+
+:gpByCategory a owl:DatatypeProperty ;
+    rdfs:label "毛利额：按品类" ;
+    :aggregate "sum" ; :formula "gp_amount" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpCategorylabel ;
+    :unit "RMB" ;
+    :askedAs "毛利额按品类" ; :askedAs "各品类毛利额" ;
+    :businessDescription "table: v_kpi_gp_econ —— 利润表的品类拆分。**它和吨位构成不是一回事**：稀奶油吨位占比三成八，但毛利额占比接近五成，因为它的毛利率与单价共同决定每吨毛利。看利润必须看这张，不能拿吨位占比替代。" .
+
+:gpByRegion a owl:DatatypeProperty ;
+    rdfs:label "毛利额：按区域" ;
+    :aggregate "sum" ; :formula "gp_amount" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpRegion ;
+    :unit "RMB" ;
+    :askedAs "毛利额按区域" ; :askedAs "各区域毛利额" ;
+    :businessDescription "table: v_kpi_gp_econ —— 利润表的区域拆分。与「区域吨位地图」是一对：吨位看盘子，毛利看真金。" .
+
+:gpByRep a owl:DatatypeProperty ;
+    rdfs:label "各销售毛利额" ;
+    :aggregate "sum" ; :formula "gp_amount" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpRepdisplay ;
+    :unit "RMB" ;
+    :askedAs "毛利额按销售负责人" ; :askedAs "毛利额：按销售负责人"; :askedAs "各销售毛利额" ; :askedAs "毛利额按销售负责人"  ; :askedAs "各销售毛利额" ;
+    :businessDescription "table: v_kpi_gp_econ —— 利润表按**客户归属人**拆。它与「增量贡献毛利按销售」是两个口径：一个是存量的账面毛利，一个是试点的增量估计。" .
+
+:gpByCustomerDim a owl:DatatypeProperty ;
+    rdfs:label "毛利额：按客户（含区域）" ;
+    :aggregate "sum" ; :formula "gp_amount" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpCustomerdisplay ;
+    :unit "RMB" ;
+    :askedAs "毛利额按客户" ; :askedAs "各客户毛利额" ;
+    :businessDescription "table: v_kpi_gp_econ —— 利润表的客户拆分，用于看**毛利集中度**。图上只画前若干名，其余未画（分组总数在页脚）。" .
+
+# ── 加权毛利：把品类毛利率差异折算掉之后，比「谁真的贡献大」
+:gpWeightedTotal a owl:DatatypeProperty ;
+    rdfs:label "加权毛利合计" ;
+    :aggregate "sum" ; :formula "gp_weighted" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :unit "RMB" ;
+    :askedAs "加权毛利额" ; :askedAs "加权毛利合计"  ; :askedAs "按权重加权后的毛利" ;
+    :businessDescription "table: v_kpi_gp_econ —— Σ(毛利额 × 品类年度权重)。**权重按毛利率派生**（33/22=1.5、17.6/22=0.8），所以这一步正好把品类毛利率差异折算掉：加权后各类的每吨含金量被拉平，比的是「按重要性折算后的贡献」。不做加权，卖黄油多的区域天然吃亏，跨区比较就变成比谁卖得贵。" .
+
+:gpWeightedByRegion a owl:DatatypeProperty ;
+    rdfs:label "加权毛利额：按区域" ;
+    :aggregate "sum" ; :formula "gp_weighted" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpRegion ;
+    :unit "RMB" ;
+    :askedAs "加权毛利额按区域" ; :askedAs "各区域加权毛利" ;
+    :businessDescription "table: v_kpi_gp_econ —— 区域维度的加权毛利。与「毛利额按区域」并排看：两者排序不同，说明差的是品类结构（谁卖稀奶油多），不是经营水平。" .
+
+:gpWeightedByRep a owl:DatatypeProperty ;
+    rdfs:label "加权毛利额：按销售负责人" ;
+    :aggregate "sum" ; :formula "gp_weighted" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpRepdisplay ;
+    :unit "RMB" ;
+    :askedAs "加权毛利额按销售负责人" ; :askedAs "各销售加权毛利" ;
+    :businessDescription "table: v_kpi_gp_econ —— 按客户归属人的加权毛利。**它才是「谁的盘子更值钱」的公平口径**：原始毛利额里混着品类结构，加权之后拉开的是经营质量。" .
+
+:gpMixByRegion a owl:DatatypeProperty ;
+    rdfs:label "结构效应：按区域" ;
+    :aggregate "sum" ; :formula "gp_mix" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :groupBy :gpRegion ;
+    :unit "RMB" ;
+    :askedAs "结构效应按区域" ; :askedAs "各区域结构效应" ;
+    :businessDescription "table: v_kpi_gp_econ —— Σ(毛利额 × (权重 − 1))，即「加权毛利 − 原始毛利」。**这个数直接就是品类结构带来的增益**：正数说明该区卖的品类权重高于平均（偏稀奶油），负数说明偏黄油。它把「结构差异」从「经营差异」里剥出来，是加权毛利真正想看的东西。" .
+
+# ============================================================ 方案 4.3 / 2.1 / 4.4 / 三（分层）
+:ManagerLevelRow a owl:Class ;
+    rdfs:label "只看客户经理层的归集行" ;
+    rdfs:subClassOf :DidByLevel ;
+    :physicalPredicate "level_zh = '客户经理'" ;
+    :businessDescription "方案 4.3：增量**只归集到客户经理**。这张子集让「按人比较」不会混进区域经理与销售总监的汇总行——把三层画进同一张柱状图，读者会以为那是三个人的业绩。" .
+
+:didGpByManager a owl:DatatypeProperty ;
+    rdfs:label "各客户经理归集毛利" ;
+    :aggregate "sum" ; :formula "gp_all" ;
+    :grain :DidByLevel ; :universe :ManagerLevelRow ; :where :ManagerLevelRow ;
+    :groupBy :dblOwner ;
+    :unit "RMB" ;
+    :askedAs "归集毛利额按客户经理" ; :askedAs "归集毛利额：按客户经理"; :askedAs "各客户经理毛利" ; :askedAs "客户经理归集毛利" ; :askedAs "归集毛利" ; :askedAs "各客户经理归集毛利"  ; :askedAs "各客户经理归集毛利" ;
+    :businessDescription "table: v_kpi_did_by_level —— 方案 4.3 的客户经理层。**注意这里归集的是全品类账面毛利**（净收入 × 毛利率），不是试点增量：三层归集表的口径是「考核用哪个数」，而考核分里 70% 用增量、30% 用加权 MT，两者在 v_kpi_score_weighted 里合成。" .
+
+:levelRollupTable a owl:DatatypeProperty ;
+    rdfs:label "三层归集明细" ;
+    :aggregate "sum" ; :formula "gp_all" ;
+    :grain :DidByLevel ; :universe :DidByLevel ;
+    :groupBy :dblLevel, :dblOwner ;
+    :unit "RMB" ;
+    :askedAs "三层归集明细" ; :askedAs "各层级归集毛利" ;
+    :businessDescription "table: v_kpi_did_by_level —— 三层逐条：客户经理逐人、区域经理汇总其下属、销售总监汇总全部。**三层之和 ≠ 全期合计**，因为上级是汇总视图而不是第二份奖金（方案 4.3 明写「不重复计分」）。" .
+
+:batchCustomers a owl:DatatypeProperty ;
+    rdfs:label "各批次客户数" ;
+    :aggregate "sum" ; :formula "n_customers" ;
+    :grain :BatchSchedule ; :universe :BatchSchedule ;
+    :groupBy :bsLabel ;
+    :unit "家" ;
+    :askedAs "各批次客户数" ; :askedAs "批次排期客户数"  ; :askedAs "批次排期客户数" ;
+    :businessDescription "table: v_kpi_batch_schedule —— 方案 2.1 的客户数一列。批次之间不可直接比较（跑的月数不同），但「每批几家」是排期事实。" .
+
+:batchExits a owl:DatatypeProperty ;
+    rdfs:label "各批次退出数" ;
+    :aggregate "sum" ; :formula "n_exits" ;
+    :grain :BatchSchedule ; :universe :BatchSchedule ;
+    :groupBy :bsLabel ;
+    :unit "家" ;
+    :askedAs "各批次退出数" ; :askedAs "批次退出" ;
+    :businessDescription "table: v_kpi_batch_schedule —— 方案 3「不可替换」：退出须书面记录，不得用同层客户替换（会破坏对照）。" .
+
+:pendingJudgements a owl:DatatypeProperty ;
+    rdfs:label "待判定的提案数" ;
+    :aggregate "sum" ; :formula "n_pending" ;
+    :grain :ConversionCohort ; :universe :ConversionCohort ;
+    :unit "份" ;
+    :askedAs "待判定的提案数" ; :askedAs "还没到期的提案" ;
+    :businessDescription "table: v_kpi_conversion_cohort —— 方案 4.4：M10 之后提出的提案在试点期内判不了，**须标「待判定」而不计入失败**，终评要说明未到期提案的数量与占比（截尾数据）。这个数就是截尾量。" .
+
+:proposalCountInCohort a owl:DatatypeProperty ;
+    rdfs:label "队列内提案总数" ;
+    :aggregate "sum" ; :formula "n_proposal" ;
+    :grain :ConversionCohort ; :universe :ConversionCohort ;
+    :unit "份" ;
+    :askedAs "队列内提案总数" ; :askedAs "判定队列的提案总数" ;
+    :businessDescription "table: v_kpi_conversion_cohort —— 待判定数的分母。已判定 + 待判定 = 它。" .
+
+# ── 三、分层（A/B/C）与观察原因
+:proposalsByStratumDepth a owl:DatatypeProperty ;
+    rdfs:label "提案按分层与深度" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :customerStratum, :proposalDepthzh ;
+    :unit "份" ;
+    :askedAs "提案按分层与深度" ; :askedAs "各分层的提案深度" ;
+    :businessDescription "answers:三、名单与随机化 —— 方案：**分层只决定提案深度，不决定上线先后**。这张两级表把这句话变成数：A 类应走全案、C 类简案或延后。若某层的深度分布与该规则不符，说明配额执行走样（风险 R3）。" .
+
+:ReasonedStateRow a owl:Class ;
+    rdfs:label "有原因分类的客户状态行" ;
+    rdfs:subClassOf :CustomerState ;
+    :physicalPredicate "reason_class_zh IS NOT NULL" ;
+    :businessDescription "绿状态是「正常推进」，没有原因分类——把它算进原因分布会造出一根「无原因」巨柱，把真正的四分类压扁。所以这个子集只收有原因的行。" .
+
+:stateReasonCount a owl:DatatypeProperty ;
+    rdfs:label "客户状态原因分布" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :CustomerState ; :universe :ReasonedStateRow ; :where :ReasonedStateRow ;
+    :groupBy :customerStateReasonclasszh ;
+    :unit "客户月" ;
+    :askedAs "客户状态原因分布" ; :askedAs "观察客户的原因分类" ;
+    :businessDescription "answers:三、名单与随机化 3.1 —— 方案的观察客户原因是四分类：客户时间不允许 / 销售时间不允许 / 客户经营状况不佳 / 其他。**「销售时间不允许」有单独上限**（占比不得超过三分之一），所以这个分布不是描述，是合规检查。" .
+
+:proposalsByStratum a owl:DatatypeProperty ;
+    rdfs:label "提案数：按客户分层" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :customerStratum ;
+    :unit "份" ;
+    :askedAs "提案数按客户分层" ; :askedAs "各分层提案数" ;
+    :businessDescription "answers:三、名单与随机化 —— 堆叠柱的高度（该层提案总数）。分层只影响提案深度，不影响上线先后。" .
+
+# ── 方案 3.2 / U20：剔除被转客户的敏感性口径
+:didGpExTransfer a owl:DatatypeProperty ;
+    rdfs:label "增量贡献毛利（剔除被转客户）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidExTransfer ; :universe :DidExTransfer ;
+    :unit "RMB" ;
+    :askedAs "增量贡献毛利剔除被转客户" ; :askedAs "敏感性口径的增量" ;
+    :businessDescription "table: v_kpi_did_by_batch_ex_transfer —— 方案 3.2 要求终评另做「剔除被转客户」的敏感性分析，若剔除后结论反转须在报告中声明。**两条口径相等本身就是结论**：说明结论不依赖被转客户。本期 transfers 为空，所以两者必然相等；一旦有了转移，这张表自动给出差异。" .
+
+:didGpTransferGap a owl:DatatypeProperty ;
+    rdfs:label "转移敏感性差额" ;
+    :aggregate "sum" ; :formula "gap_gp" ;
+    :grain :DidTransferRecon ; :universe :DidTransferRecon ;
+    :unit "RMB" ;
+    :askedAs "转移敏感性差额" ; :askedAs "剔除被转客户差多少" ;
+    :businessDescription "table: v_kpi_did_transfer_recon —— 全口径 − 剔除被转客户。**非零即说明结论对「是否剔除」敏感**，那时终评必须声明。本期为零。" .
+
+:transferredCustomers a owl:DatatypeProperty ;
+    rdfs:label "被转移的客户数" ;
+    :aggregate "sum" ; :formula "n_transfers" ;
+    :grain :DidTransferRecon ; :universe :DidTransferRecon ;
+    :unit "家" ;
+    :askedAs "被转移的客户数" ; :askedAs "转移了几家" ;
+    :businessDescription "table: v_kpi_did_transfer_recon —— 方案 3.2：允许把观察客户释放给更有把握的团队，但须双签留单、不延长试点期；数据侧保留在 DID 样本并打标。这个数就是被打标的客户数。" .
+
+:didGpByBatchDisplay a owl:DatatypeProperty ;
+    rdfs:label "增量贡献毛利：批次构成（含上线日）" ;
+    :aggregate "sum" ; :formula "did_gp" ;
+    :grain :DidByRep ; :universe :DidByRep ;
+    :groupBy :didRepBatchdisplay ;
+    :unit "RMB" ;
+    :askedAs "增量贡献毛利批次构成含上线日" ; :askedAs "各批次增量含上线日" ;
+    :businessDescription "table: v_kpi_did_by_rep —— 只有批次号（1 / 2 / 3 / 4）读者没有信息，上线日才有。键是「批 N · MM-DD 上线」。粒度是（销售 × 批次），按批次分组即求和，各片之和仍等于全期增量。" .
+
+# ── 业务显示名：图上不写代码
+:proposalsByStratumDim a owl:DatatypeProperty ;
+    rdfs:label "提案数：按客户分层（业务名）" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :customerStratumDisplay ;
+    :unit "份" ;
+    :askedAs "提案数按客户分层业务名" ; :askedAs "各分层提案数业务名" ;
+    :businessDescription "answers:三、名单与随机化 —— 键是「A 类 · 已用竞品」而不是 `A_已用竞品`：**代码值不该出现在图上**，读者要看到的是分层的业务含义。" .
+
+:proposalsByStratumDepthDim a owl:DatatypeProperty ;
+    rdfs:label "提案按分层与深度（业务名）" ;
+    :aggregate "sum" ; :formula "1" ;
+    :grain :Proposal ; :universe :RealProposalRow ; :where :RealProposalRow ;
+    :groupBy :customerStratumDisplay, :proposalDepthzh ;
+    :unit "份" ;
+    :askedAs "提案按分层与深度业务名" ; :askedAs "各分层提案深度业务名" ;
+    :businessDescription "answers:三、名单与随机化 —— 两级键都用业务名：分层（A 类 · 已用竞品）× 提案深度（全案 / 标准案 / 简案）。" .
+
+:tonnageByCategoryDim a owl:DatatypeProperty ;
+    rdfs:label "品类动销吨位（中文品类名）" ;
+    :aggregate "sum" ; :formula "tonnage_mt" ;
+    :grain :SelloutDim ; :universe :SelloutDim ;
+    :groupBy :selloutDimCategorylabel ;
+    :unit "MT" ;
+    :askedAs "品类动销吨位中文名" ; :askedAs "各品类吨位中文" ;
+    :businessDescription "table: v_sellout_dims —— 键是「稀奶油 / 芝士 / 黄油」，**不是 `cream / cheese / butter`**：英文代码值在图上等于没标签。" .
+
+:batchCustomersDim a owl:DatatypeProperty ;
+    rdfs:label "各批次客户数（含上线日）" ;
+    :aggregate "sum" ; :formula "n_customers" ;
+    :grain :BatchSchedule ; :universe :BatchSchedule ;
+    :groupBy :bsDisplay ;
+    :unit "家" ;
+    :askedAs "各批次客户数含上线日" ; :askedAs "批次客户数含上线日" ;
+    :businessDescription "table: v_kpi_batch_schedule —— 键是「批 N · MM-DD 上线」。批次号本身对读者没有信息，上线日才有。" .
+
+:gpMixTotal a owl:DatatypeProperty ;
+    rdfs:label "品类结构效应合计" ;
+    :aggregate "sum" ; :formula "gp_mix" ;
+    :grain :GpEcon ; :universe :GpEcon ;
+    :unit "RMB" ;
+    :askedAs "结构效应合计" ; :askedAs "品类结构带来的毛利增益" ;
+    :businessDescription "table: v_kpi_gp_econ —— Σ(加权毛利 − 原始毛利)。按构造等于 `加权毛利合计 − 毛利合计`：同一行先算加权、再算原始、相减得到结构效应，所以合计也严格可加减。正数说明品类结构偏向高权重的稀奶油，负数说明偏向黄油。" .

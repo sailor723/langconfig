@@ -22,12 +22,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { AlertTriangle, ArrowRight, BarChart3, Boxes, Copy, MessageSquare, RefreshCw, Route, Sigma, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowRightLeft, BarChart3, Boxes, Copy, MessageSquare, RefreshCw, Route, Sigma, Sparkles } from 'lucide-react';
 import { useLayoutTokens } from '../components/layout2/tokens';
 import { Btn, Card, Chip, Hero, PageShell, Section, mono, CYAN, DANGER, INFO, SUCCESS, VIOLET, WARN } from '../features/ontology/ui';
 import { ontology, useOntology } from '../features/ontology/ontologyStore';
 import DashboardChat from '../features/ontology/DashboardChat';
-import { BubblePanel, ParallelPanel, SankeyPanel, TreemapPanel, type ChartMetric } from '../features/ontology/dashboardCharts';
+import { BubblePanel, ParallelPanel, SankeyPanel, TreemapPanel, type ChartMetric, FlowPanel } from '../features/ontology/dashboardCharts';
+// 柱状 / 堆叠柱用 D3 画（scale + axis + 过渡），其余面板仍是轻量 React SVG。
+import { BarPanel, DonutPanel, RegionMapPanel } from '../features/ontology/d3Charts';
 import apiClient from '../lib/api-client';
 
 // ── payload types (what run_dashboard.py returns) ─────────────────────────────────────────────
@@ -54,7 +56,11 @@ interface Panel {
   id: string;
   kind: 'kpi' | 'slope' | 'series' | 'ranked' | 'matrix' | 'composition' | 'hole'
       | 'bar' | 'table'   // emitted for a grouped metric declared `render: bar` / `table`
-    | 'sankey' | 'bubble' | 'treemap' | 'parallel';
+    | 'sankey' | 'bubble' | 'treemap' | 'parallel'
+    | 'flow'    // boxes + arrows: a real flowchart, read left to right
+    | 'stacked'  // one dimension, segmented by a second: 柱高=合计，段高=构成
+    | 'donut'    // one dimension, parts of a whole: 占比
+    | 'map';     // one dimension, shaded by value on a tile grid: 区域
   view?: string;
   title: string;
   question?: string;
@@ -78,6 +84,8 @@ interface Panel {
   allow_missing?: boolean;
   emit_filter?: { dimension: string; column?: string };
   filter_not_applicable?: string;
+  /** 这张图服务方案第几节风险登记册里的哪几条（声明层给 id，图例在 payload.risks） */
+  risks?: string[];
   row_label?: string;
   col_label?: string;
   null_label?: string;
@@ -96,6 +104,12 @@ interface CockpitPage {
   note?: string;
 }
 interface DashboardPayload {
+  /** Declared charts-per-line for this board (1 or 2). */
+  columns?: number;
+  /** A declared pointer to the companion board (e.g. ESG 合规 ↔ 项目经营). */
+  see_also?: Array<{ key: string; label: string; why?: string }> | null;
+  /** 风险登记册图例：id → 名称（来自看板声明） */
+  risks?: Record<string, string>;
   ok: boolean;
   /** Fixed-layout pages this declaration promises (`dashboard.json` → pages). */
   pages?: CockpitPage[];
@@ -127,12 +141,9 @@ interface DashboardPayload {
     verdict: { level: 'red' | 'green'; breaches: string[]; unconfirmed: string[] };
     resolvable: boolean;
     /** A declared `briefing.table`: rows come from a compiled metric, never typed into prose. */
-    table?: {
-      metric: string; label: string; status: string; unit?: string | null;
-      key_columns?: number | null; columns: string[]; caption: string;
-      rows: Array<Array<string | number | null>>; refused?: string | null;
-      hide_value?: boolean;
-    } | null;
+    table?: BriefingTable | null;
+    /** The list form: a board may enumerate more than one set in the opening. */
+    tables?: BriefingTable[] | null;
     /** A declared `briefing.flow`: the same sankey shape a panel uses, rendered in the opening. */
     flow?: (Panel & { results: Record<string, ChartMetric> }) | null;
   };
@@ -163,8 +174,8 @@ function rowsOf(res: MetricResult | null | undefined): Array<Array<string | numb
 
 // ── the frame every panel shares: question, status, and a "口径" drawer ──────────────────────
 function PanelFrame({
-  panel, children, tone,
-}: { panel: Panel; children: React.ReactNode; tone?: string }) {
+  panel, children, tone, riskLegend = {},
+}: { panel: Panel; children: React.ReactNode; tone?: string; riskLegend?: Record<string, string> }) {
   const t = useLayoutTokens();
   const [open, setOpen] = useState(false);
   const res = panel.results?.[panel.metric || (panel.metrics || [])[0] || ''];
@@ -175,6 +186,13 @@ function PanelFrame({
         <span style={{ fontSize: 13.5, fontWeight: 700, color: t.textPrimary }}>{panel.title}</span>
         {panel.view === 'custom' && <Chip colour={VIOLET}>定制</Chip>}
         {panel.kind === 'hole' && <Chip colour={DANGER}>空洞</Chip>}
+        {(panel.risks || []).map(rid => (
+          <span key={rid} title={riskLegend[rid] || rid}
+                style={{ fontSize: 10, color: WARN, border: `1px solid ${WARN}55`, borderRadius: 999,
+                         padding: '0 6px', lineHeight: '16px', cursor: 'help' }}>
+            {rid}
+          </span>
+        ))}
         {/* a view that cannot be cut says so on the card; a filtered board must never look uniformly
             filtered when one block is not */}
         {panel.filter_not_applicable && (
@@ -186,13 +204,13 @@ function PanelFrame({
         )}
         <button
           onClick={() => setOpen(!open)}
-          title="口径：声明、编译出的 SQL、guardrails 报告"
+          title="数据来源：这个数从哪批记录来、按什么条件筛、怎么算出来"
           style={{
             marginLeft: 'auto', border: 'none', background: 'transparent', cursor: 'pointer',
             fontSize: 11, color: t.textMuted, padding: 0,
           }}
         >
-          口径{open ? ' ▲' : ' ▼'}
+          数据来源{open ? ' ▲' : ' ▼'}
         </button>
       </div>
       {panel.question && (
@@ -209,8 +227,8 @@ function PanelFrame({
       {open && (
         <div style={{ borderTop: `1px solid ${t.border}`, paddingTop: 8, display: 'grid', gap: 6 }}>
           <div style={{ fontSize: 10.5, color: t.textDim, ...mono }}>
-            指标 :{res?.metric} · 颗粒度 :{res?.grain} · 键 {res?.keys} · {res?.ms}ms
-            {res?.plan_rows != null && ` · plan ≤ ${res.plan_rows} 行`}
+            内部编号 {res?.metric} · 取数耗时 {res?.ms} 毫秒
+            {res?.plan_rows != null && ` · 单次最多扫 ${res.plan_rows} 行`}
           </div>
           {res?.sql && (
             <pre style={{
@@ -220,7 +238,7 @@ function PanelFrame({
             }}>{res.sql}</pre>
           )}
           {(res?.guard_notes || []).map((n, i) => (
-            <div key={i} style={{ fontSize: 10.5, color: WARN, ...mono }}>guard · {n}</div>
+            <div key={i} style={{ fontSize: 10.5, color: WARN, ...mono }}>取数限额 · {n}</div>
           ))}
           {panel.note && <div style={{ fontSize: 11, color: t.textMuted, lineHeight: 1.5 }}>{panel.note}</div>}
         </div>
@@ -262,7 +280,9 @@ function BriefingBlock({ briefing }: { briefing: NonNullable<DashboardPayload['b
               Same component and same declaration shape as a panel: one renderer, one set of rules. */}
           {briefing.flow && (
             <div style={{ marginTop: 12 }}>
-              <SankeyPanel panel={briefing.flow} results={briefing.flow.results} />
+              {(briefing.flow.kind === 'sankey'
+                ? <SankeyPanel panel={briefing.flow} results={briefing.flow.results} />
+                : <FlowPanel panel={briefing.flow} results={briefing.flow.results} />)}
             </div>
           )}
 
@@ -270,42 +290,14 @@ function BriefingBlock({ briefing }: { briefing: NonNullable<DashboardPayload['b
               SET. When the opening assessment has to show every member of a set ("these 8 policy
               requirements, and what happened to each"), the rows come from a compiled metric —
               never from numbers typed into the sentence. */}
-          {briefing.table && briefing.table.rows.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              {briefing.table.caption && (
-                <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 5 }}>{briefing.table.caption}</div>
-              )}
-              <table style={{ borderCollapse: 'collapse', fontSize: 11, ...mono }}>
-                <thead>
-                  <tr>
-                    {(briefing.table.columns.length
-                      ? briefing.table.columns
-                      : (briefing.table.rows[0] || []).map((_, i) => String(i + 1))
-                    ).map((h, i) => (
-                      <th key={i} style={{
-                        textAlign: i === (briefing.table!.columns.length || 1) - 1 ? 'right' : 'left',
-                        padding: '4px 10px', borderBottom: `1px solid ${t.border}`,
-                        color: t.textMuted, fontWeight: 600,
-                      }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {briefing.table.rows.map((r, ri) => (
-                    <tr key={ri}>
-                      {(briefing.table!.hide_value ? r.slice(0, -1) : r).map((cell, ci, arr) => (
-                        <td key={ci} style={{
-                          padding: '3px 10px', borderBottom: `1px solid ${t.border}22`,
-                          textAlign: ci === arr.length - 1 && !briefing.table!.hide_value ? 'right' : 'left',
-                          color: cell === '—' || cell === 0 || cell === '0' ? t.textDim : t.textPrimary,
-                        }}>{String(cell)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {/* A declared table: the briefing's prose can state one number, but it cannot enumerate a
+              SET. When the opening assessment has to show every member of a set ("these policy
+              requirements, and what happened to each"), the rows come from a compiled metric —
+              never from numbers typed into the sentence. `tables` is the list form; a lone `table`
+              is its one-entry form, so both shapes render. */}
+          {(briefing.tables?.length ? briefing.tables : briefing.table ? [briefing.table] : []).map(tb => (
+            <BriefingTableBlock key={tb.metric} table={tb} />
+          ))}
 
           <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
             {briefing.claims.map(c => (
@@ -467,7 +459,14 @@ function SlopePanel({ panel }: { panel: Panel }) {
 function SeriesPanel({ panel, events }: { panel: Panel; events: NonNullable<DashboardPayload['events']> }) {
   const t = useLayoutTokens();
   const res = panel.results[panel.metric || ''];
-  const rows = rowsOf(res);
+  const allRows = rowsOf(res);
+  // A BAR CHART OF EVERY GROUP IS NOT A CHART. The compiler already returns rows in DESC order, so
+  // a panel that declares `limit` can draw the top N and say how many it left out. Without this a
+  // custs-by-customer bar panel drew 78 bars in 520px — technically correct, unreadable, which is
+  // how "we have a bar chart" ends up being false. Only the COUNT is printed, never a re-summed
+  // total: adding up displayed values in the browser is the arithmetic this repo refuses.
+  const limit = panel.render === 'bar' ? (panel.limit || 0) : 0;
+  const rows = limit > 0 ? allRows.slice(0, limit) : allRows;
   if (!rows.length) return <div style={{ fontSize: 12, color: t.textMuted }}>没有可画的行。</div>;
   const W = 520, H = 130, pad = { l: 44, r: 8, t: 8, b: 18 };
   const xs = rows.map(r => String(r[0]).slice(0, 10));
@@ -512,12 +511,66 @@ function SeriesPanel({ panel, events }: { panel: Panel; events: NonNullable<Dash
         <text x={pad.l} y={H - 4} fontSize={8.5} fill={t.textDim}>{xs[0]}</text>
         <text x={W - pad.r} y={H - 4} fontSize={8.5} fill={t.textDim} textAnchor="end">{xs[xs.length - 1]}</text>
       </svg>
-      {panel.expect && <div style={{ fontSize: 10.5, color: WARN, lineHeight: 1.5 }}>{panel.expect}</div>}
+      {panel.expect && <div style={{ fontSize: 10.5, color: WARN, lineHeight: 1.5 }}>{panel.expect}      {limit > 0 && allRows.length > rows.length && (
+        <div style={{ fontSize: 10, color: t.textMuted }}>
+          只画前 {rows.length} 名（共 {allRows.length} 个分组，其余未画）
+        </div>
+      )}
+</div>}
     </div>
   );
 }
 
 // ── generic: ranked dots (lollipop) — size = declared size_by, selection = highlight ─────────
+type BriefingTable = {
+  metric: string; label: string; status: string; unit?: string | null;
+  key_columns?: number | null; columns: string[]; caption: string;
+  rows: Array<Array<string | number | null>>; refused?: string | null;
+  hide_value?: boolean;
+};
+
+/** One declared briefing table. Rows are a compiled metric's rows — nothing is authored here. */
+function BriefingTableBlock({ table }: { table: BriefingTable }) {
+  const t = useLayoutTokens();
+  if (!table.rows.length) return null;
+  return (
+    <div style={{ marginTop: 12 }}>
+      {table.caption && (
+        <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 5 }}>{table.caption}</div>
+      )}
+      <table style={{ borderCollapse: 'collapse', fontSize: 11, ...mono }}>
+        <thead>
+          <tr>
+            {(table.columns.length
+              ? table.columns
+              : (table.rows[0] || []).map((_, i) => String(i + 1))
+            ).map((h, i) => (
+              <th key={i} style={{
+                textAlign: i === (table.columns.length || 1) - 1 ? 'right' : 'left',
+                padding: '4px 10px', borderBottom: `1px solid ${t.border}`,
+                color: t.textMuted, fontWeight: 600,
+              }}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((r, ri) => (
+            <tr key={ri}>
+              {(table.hide_value ? r.slice(0, -1) : r).map((cell, ci, arr) => (
+                <td key={ci} style={{
+                  padding: '3px 10px', borderBottom: `1px solid ${t.border}22`,
+                  textAlign: ci === arr.length - 1 && !table.hide_value ? 'right' : 'left',
+                  color: cell === '—' || cell === 0 || cell === '0' ? t.textDim : t.textPrimary,
+                }}>{String(cell)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function RankedPanel({
   panel, focus, onFocus, showAll, onToggleAll,
 }: {
@@ -682,7 +735,7 @@ function DispatchPanel({ panel, verbs }: {
       }}>
         <span style={{ color: t.textPrimary, fontWeight: 700 }}>写回路径（已声明的动词）</span>
         {verbs.length === 0 ? (
-          <span>这个本体没有声明任何写动词 —— 所以决策记录只能由外部 SQL 写入，而那正是不能接受的。</span>
+          <span>这套数据没有开放写入动作 —— 所以决策记录只能由人工录入，而那正是不能接受的。</span>
         ) : verbs.map(v => (
           <div key={v.name} style={{ display: 'grid', gap: 2 }}>
             <span style={{ ...mono, color: CYAN }}>{v.name}</span>
@@ -739,8 +792,19 @@ export default function OntologyDashboardPage() {
   const [chatOpen, setChatOpen] = useState(false);
   /** Which declared cockpit page the embedded iframe shows (null = the declaration's first). */
   const [cockpitPage, setCockpitPage] = useState<string | null>(null);
-  const grid = useChartColumns(1, 2);
-  const [data, setData] = useState<DashboardPayload | null>(null);
+  // HOW MANY CHARTS PER LINE IS A DECLARATION, not a breakpoint. A board whose panels are named
+  // comparisons (「陈立群 · 华东」 next to 「黄嘉怡 · 华南」) needs the full width for the labels;
+  // `"columns": 1` in dashboard.json says so. Default stays 2, so no other board changes shape.
+  // The value arrives with the payload, so the hook is told about it after the first fetch.
+  const [boardColumns, setBoardColumns] = useState(2);
+  const grid = useChartColumns(1, boardColumns);
+  const [data, setDataRaw] = useState<DashboardPayload | null>(null);
+  // read the board's declared column count off the payload the moment it lands
+  const setData = (next: DashboardPayload | null) => {
+    setDataRaw(next);
+    const declared = Number((next as unknown as { columns?: number })?.columns);
+    if (declared >= 1 && declared <= 2) setBoardColumns(declared);
+  };
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState<{ panel: string; key: string } | null>(null);
@@ -835,14 +899,14 @@ export default function OntologyDashboardPage() {
     return (
       <PageShell>
         <Hero icon={BarChart3} title="Ontology 看板"
-              subtitle="这个页面属于某一个本体：看板是它的声明（dashboard.json），没有选中的本体就没有看板可取。" />
+              subtitle="这一页属于某一套数据：看板就是它的图表与数字，没有选中数据域就没有看板可取。" />
         <Card>
           <div style={{ fontSize: 12.5, color: t.textMuted, lineHeight: 1.7 }}>
-            请先在本体列表里选一个，再回到这里看它的看板。
+            请先在数据域列表里选一个，再回到这里看它的看板。
           </div>
           <div style={{ marginTop: 10 }}>
             <Btn onClick={() => navigate('/ontology')}>
-              <Boxes size={13} style={{ marginRight: 4 }} />打开本体列表
+              <Boxes size={13} style={{ marginRight: 4 }} />打开数据域列表
             </Btn>
           </div>
         </Card>
@@ -857,17 +921,36 @@ export default function OntologyDashboardPage() {
       <Hero
         icon={BarChart3}
         title={data?.title || 'Ontology 看板'}
-        subtitle={data?.subtitle || `声明式看板 —— 每个面板都是 ${key || '本体'} 的一项已声明指标`}
+        subtitle={data?.subtitle || "业务看板 —— 每个数都能点开看它怎么来的"}
         actions={
           <>
             {/* Opens THIS board's question dock (`DashboardChat` → the ontology's own ask pipeline),
                 not the app's agent chat: the question here is "what does this ontology declare",
                 answered by a compiled number, a refusal by name, and the SQL behind it. */}
             <Btn onClick={() => setChatOpen(o => !o)}
-                 title={chatOpen ? '收起业务问答' : '打开业务问答：问这张板上的数，答得出来就给数+SQL，答不出来按名拒绝'}>
+                 title={chatOpen ? '收起业务问答' : '打开业务问答：问这张板上的数，答得出来就给数并说明来源，答不出来明确说缺什么'}>
               <MessageSquare size={13} style={{ marginRight: 4 }} />
               {chatOpen ? '收起问答' : '问答'}
             </Btn>
+            {(data?.see_also || []).map(link => (
+              <Btn key={link.key} title={link.why || `打开另一个看板`}
+                   onClick={async () => {
+                     const target = (s.profiles || []).find(p => p.key === link.key);
+                     if (!target) return;
+                     // Switching boards resets everything that belonged to the previous one: the
+                     // filter's dimension and value may not even exist over there, and the question
+                     // dock is the other ontology's pipeline. The reload itself is driven by the
+                     // `load` effect (its identity changes when the key does) — calling load() here
+                     // too would fire a second fetch with the OLD key and could land last.
+                     setFilter(null);
+                     setFocus(null);
+                     setChatOpen(false);
+                     await ontology.select(target.url, target.key);
+                   }}>
+                <ArrowRightLeft size={13} style={{ marginRight: 4 }} />
+                {link.label}
+              </Btn>
+            ))}
             <Btn onClick={() => load(true)} disabled={loading}>
               <RefreshCw size={13} style={{ animation: loading ? 'lc-spin 1s linear infinite' : undefined, marginRight: 4 }} />
               重算
@@ -876,11 +959,11 @@ export default function OntologyDashboardPage() {
         }
       >
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 11, color: t.textMuted }}>
-          <Chip colour={INFO}>本体 {key || '—'}</Chip>
-          {data && <Chip>{panels.length} 个面板</Chip>}
-          {data && <Chip colour={DANGER}>{data.holes?.length || 0} 块空洞</Chip>}
-          {data?.elapsed_ms != null && <span>{data.elapsed_ms} ms{data.cached ? ' · 缓存' : ''}</span>}
-          {data?.declaration_stale && <Chip colour={DANGER}>声明已过期</Chip>}
+          <Chip colour={INFO}>数据域 {key || '—'}</Chip>
+          {data && <Chip>{panels.length} 张图</Chip>}
+          {data && <Chip colour={DANGER}>{data.holes?.length || 0} 处缺数据</Chip>}
+          {data?.elapsed_ms != null && <span>取数 {data.elapsed_ms} 毫秒{data.cached ? ' · 缓存' : ''}</span>}
+          {data?.declaration_stale && <Chip colour={DANGER}>口径已更新，需刷新</Chip>}
           {events.map(e => (
             <span key={e.id} title={e.note} style={{ color: DANGER }}>◆ {e.at} {e.label}</span>
           ))}
@@ -981,7 +1064,7 @@ export default function OntologyDashboardPage() {
           </div>
           {filter && (
             <div style={{ fontSize: 10.5, color: WARN, marginTop: 6, lineHeight: 1.5 }}>
-              以下所有数字都在 <span style={mono}>{filter.dimension}={filter.value}</span> 下重新编译；
+              以下所有数字都按 <span style={mono}>{filter.dimension}={filter.value}</span> 重新取过；
               不能按此维度切的视图会显示拒答，而不是留在未筛选的样子。
             </div>
           )}
@@ -995,29 +1078,29 @@ export default function OntologyDashboardPage() {
             {error}
           </div>
           <div style={{ fontSize: 11, color: t.textMuted, marginTop: 6, lineHeight: 1.7 }}>
-            这一页只画 <span style={mono}>{key || '<ontology>'}/dashboard.json</span> 里声明过的面板，也不会借另一个本体的看板
+            这一页只画本看板自己的图表，也不会拿别的看板的数据来充数
             来填满它。上面这条是执行/取数时的真实原因：<b>数据库连不上</b>说明这台机器上没有那个库（或口令变量没配）；
-            <b>没有 dashboard.json</b> 说明这个本体还没声明看板——两者是两件不同的事，别当成同一件来修。
+            <b>还没有看板定义</b> 说明这套数据还没做出看板——两者是两件不同的事，别当成同一件来修。
           </div>
           <div style={{ marginTop: 10 }}>
             <Btn onClick={() => navigate('/ontology/browse')}>
-              <Boxes size={13} style={{ marginRight: 4 }} />回到本体列表
+              <Boxes size={13} style={{ marginRight: 4 }} />回到数据域列表
             </Btn>
           </div>
         </Card>
       )}
 
-      {loading && !data && <Card><div style={{ fontSize: 12, color: t.textMuted }}>编译并执行声明里的指标…</div></Card>}
+      {loading && !data && <Card><div style={{ fontSize: 12, color: t.textMuted }}>正在取数…</div></Card>}
 
       {data && (
         <>
           {data.briefing && <BriefingBlock briefing={data.briefing} />}
 
-          <Section title="关键数" hint="每个数都来自一项声明；点开面板的「口径」能看到编译出的 SQL">
+          <Section title="关键数字" hint="每个数都能点开看它怎么来的：用的哪批记录、按什么条件筛、算了多久">
             <KpiStrip kpis={data.kpis || []} />
           </Section>
 
-          <Section title="面板" hint="交叉高亮：点一个值，全页标出它；不会在浏览器里重算任何数">
+          <Section title="图表" hint="点一个值可全页高亮对照；页面本身不做任何重算">
             <div ref={grid.ref}
                  style={{ display: 'grid', gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`, gap: 14 }}>
               {sectioned.map((entry, i) => entry.panel === undefined ? (
@@ -1031,9 +1114,13 @@ export default function OntologyDashboardPage() {
                 </div>
               ) : (() => { const p = entry.panel; return (
                 <div key={p.id} style={{ gridColumn: ['slope', 'sankey', 'treemap', 'bubble', 'bar', 'table'].includes(p.kind) && grid.cols > 1 ? 'span 2' : undefined }}>
-                  <PanelFrame panel={p} tone={p.kind === 'hole' ? DANGER : undefined}>
+                  <PanelFrame panel={p} riskLegend={data.risks || {}} tone={p.kind === 'hole' ? DANGER : undefined}>
                     {p.kind === 'slope' && <SlopePanel panel={p} />}
-                    {(p.kind === 'series' || p.kind === 'bar') && <SeriesPanel panel={p} events={events} />}
+                    {p.kind === 'series' && <SeriesPanel panel={p} events={events} />}
+                    {(p.kind === 'bar' || p.kind === 'stacked') && <BarPanel panel={p} results={p.results} />}
+                    {p.kind === 'donut' && <DonutPanel panel={p} results={p.results} />}
+                    {p.kind === 'map' && <RegionMapPanel panel={p} results={p.results}
+                                                        tiles={(p as unknown as { tiles?: Record<string, [number, number]> }).tiles} />}
                     {/* A grouped metric declared `render: table` is a ranked list, not a chart: 208 owners
                         would be 208 unreadable bars, and the panel already says `limit`. */}
                     {p.kind === 'table' && (
@@ -1064,6 +1151,7 @@ export default function OntologyDashboardPage() {
                     {p.kind === 'composition' && <CompositionPanel panel={p} />}
                     {p.kind === 'hole' && <DispatchPanel panel={p} verbs={verbs} />}
                     {p.kind === 'sankey' && <SankeyPanel panel={p} results={p.results} />}
+                    {p.kind === 'flow' && <FlowPanel panel={p} results={p.results} />}
                     {p.kind === 'bubble' && <BubblePanel panel={p} results={p.results} />}
                     {p.kind === 'treemap' && <TreemapPanel panel={p} results={p.results} />}
                     {p.kind === 'parallel' && <ParallelPanel panel={p} results={p.results} />}
@@ -1115,12 +1203,12 @@ export default function OntologyDashboardPage() {
             </div>
           </Section>
 
-          <Section title="口径附注" hint="这张看板能画出来，靠的是本体的这些能力；其余的都还在空洞里">
+          <Section title="数据说明" hint="这张看板上每个数都遵守下面三条，其余的都还在缺口清单里">
             <Card style={{ padding: 14 }}>
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11.5, color: t.textMuted, lineHeight: 1.8 }}>
-                <li><Sigma size={12} style={{ verticalAlign: -2 }} /> 分组比率：分子分母同颗粒度才允许；跨颗粒度按名字拒绝。</li>
-                <li><Route size={12} style={{ verticalAlign: -2 }} /> 时间轴：<span style={mono}>:timeBucket</span> 只用 grain 自己声明的 <span style={mono}>:timeColumn</span>；在手跳之外的按名字拒绝。</li>
-                <li><Sparkles size={12} style={{ verticalAlign: -2 }} /> 每个面板都带编译出的 SQL 与 guard 报告；闸门 D1（<span style={mono}>check_dashboard.py</span>）验证分组值能加权回整体值，并跑独立 SQL 对照。</li>
+                <li><Sigma size={12} style={{ verticalAlign: -2 }} /> 比率只在同一批明细上算（分子分母同一口径）；口径对不上一律不出数，并说明缺什么。</li>
+                <li><Route size={12} style={{ verticalAlign: -2 }} /> 时间轴只按业务确认过的日期列切分；没有确认过日期口径的指标不出趋势。</li>
+                <li><Sparkles size={12} style={{ verticalAlign: -2 }} /> 每个数都能点开看到来源与计算过程；分项之和必须回到合计，另有一条独立算法对账，对不上就不上墙。</li>
               </ul>
             </Card>
           </Section>

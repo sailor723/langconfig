@@ -406,8 +406,8 @@
       {
         "enabled": true,
         "key": "esg_os_v1",
-        "kind": "trial",
-        "label": "ESG · 项目经营",
+        "kind": "customer",
+        "label": "ESG 战略 OS · 项目经营（半导体智能装备）",
         "latest": true,
         "note": "registered by ontology_register",
         "profile": "esg_os_v1/esg_os_v1_settings.json",

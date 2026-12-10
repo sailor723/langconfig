@@ -1,0 +1,35 @@
+{
+  "_doc": "每条已声明指标的第二个算法（手写 SQL，见 ANALYSIS.md 的「手写路线」段）。check_ontology_generic 的 R 家族用它判「声明的编译结果 = 独立路线算出的数」，没有这个文件 R 家族是 NOT RUN，不是 PASS。",
+  "creamTonnage": 19349.9871,
+  "allTonnage": 52152.3466,
+  "creamShare": 37.1018,
+  "creamNetRevenue": 777865032.15,
+  "creamMtIn": 19350.7971,
+  "creamUnitGp": 13265.37,
+  "adoptedProposals": 59,
+  "deliveredProposals": 100,
+  "adoptionRate": 59.0,
+  "inForceRecipeLines": 16,
+  "_definitions": {
+    "CreamSellOut": [
+      "fact_sellout_monthly",
+      "category_id = 'cream'"
+    ],
+    "AllSellOut": [
+      "fact_sellout_monthly",
+      "tonnage_mt >= 0"
+    ],
+    "CreamGpRow": [
+      "v_kpi_unit_gp",
+      "category_id = 'cream'"
+    ],
+    "DeliveredProposalRow": [
+      "fact_proposal",
+      "delivered_date IS NOT NULL AND NOT is_shadow"
+    ],
+    "AdoptedProposalRow": [
+      "fact_proposal",
+      "status_zh = '已采纳' AND NOT is_shadow"
+    ]
+  }
+}

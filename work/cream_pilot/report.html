@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>烘焙渠道稀奶油扩品卖进 · 月度报告</title>
+  <style>
+    :root {
+      --navy: #1B2A4A;
+      --amber: #E67E22;          /* 只用于大号数字与下划线：白底对比度 2.85:1，小字不用它 */
+      --amber-ink: #B45309;      /* 小字用的同色系深档，对比度 4.6:1 */
+      --bg: #F8FAFC; --card: #FFFFFF; --text: #1E293B; --muted: #475569;
+      --border: #E2E8F0; --green: #059669; --red: #B91C1C; --amber-bg: #FEF3C7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+           background: var(--bg); color: var(--text); line-height: 1.65; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 32px 20px 60px; }
+    header { background: linear-gradient(135deg, var(--navy), #0F172A); color: white;
+             padding: 48px 32px; border-radius: 16px; margin-bottom: 32px; }
+    header h1 { font-size: 28px; margin-bottom: 8px; line-height: 1.35; }
+    header .sub { opacity: .85; font-size: 15px; }
+    .badge { display: inline-block; background: var(--amber); color: white; padding: 4px 12px;
+             border-radius: 20px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    .section { background: var(--card); border-radius: 12px; padding: 28px; margin-bottom: 24px;
+               box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid var(--border); }
+    .section h2 { font-size: 20px; color: var(--navy); margin-bottom: 16px;
+                  padding-bottom: 10px; border-bottom: 2px solid var(--amber); }
+    .section h3 { font-size: 16px; color: var(--navy); margin: 20px 0 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border);
+             vertical-align: top; }
+    th { background: #F1F5F9; color: var(--navy); font-weight: 600; }
+    tr:hover td { background: #FAFBFC; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .kpi { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; }
+    .kpi .box { flex: 1 1 200px; background: var(--amber-bg); border-radius: 10px; padding: 16px 18px; }
+    .kpi .num { font-size: 26px; font-weight: 700; color: var(--amber); line-height: 1.2; }
+    .kpi .lbl { font-size: 13px; color: var(--navy); margin-top: 4px; font-weight: 600; }
+    .kpi .sm { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+    .callout { background: #F1F5F9; border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0;
+               padding: 14px 16px; margin-top: 14px; font-size: 14px; }
+    .quote { font-size: 13px; color: var(--amber-ink); margin-top: 10px; }
+    ul, ol { padding-left: 20px; font-size: 14px; margin-top: 10px; }
+    li { margin-bottom: 8px; }
+    .footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 40px; }
+    @media (max-width: 640px) { header { padding: 32px 20px; } .section { padding: 20px; } }
+    @media print { body { background: #fff; } .section { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+            <div class="badge">月度报告 · 方案第五节固定五段</div>
+      <h1>烘焙渠道稀奶油扩品卖进 · 月度报告</h1>
+      <div class="sub">进度（加权）｜偏离及原因分类｜食谱转化（四信号）｜数据可信度（三源偏差）｜下月动作</div>
+    </header>
+    <div class="section">
+      <div class="kpi">
+        <div class="box"><div class="num">2,218,425.39</div><div class="lbl">全期增量贡献毛利</div><div class="sm">验收口径的绝对额</div></div>
+        <div class="box"><div class="num">105.64%</div><div class="lbl">目标达成率</div><div class="sm">对照财务分解目标</div></div>
+        <div class="box"><div class="num">30.51%</div><div class="lbl">食谱转化率</div><div class="sm">分母是已判定的提案</div></div>
+        <div class="box"><div class="num">10</div><div class="lbl">对账告警组数</div><div class="sm">月 × 源对，不按月份去重</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>一、进度（加权）</h2>
+      <p class="note">年度目标按季节系数 s_m 分摊到月得到应有进度 T_m，当月实际达成 A_m 是增量贡献毛利（DID 口径）。<b>月度结论必须用加权口径</b>：未加权的原始进度会低估上半年、高估下半年。</p>
+      <table>
+        <thead>
+          <tr><th>档位</th><th class="num">月数</th></tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td>正常</td>
+          <td class="num">5</td>
+        </tr>
+        <tr>
+          <td>核对</td>
+          <td class="num">4</td>
+        </tr>
+        <tr>
+          <td>校准期（不作检讨）</td>
+          <td class="num">3</td>
+        </tr>
+        </tbody>
+      </table>
+      <p class="note">档位来自方案的三级阈值；开头那段是校准期，方案明确不作检讨，所以它单独一档而不是算成偏离。</p>
+      <p class="quote">口径：progressBandCount · 月度进度档位分布</p>
+      <p class="callout">全期增量贡献毛利 2,218,425.39 元，对应财务分解目标 2,100,000.00 元，达成率 105.64%。</p>
+    </div>
+    <div class="section">
+      <h2>二、偏离（及原因分类）</h2>
+      <p class="note">偏离超过阈值即触发检讨，须区分<b>提案供给不足 / 客户窗口未到 / 数据异常 / 季节系数失真</b>这些原因。只报「偏离了」而不归因，月度会开不出结论。</p>
+      <ul>
+        <li>提案供给不足：对应过程层的提案数与提案周期，看产能是不是瓶颈。</li>
+        <li>客户窗口未到：对应客户状态里的观察客户与未上线客户，看窗口在谁身上。</li>
+        <li>数据异常：对应三源对账告警数与偏差率，先确认数据本身可不可信。</li>
+        <li>季节系数失真：对应上线相位，四批是否落在同一季节相位。</li>
+      </ul>
+      <table>
+        <thead>
+          <tr><th>客户状态</th><th class="num">客户月</th></tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td>绿</td>
+          <td class="num">188</td>
+        </tr>
+        <tr>
+          <td>黄</td>
+          <td class="num">25</td>
+        </tr>
+        <tr>
+          <td>蓝</td>
+          <td class="num">22</td>
+        </tr>
+        <tr>
+          <td>红</td>
+          <td class="num">5</td>
+        </tr>
+        </tbody>
+      </table>
+      <p class="note">偏离的载体是客户状态：蓝灯不进结果层分母，红灯单独统计。四色之和等于客户月总数。</p>
+      <p class="quote">口径：customerStateByColor · 客户状态分布（按四色）</p>
+    </div>
+    <div class="section">
+      <h2>三、食谱转化（四信号）</h2>
+      <p class="note">转化判定是<b>期满才做</b>，不是每月做。四信号（上架 / 试用 / 动销 / 客户反馈）齐备才算转化——客户把配方放上菜单但卖不动，销量信号就不成立。已判定 59 份、转化 18 份，转化率 30.51%。</p>
+      <p class="callout">还有 53 份待判定：方案明确未到期的提案标「待判定」而不计入失败，终评要说明截尾数量与占比。把它算成失败，转化率会被系统性低估。</p>
+    </div>
+    <div class="section">
+      <h2>四、数据可信度（三源偏差）</h2>
+      <p class="note">压货的客户月 8 个、未登记促销的客户月 3 个、三源对账偏差超阈值的组数 10 组。<b>偏差率取当月最坏的一组源对</b>：偏差是比率，跨源对相加没有意义。</p>
+      <ul>
+        <li>压货的处置是「吨位只从动销取」，所以它不影响结构层与结果层；若改用出货复算，这些客户月会把结果层虚高。</li>
+        <li>未登记促销只能剔除、不能校正：登记表里没有力度与起止，无法把有促销与没促销拆开。</li>
+        <li>对账告警的月份该组源不参与判定；方案把「任一数据源被证实系统性失真」列为唯一致命停。</li>
+      </ul>
+    </div>
+    <div class="section">
+      <h2>五、下月动作</h2>
+      <ul>
+        <li>把压货的 8 个客户月与未登记促销的 3 个客户月的处置写进流程：前者靠出货与动销交叉校验拦截，后者靠促销登记前置。</li>
+        <li>补齐越线提案的配方版本（治理条款的唯一违规项）——这是唯一一处治理违规，改动成本最低。</li>
+        <li>把食谱转化率 30.51% 与提案周期一起挂进月度复盘：方案风险表说的「转不了应用」，只有它们能持续盯住。</li>
+        <li>核对提案配额执行率：分层只决定提案深度，若某层的深度分布与规则不符，说明配额走样。</li>
+      </ul>
+    </div>
+    <div class="footer">五段齐备：进度 / 偏离 / 转化 / 可信度 / 动作。各段数字全部来自已声明指标，本报告不含手打数字。</div>
+    <div class="footer" style="font-size:12px;opacity:.8">
+      由本体编译生成 · 2026-12-10 19:11 · 每个数字都来自已声明指标（报告中不含手打数字）
+    </div>
+  </div>
+</body>
+</html>

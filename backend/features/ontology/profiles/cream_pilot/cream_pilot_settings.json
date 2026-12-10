@@ -1,0 +1,43 @@
+{
+  "title": "首期商业试点 · 烘焙稀奶油扩品卖进（cream_pilot）",
+  "ns": "https://cube.local/ontology/cream_pilot#",
+  "ontology_dir": ".",
+  "overlay": "metrics_ext.ttl",
+  "dsn": {
+    "host": "${ONTOLOGY_DB_HOST:-127.0.0.1}",
+    "port": "${ONTOLOGY_DB_PORT:-5433}",
+    "dbname": "cream_pilot",
+    "user": "${ONTOLOGY_DB_USER:-langconfig}",
+    "password": "${CREAM_PILOT_DB_PASSWORD}"
+  },
+  "guard": {
+    "enabled": true,
+    "max_rows": 500,
+    "default_window_days": 0,
+    "statement_timeout_ms": 8000,
+    "max_plan_rows": 5000000,
+    "_big_tables_note": "big_tables 只放真有时间列的大表：fact_sellout_monthly / fact_sellin_monthly 的 month_id（各 14 652 行）。default_window_days 必须是 0：本库是固定的历史窗口 2025-01 → 2027-12，as_of 是 2027-12-31，而今天跑门禁是 2026-12 之前——相对 now() 的任何窗口都会落在数据之外，把所有指标静默地变成空。所以这里选「拒绝」而不是「收窄」。",
+    "big_tables": {
+      "fact_sellout_monthly": "month_id",
+      "fact_sellin_monthly": "month_id"
+    },
+    "large_tables": [
+      "v_kpi_unit_gp",
+      "dim_customer"
+    ]
+  },
+  "features": {
+    "actions": false,
+    "lane_b": false,
+    "tutorial": false
+  },
+  "aliases": {
+    "批次": "batch",
+    "批次号": "batch",
+    "批次段": "batch",
+    "品类": "categoryid",
+    "产品品类": "categoryid",
+    "提案深度": "depthzh",
+    "深度": "depthzh"
+  }
+}

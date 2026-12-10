@@ -247,7 +247,20 @@ def main() -> int:
                 for name in (panel.get("measurable_now") or {}).get("metrics") or []:
                     check(f"D1 {pid}: fallback {name} answers", results[name].get("status"), "ok")
                 continue
+            details_refs = {str(d.get("metric")) for d in (panel.get("details") or [])
+                            if isinstance(d, dict) and d.get("metric")}
             for name in refs:
+                # `stacked_by` is the SPLIT of a stacked bar, not its height — it is validated
+                # separately below, and applying the one-dimension rule to it here would fail the
+                # very panel the rule is meant to protect.
+                if kind == "stacked" and name == panel.get("stacked_by"):
+                    continue
+                # A `details` metric is the HOVER channel, not the bar height. Applying the height rule
+                # to it failed a KPI whose tooltip shows a scalar (`phaseCount` = 5): the panel is
+                # correct, the rule was reading the wrong channel. `details` entries are still required
+                # to answer — that is checked one line below.
+                if kind == "stacked" and name in details_refs:
+                    continue
                 res = results.get(name) or {}
                 if res.get("status") != "ok":
                     check(f"D1 {pid}: {name} answers", res.get("status"), "ok")
@@ -263,7 +276,26 @@ def main() -> int:
                     if order:
                         check(f"D1 {pid}/{name} covers the declared axis {order}",
                               sorted(got_keys), sorted(order))
-                elif kind in ("series", "ranked", "composition"):
+                # `bar` is a COMPARISON across one dimension — the most common business chart there
+                # is. It was renderable (SeriesPanel has a bar branch) but absent from this list, so a
+                # bar panel declared on a two-key metric would have drawn something and passed. A
+                # shape rule that skips a kind is a rule the board can walk around.
+                elif kind in ("donut", "map"):
+                    # 一个维度：饼是「整体的一部分」，地图是「一个区域一个值」。都不是两级键。
+                    check(f"D1 {pid}/{name} is cut by exactly one dimension", keys, 1)
+                elif kind == "stacked":
+                    # 柱高来自 metric（必须是一维合计），段高来自 stacked_by（必须是二维构成）。
+                    # 两者混成一个二维指标，高度就会去读第二级键——实测那会把柱子画出框外。
+                    check(f"D1 {pid}/{name} is a one-dimensional total", keys, 1)
+                    sb = panel.get("stacked_by")
+                    if sb:
+                        sb_res = results.get(sb) or {}
+                        check(f"D1 {pid}/stacked_by {sb} answers", sb_res.get("status"), "ok")
+                        check(f"D1 {pid}/stacked_by {sb} is the two-dimensional split",
+                              sb_res.get("keys"), 2)
+                    else:
+                        check(f"D1 {pid} declares stacked_by", bool(sb), True)
+                elif kind in ("series", "ranked", "composition", "bar"):
                     check(f"D1 {pid}/{name} cut by exactly one dimension", keys, 1)
                 elif kind == "matrix":
                     check(f"D1 {pid}/{name} cut by exactly two dimensions", keys, 2)
@@ -274,7 +306,7 @@ def main() -> int:
                     check(f"D1 {pid}/{name} has exactly one row", len(res.get("rows") or []), 1)
                 elif kind == "bubble":
                     check(f"D1 {pid}/{name} is cut by one dimension", keys, 1)
-                elif kind == "sankey":
+                elif kind in ("sankey", "flow"):
                     # A FUNNEL links a whole-table count to a whole-table count (8 → 7 → 5 → 3):
                     # each band is one number, not one cell of a group. The 1-2 key rule exists so a
                     # band cannot silently stand for a total it does not say it stands for — so a
@@ -339,9 +371,19 @@ def main() -> int:
         # The gate needs the whole-population totals too (a dashboard may show only rates and
         # never the raw counts). These are run here, not silently skipped: a comparison whose
         # baseline is absent is not a check.
+        # A declared identity names two or three metrics; if the board only shows the grouped
+        # ones (or only the total) the comparison silently degrades to NOT RUN. Measured on
+        # esg_labor_v1: three identities were declared, all three printed "names requiredClaims",
+        # and the sums they were meant to prove had never been compared. Fix the same way the
+        # stopCount baseline is fixed — compute what the declaration names.
         for name in ("stopCount",):
             if name not in results:
                 results[name] = run_dashboard.run_metric(cur, g, name)
+        for entry in (dash.get("identities") or []):
+            for name in (entry.get("grouped"), entry.get("whole"), entry.get("weights"),
+                         entry.get("equals"), *(entry.get("sum_of") or [])):
+                if name and name not in results:
+                    results[name] = run_dashboard.run_metric(cur, g, name)
         data = {name: results[name] for name in results if results[name].get("status") == "ok"}
 
         def total(name: str) -> float | None:
@@ -359,6 +401,8 @@ def main() -> int:
         declared_identities = dash.get("identities") or []
         for entry in declared_identities:
             grouped, whole = entry.get("grouped"), entry.get("whole")
+            if not (grouped and whole):
+                continue        # a DECOMPOSITION identity (equals/sum_of) — handled further down
             width = int(entry.get("width") or 1)
             label = entry.get("label") or f"{grouped} sums to {whole}"
             missing = [m for m in (grouped, whole, entry.get("weights")) if m and m not in data]
@@ -371,6 +415,24 @@ def main() -> int:
                                                width), total(whole), tol=1e-6)
             else:
                 close(f"D3 {label}", sum(v or 0 for v in rows(grouped, width).values()), total(whole))
+
+        # ── DECOMPOSITION identities: whole = term + term + … ────────────────
+        # A sum identity proves "these parts add back up". It cannot express "this total DECOMPOSES
+        # into those totals", which is what every weighted-vs-raw panel actually claims: 加权 = 原始
+        # + 结构效应. Measured on cream_pilot: the three numbers were each rounded on their own, so
+        # the claim on the panel was off by 0.50 — invisible in the table, obvious to anyone who
+        # subtracts. Declare it and the gate subtracts it.
+        for entry in (dash.get("identities") or []):
+            lhs, rhs = entry.get("equals"), entry.get("sum_of")
+            if not (lhs and rhs):
+                continue
+            label = entry.get("label") or f"{lhs} equals the sum of {', '.join(rhs)}"
+            names = [lhs, *rhs]
+            missing = [m for m in names if m not in data]
+            if missing:
+                print(f"  [NOT RUN] D3 {label} (names {', '.join(sorted(missing))})")
+                continue
+            close(f"D3 {label}", sum(total(m) or 0 for m in rhs), total(lhs))
 
         # A board that declares its own identities has ALREADY proven what this list would prove for
         # logistics; printing eleven "names tripCountByWeek" lines under it is noise, not evidence.
@@ -691,13 +753,41 @@ def main() -> int:
             surfaces: list[tuple[str, str]] = []
             for _k in dash.get("kpis") or []:
                 surfaces.append((f"kpi {_k.get('metric')} note", _k.get("note") or ""))
+            # A claim's `note` is rendered on the page too (OntologyDashboardPage: `c.note`), and it
+            # was the one user-visible string D7b/D7c never scanned — measured 2026-12-09: a claim
+            # note read 「四类之和必须等于八项」 while `{policyGridCells}` said the same thing, and the
+            # rule reported clean. A rule that skips a surface is not a rule about the page.
+            for _c in ((dash.get("briefing") or {}).get("claims") or []):
+                if isinstance(_c, dict):
+                    surfaces.append((f"claim {_c.get('id')} note", _c.get("note") or ""))
             for _pn in dash.get("panels") or []:
                 _pid = _pn.get("id") or _pn.get("kind")
                 for _field in ("title", "question", "hovertip", "note",
-                               "row_label", "col_label", "null_label"):
+                               "row_label", "col_label", "null_label", "legend"):
                     surfaces.append((f"panel {_pid} {_field}", _pn.get(_field) or ""))
                 surfaces.append((f"panel {_pid} section", _pn.get("section") or ""))
                 surfaces.append((f"panel {_pid} section_hint", _pn.get("section_hint") or ""))
+            # A FLOWCHART'S BOX LABELS ARE PAGE STRINGS. Measured 2026-12-10: the ESG funnel's root
+            # read 「八项政策要求」 while `{policyGridCells}` said the same thing — a hand-typed Chinese
+            # numeral that survived every D7 sweep because node labels were never in the surface list.
+            for _pn in dash.get("panels") or []:
+                if _pn.get("kind") in ("sankey", "flow"):
+                    for _n in _pn.get("nodes") or []:
+                        if isinstance(_n, dict):
+                            surfaces.append((f"panel {_pn.get('id') or _pn.get('kind')} node {_n.get('id')} label",
+                                             _n.get("label") or ""))
+            # A policy's `why` is the chip's tooltip (OntologyDashboardPage: `title={pol.why}`),
+            # so it is a page string too — measured 2026-12-10 on cream_pilot, where it read
+            # 「标出一个可见的分岔口」 and every D7 sweep was clean.
+            # `policy` is a TOP-LEVEL declaration key (`run_dashboard.normalise_policy(dash)` reads
+            # it there); reading it out of `briefing` scanned nothing at all — the first version of
+            # this check was a no-op that reported green.
+            for _pol in (dash.get("policy") or []):
+                if isinstance(_pol, dict):
+                    surfaces.append((f"policy {_pol.get('id')} why", _pol.get("why") or ""))
+            for _n in ((dash.get("briefing") or {}).get("flow") or {}).get("nodes") or []:
+                if isinstance(_n, dict):
+                    surfaces.append((f"briefing flow node {_n.get('id')} label", _n.get("label") or ""))
             surfaces += [(where, t2) for where, t2 in texts]
 
             cjk_hits, digit_hits, unresolved = [], [], []
@@ -742,7 +832,10 @@ def main() -> int:
                   f" · assumed {brief['verdict']['unconfirmed']}")
 
         # ── D8: a Sankey whose flow is declared, not computed ─────────────
-        for panel in [x for x in dash.get("panels") or [] if x.get("kind") == "sankey"]:
+        # A flowchart draws the SAME declaration a Sankey drew, so the same conservation rule holds:
+        # changing the renderer must not be a way to get an unbalanced flow past the gate.
+        for panel in [x for x in dash.get("panels") or []
+                      if x.get("kind") in ("sankey", "flow")]:
             pid = panel["id"]
             print(f"\nD8  {pid}: every band is a declared group, and the flow is conserved")
             nodes = {n["id"] for n in panel.get("nodes") or []}
@@ -771,6 +864,16 @@ def main() -> int:
                 if inflow == 0 or outflow == 0:
                     continue
                 close(f"D8 {pid} node {mid}: inflow equals outflow", inflow, outflow, tol=1e-9)
+            # A conservation rule NAMES the metric it conserves against; the gate must compile that
+            # metric itself. Measured 2026-12-10 on esg_labor_v1: `policy_flow` declares
+            # `{node: hs, whole: hsPolSites}` and the check passed only because an unrelated KPI note
+            # happened to cite `{hsPolSites}` in a placeholder — rewriting that note turned four
+            # conservation checks from PASS to `want None`. A baseline that exists by coincidence is
+            # not a baseline; this is the same fix D3 got for its declared identities.
+            for rule in panel.get("conservation") or []:
+                name = rule.get("whole")
+                if name and name not in results:
+                    results[name] = run_dashboard.run_metric(cur, g, name)
             for rule in panel.get("conservation") or []:
                 node = rule["node"]
                 if rule.get("whole"):

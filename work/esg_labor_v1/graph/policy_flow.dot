@@ -1,0 +1,54 @@
+digraph esg_policy_flow {
+  rankdir=LR; compound=true; splines=true; nodesep=0.18; ranksep=1.1;
+  graph [fontname="PingFang SC", bgcolor="white", fontsize=12, label="八项政策要求：从发文到通过", labelloc=t, fontsize=16];
+  node  [fontname="PingFang SC", fontsize=10, shape=box, style="rounded,filled"];
+  edge  [fontname="PingFang SC", fontsize=9, arrowsize=0.7];
+
+  subgraph cluster_0 {
+    label="员工健康与安全政策　2/2 站点通过"; fontsize=11; style="rounded"; color="#2e7d32";
+    p0s0 [label="总部\n有效", fillcolor="#d8efd8", color="#2e7d32"];
+    p0s1 [label="生产厂区\n有效", fillcolor="#d8efd8", color="#2e7d32"];
+  }
+  subgraph cluster_1 {
+    label="多元平等包容政策　0/2 站点通过"; fontsize=11; style="rounded"; color="#c62828";
+    p1s0 [label="总部\n证据失效", fillcolor="#fbe4e4", color="#c62828"];
+    p1s1 [label="生产厂区\n证据失效", fillcolor="#fbe4e4", color="#c62828"];
+  }
+  subgraph cluster_2 {
+    label="工作条件政策　1/2 站点通过"; fontsize=11; style="rounded"; color="#c62828";
+    p2s0 [label="总部\n有效", fillcolor="#d8efd8", color="#2e7d32"];
+    p2s1 [label="生产厂区\n站点未部署", fillcolor="#fbe4e4", color="#c62828"];
+  }
+  subgraph cluster_3 {
+    label="职业发展与培训政策　0/2 站点通过"; fontsize=11; style="rounded"; color="#c62828";
+    p3s0 [label="总部\n无承诺对象", fillcolor="#fbe4e4", color="#c62828"];
+    p3s1 [label="生产厂区\n无承诺对象", fillcolor="#fbe4e4", color="#c62828"];
+  }
+
+  gate1 [label="① 站点有政策文件\n7 / 8", fillcolor="#eeeeee", color="#9e9e9e"];
+  gate2 [label="② 政策有具体承诺\n5 / 7", fillcolor="#eeeeee", color="#9e9e9e"];
+  gate3 [label="③ 证据在时效内\n3 / 5", fillcolor="#d6e4f0", color="#4a7ba7", penwidth=2];
+  passed [label="通过审核\n3", fillcolor="#d8efd8", color="#2e7d32", penwidth=2];
+
+  drop1 [label="卡住：站点未部署\n1", fillcolor="#fbe4e4", color="#c62828", shape=box];
+  drop2 [label="卡住：政策内容不达要求\n2", fillcolor="#fbe4e4", color="#c62828"];
+  drop3 [label="卡住：证据超时效\n2", fillcolor="#fbe4e4", color="#c62828"];
+
+  gate1 -> gate2 [label="  5", color="#2e7d32"];
+  gate1 -> drop1 [label="  1", color="#c62828"];
+  gate2 -> gate3 [label="  3", color="#2e7d32"];
+  gate2 -> drop2 [label="  2", color="#c62828"];
+  gate3 -> passed [color="#2e7d32", penwidth=2];
+  gate3 -> drop3 [label="  2", color="#c62828"];
+
+  p0s0 -> gate1 [style=dashed, color="#2e7d3230", arrowsize=0.4, weight=0];
+  p0s1 -> gate1 [style=dashed, color="#2e7d3230", arrowsize=0.4, weight=0];
+  p1s0 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+  p1s1 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+  p2s0 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+  p2s1 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+  p3s0 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+  p3s1 -> gate1 [style=dashed, color="#c6282830", arrowsize=0.4, weight=0];
+
+  { rank=same; gate1; gate2; gate3; }
+}

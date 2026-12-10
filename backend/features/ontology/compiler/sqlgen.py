@@ -130,6 +130,8 @@ class Metric:
     numerator: str | None = None
     denominator: str | None = None
     scale: str | None = None          # multiply a ratio (e.g. "100.0" for a percentage)
+    order_by: str | None = None       # ":orderBy \"phase_order\"" — order a grouped metric by an
+                                      # ORDINAL column instead of by value (see below)
     missing: list[str] = field(default_factory=list)
 
 
@@ -174,6 +176,7 @@ def metrics(g: Graph) -> dict[str, Metric]:
             numerator=_local(next(iter(g.objects(s, P("numerator"))), None)),
             denominator=_local(next(iter(g.objects(s, P("denominator"))), None)),
             scale=_one(g, s, P("scale")),
+            order_by=_one(g, s, P("orderBy")),
             refusal=refusal,
             time_column=_one(g, s, P("timeColumn")),
         )
@@ -1128,6 +1131,25 @@ def _compile_grouped_metric(g: Graph, m: Metric) -> Compiled:
             joined.add(rng)
         key_selects = ", ".join(f"{k} AS {_snake(name)}_key{i + 1}" for i, k in enumerate(keys))
         order = "1 ASC" if bucket_key else f"{len(keys) + 1} DESC"
+        # AN ORDINAL DIMENSION IS NOT A RANKING. `:groupBy` defaults to value-DESC because most
+        # grouped metrics are rankings ("who contributed most"), but a phase, a level or a red-line
+        # id has an order of its own: measured 2026-12-10 on esg_os_v1, the report's phase table
+        # listed 试点执行 before 战略与商业 because it was sorted by node count. Sorting by value
+        # there reads as a claim about sequence, which is a different (and wrong) claim.
+        if m.order_by:
+            owners_col = [cls for cls in tables if m.order_by in class_columns(g, cls).values()]
+            if not owners_col:
+                raise Refusal(f":{name} declares :orderBy {m.order_by!r}, not a column of the "
+                              f"joined classes {sorted(tables)} — refusing")
+            if len(owners_col) > 1 and grain in owners_col:
+                owners_col = [grain]
+            if len(owners_col) > 1:
+                raise Refusal(f":{name} :orderBy column {m.order_by!r} is ambiguous across "
+                              f"{owners_col} — refusing")
+            # `min(col)`: the ordering column is not in GROUP BY (Postgres refuses that), and it is
+            # functionally dependent on the group key (phase_display → phase_order), so aggregating
+            # it is both legal and deterministic.
+            order = f"min({tables[owners_col[0]]}.{m.order_by}) ASC"
         return (f"SELECT {key_selects}, {agg} AS {_snake(name)} "
                 f"FROM {join_sql}{where_sql} GROUP BY {', '.join(keys)} ORDER BY {order};")
 

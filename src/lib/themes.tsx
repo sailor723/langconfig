@@ -17,7 +17,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-export type ThemeName = 'langconfig' | 'claude' | 'dark' | 'warm' | 'white';
+export type ThemeName = 'langconfig' | 'claude' | 'dark' | 'warm' | 'white' | 'navy';
 
 export interface ThemeColors {
   primary: string;
@@ -126,6 +126,34 @@ export const themes: Record<ThemeName, Theme> = {
       categoryBackground: '#ffedd5',
       headerBackground: '#ea580c',
       headerTextColor: '#ffffff',
+    },
+  },
+
+  // 首期商业试点方案（`~/Downloads/03 首期商业试点方案.html`）的配色：藏青标题 + 琥珀强调 + 冷灰底。
+  //
+  // **一处刻意的偏离，不是抄漏。** 那份文件的主色是 #E67E22，但它只用在大号数字（26px）与
+  // 下划线上；本 app 的 `primary` 还要当 11–12.5px 的小字用（OntologySidebar 的计数、
+  // MetricEditorPanel 的指标名、GraphStudio 的标签）。#E67E22 在白底上对比度 2.9:1，小字不达标；
+  // 换成同色系深一档的 #B45309（约 4.6:1）后观感仍是琥珀，小字可读。
+  // 报告导出（report.html）里保留原色 #E67E22，因为那里它只出现在大号数字上。
+  navy: {
+    name: 'navy',
+    displayName: 'Navy & Amber (Pilot)',
+    colors: {
+      primary: '#B45309',
+      backgroundLight: '#FFFFFF',
+      backgroundDark: '#F8FAFC',
+      panelDark: '#F1F5F9',
+      borderDark: '#E2E8F0',
+      textMuted: '#475569',
+      textPrimary: '#1E293B',
+      inputBackground: '#FFFFFF',
+      logoBackground: '#FFFFFF',
+      nodeBackground: '#F8FAFC',
+      nodeBackgroundLight: '#F1F5F9',
+      categoryBackground: '#F1F5F9',
+      headerBackground: '#1B2A4A',
+      headerTextColor: '#FFFFFF',
     },
   },
 

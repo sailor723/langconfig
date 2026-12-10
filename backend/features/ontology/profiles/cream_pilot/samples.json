@@ -1,0 +1,353 @@
+{
+  "_note": "每条样例都带第二条路线（手写 SQL）：门禁跑两条路线并比较，文件里不存数字。三条按名拒绝的指标已在 2026-12-10 迁移为可编译（见 metrics_ext.ttl 的 rdfs:comment），因此现在 33 条指标里有 18 条带第二条路线。**没有第二条路线的两类，原因写在 _gaps 里 —— 那是结论，不是遗漏。**",
+  "samples": [
+    {
+      "question": "稀奶油动销吨位是多少",
+      "expect": {
+        "metric": "creamTonnage",
+        "route": "SELECT round(sum(tonnage_mt),4) FROM fact_sellout_monthly WHERE category_id = 'cream'"
+      }
+    },
+    {
+      "question": "三品类合计动销吨位是多少",
+      "expect": {
+        "metric": "allTonnage",
+        "route": "SELECT round(sum(tonnage_mt),4) FROM fact_sellout_monthly WHERE tonnage_mt >= 0"
+      }
+    },
+    {
+      "question": "稀奶油吨位占比是多少",
+      "expect": {
+        "metric": "creamShare",
+        "route": "SELECT sum(tonnage_mt) FILTER (WHERE category_id='cream') / sum(tonnage_mt) * 100 FROM fact_sellout_monthly WHERE tonnage_mt >= 0"
+      }
+    },
+    {
+      "question": "稀奶油净收入是多少",
+      "expect": {
+        "metric": "creamNetRevenue",
+        "route": "SELECT round(sum(net_revenue),2) FROM v_kpi_unit_gp WHERE category_id = 'cream'"
+      }
+    },
+    {
+      "question": "稀奶油出货吨位（净额分母）是多少",
+      "expect": {
+        "metric": "creamMtIn",
+        "route": "SELECT round(sum(mt_in),4) FROM v_kpi_unit_gp WHERE category_id = 'cream'"
+      }
+    },
+    {
+      "question": "稀奶油单位贡献毛利是多少",
+      "expect": {
+        "metric": "creamUnitGp",
+        "route": "SELECT sum(net_revenue)/sum(mt_in)*0.33 FROM v_kpi_unit_gp WHERE category_id = 'cream'"
+      }
+    },
+    {
+      "question": "已采纳提案数是多少",
+      "expect": {
+        "metric": "adoptedProposals",
+        "route": "SELECT count(*) FROM fact_proposal WHERE status_zh = '已采纳' AND NOT is_shadow"
+      }
+    },
+    {
+      "question": "已交付提案数是多少",
+      "expect": {
+        "metric": "deliveredProposals",
+        "route": "SELECT count(*) FROM fact_proposal WHERE delivered_date IS NOT NULL AND NOT is_shadow"
+      }
+    },
+    {
+      "question": "提案采纳率是多少",
+      "expect": {
+        "metric": "adoptionRate",
+        "route": "SELECT round(count(*) FILTER (WHERE status_zh='已采纳')::numeric / nullif(count(*) FILTER (WHERE delivered_date IS NOT NULL),0) * 100, 4) FROM fact_proposal WHERE NOT is_shadow"
+      }
+    },
+    {
+      "question": "配方库在役条目有多少",
+      "expect": {
+        "metric": "inForceRecipeLines",
+        "route": "SELECT count(*) FROM fact_recipe_bom l JOIN dim_bom b ON b.bom_id=l.bom_id AND b.version=l.version WHERE b.status='current'"
+      }
+    },
+    {
+      "question": "品类吨位构成是多少",
+      "expect": {
+        "metric": "tonnageByCategory",
+        "route": "SELECT category_id, round(sum(tonnage_mt),4) FROM fact_sellout_monthly WHERE tonnage_mt >= 0 GROUP BY 1"
+      },
+      "_why": "直接从底表按品类分组，不经过任何视图。三条之和必须等于 allTonnage（D3 复算）。"
+    },
+    {
+      "question": "加权吨位是多少",
+      "expect": {
+        "metric": "weightedMtTotal",
+        "route": "SELECT round(sum(s.tonnage_mt * cw.weight * sk.weight_multiplier),4) FROM fact_sellout_monthly s JOIN dim_sku sk ON sk.sku_id = s.sku_id JOIN dim_category_weight cw ON cw.category_id = s.category_id AND s.month_id >= cw.valid_from AND (cw.valid_to IS NULL OR s.month_id <= cw.valid_to)",
+        "tolerance": 0.01
+      },
+      "_why": "**这是一条真正的独立路线**：它把「年度品类权重 × SKU 系数」在门禁里重算一遍，并显式用 valid_from/valid_to 过滤权重有效期。若视图里漏了有效期过滤（病理 1），两条路线会分叉。 容差 0.01 MT：视图内逐行 ROUND 与路线的一次性求和相差 6e-3 MT（相对 1e-7），是舍入不是口径。"
+    },
+    {
+      "question": "原始吨位是多少",
+      "expect": {
+        "metric": "rawMtTotal",
+        "route": "SELECT round(sum(tonnage_mt),4) FROM fact_sellout_monthly WHERE tonnage_mt >= 0"
+      },
+      "_why": "未加权合计。它与 allTonnage 必然相等（同一批行、同一列），相等本身就是一条断言：加权视图的行集没有增删。"
+    },
+    {
+      "question": "加权抬高幅度是多少",
+      "expect": {
+        "metric": "weightUpliftPct",
+        "route": "SELECT round(sum(s.tonnage_mt * cw.weight * sk.weight_multiplier) / sum(s.tonnage_mt) * 100, 4) FROM fact_sellout_monthly s JOIN dim_sku sk ON sk.sku_id = s.sku_id JOIN dim_category_weight cw ON cw.category_id = s.category_id AND s.month_id >= cw.valid_from AND (cw.valid_to IS NULL OR s.month_id <= cw.valid_to)",
+        "tolerance": 0.01
+      },
+      "_why": "一条 SQL 里同时算分子分母，所以不受两条路线粒度是否一致的影响。它把「30% 项到底抬了多少」变成一个可比的数。"
+    },
+    {
+      "question": "增量贡献毛利（按批次）是多少",
+      "expect": {
+        "metric": "didGpByBatch",
+        "route": "SELECT batch_no, round(sum(did_gp),2) FROM v_kpi_did_by_batch GROUP BY 1"
+      },
+      "_why": "换一种聚合路径（视图内已按月分行，这里按批次再合）。⚠️ 它证明的是「指标的求和对」，**不证明 DID 代数对** —— 后者对的是植入真值，见 _gaps。"
+    },
+    {
+      "question": "增量吨位（按批次）是多少",
+      "expect": {
+        "metric": "didMtByBatch",
+        "route": "SELECT batch_no, round(sum(did_mt),4) FROM v_kpi_did_by_batch GROUP BY 1"
+      },
+      "_why": "同 didGpByBatch，换成吨位。批次间的吨位排序与毛利排序若不一致，说明高毛利客户先上线。"
+    },
+    {
+      "question": "全期增量吨位是多少",
+      "expect": {
+        "metric": "didMtTotal",
+        "route": "SELECT round(sum(did_mt),4) FROM v_kpi_did_by_batch"
+      },
+      "_why": "从按批次分行的视图求和，与从单行汇总视图取值的 didIncrementalGp 是两条不同的路径，两者必须一致（D3 的同一条恒等式）。"
+    },
+    {
+      "question": "增量贡献毛利目标是多少",
+      "expect": {
+        "metric": "gpTargetAmount",
+        "route": "SELECT round(sum(amount),4) FROM dim_plan_target WHERE target_key = 'gp_incremental_year'"
+      },
+      "_why": "目标是财务分解的一行数据。第二条路线直接用 target_key 过滤，不经过谓词类；若谓词写错 key，两条路线会分叉。"
+    },
+    {
+      "question": "增量目标达成率是多少",
+      "expect": {
+        "metric": "gpTargetAttainment",
+        "route": "SELECT round((SELECT sum(did_gp) FROM v_kpi_incremental_gp) / (SELECT amount FROM dim_plan_target WHERE target_key = 'gp_incremental_year') * 100, 4)",
+        "tolerance": 0.005
+      },
+      "_why": "分子分母各自从源头取，一条 SQL 算完。它检验的是比率的两侧确实落在同一口径上（全期结果 vs 年度目标）。"
+    },
+    {
+      "question": "提案总数是多少",
+      "expect": {
+        "metric": "proposalsTotal",
+        "route": "SELECT count(*) FROM fact_proposal WHERE NOT is_shadow"
+      },
+      "_why": "排除影子期的真实提案数。它与 deliveredProposals 的差 = 未回 + 在处理中。"
+    },
+    {
+      "question": "提案深度分布是多少",
+      "expect": {
+        "metric": "proposalsByDepth",
+        "route": "SELECT depth_zh, count(*) FROM fact_proposal WHERE NOT is_shadow GROUP BY 1"
+      },
+      "_why": "深度分布。深案与浅案的采纳率不是一个量级，所以这张分布图是解读采纳率的前置。"
+    },
+    {
+      "question": "拜访次数是多少",
+      "expect": {
+        "metric": "visitsTotal",
+        "route": "SELECT count(*) FROM fact_visit"
+      },
+      "_why": "直接数 fact_visit 的行数（**含**重复录入的行）。它与 v_kpi_process 的 n_visit 之和一致，说明过程层视图没有过滤掉任何拜访。"
+    },
+    {
+      "question": "重复拜访次数是多少",
+      "expect": {
+        "metric": "dupVisitsTotal",
+        "route": "SELECT count(*) FROM fact_visit WHERE dup_of IS NOT NULL"
+      },
+      "_why": "换了判据：指标读视图的 n_duplicate_visit 列，路线直接数 dup_of 非空的行（病理 12）。两条路线分叉就说明视图的判据与 dup_of 不一致。"
+    },
+    {
+      "question": "对账告警组数是多少",
+      "expect": {
+        "metric": "flaggedReconRows",
+        "route": "SELECT count(*) FROM fact_reconciliation WHERE flagged"
+      },
+      "_why": "从底表数 flagged 行，与视图的 flagged 列对齐。粒度是「月 × 源对」，所以这条路线不加任何去重。"
+    },
+    {
+      "question": "压货的客户月数是多少",
+      "expect": {
+        "metric": "stuffedCustomerMonths",
+        "route": "SELECT sum(n_stuffed_customer_months) FROM v_kpi_data_trust WHERE source_pair = 'sellout_vs_sellin'"
+      },
+      "_why": "**注意：月份级属性在三个源对上重复出现，整列求和会得到三倍（24 而不是 8）。** 这条路线也必须钉同一个源对，否则它会「证明」指标少算了 —— 而这正是要防的聚合乘法。"
+    },
+    {
+      "question": "未登记促销的客户月数是多少",
+      "expect": {
+        "metric": "unregisteredPromoMonths",
+        "route": "SELECT sum(n_unregistered_promo_customer_months) FROM v_kpi_data_trust WHERE source_pair = 'sellout_vs_sellin'"
+      },
+      "_why": "同压货：必须钉单一源对。这些折扣只能剔除不能校正，因为没有登记就没有力度与起止。"
+    },
+    {
+      "question": "退役配方引用数是多少",
+      "expect": {
+        "metric": "retiredBomCalls",
+        "route": "SELECT count(*) FROM fact_proposal p JOIN dim_bom b ON b.bom_id = p.bom_id AND b.version = p.bom_version WHERE b.status = 'retired'"
+      },
+      "_why": "引用退役版本的提案数（实测 3）。**版本头必须同时匹配 bom_id 与 version** —— 只匹配 bom_id 会把在役的 v2 也算进去。"
+    },
+    {
+      "question": "退役后仍引用数是多少",
+      "expect": {
+        "metric": "lateRetiredCalls",
+        "route": "SELECT count(*) FROM fact_proposal p JOIN dim_bom b ON b.bom_id = p.bom_id AND b.version = p.bom_version WHERE b.status = 'retired' AND b.valid_to IS NOT NULL AND p.created_date > b.valid_to"
+      },
+      "_why": "严格子集：退役之后才发起、却仍指向退役版本（实测 1）。它与 retiredBomCalls 的差是 2 份合法历史。"
+    },
+    {
+      "question": "未交付提案数是多少",
+      "expect": {
+        "metric": "undeliveredProposals",
+        "route": "SELECT count(*) FROM fact_proposal WHERE delivered_date IS NULL AND NOT is_shadow"
+      },
+      "_why": "漏斗第一层的补集。它与 deliveredProposals 之和 = proposalsTotal。"
+    },
+    {
+      "question": "交付未采纳提案数是多少",
+      "expect": {
+        "metric": "deliveredNotAdopted",
+        "route": "SELECT count(*) FROM fact_proposal WHERE delivered_date IS NOT NULL AND NOT is_shadow AND status_zh <> '已采纳'"
+      },
+      "_why": "漏斗第二层的补集。它与 adoptedProposals 之和 = deliveredProposals。"
+    },
+    {
+      "question": "地区动销吨位对比",
+      "expect": {
+        "metric": "tonnageByRegion",
+        "route": "SELECT c.region, round(sum(s.tonnage_mt),4) FROM fact_sellout_monthly s JOIN dim_customer c USING (customer_id) WHERE s.tonnage_mt >= 0 GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "区域维度直接从 dim_customer 取，不经视图。各区域之和必须等于总吨位（D3 复算）。"
+    },
+    {
+      "question": "地区稀奶油占比",
+      "expect": {
+        "metric": "creamShareByRegion",
+        "route": "SELECT c.region, round(sum(s.tonnage_mt) FILTER (WHERE s.category_id='cream') / sum(s.tonnage_mt) * 100, 4) FROM fact_sellout_monthly s JOIN dim_customer c USING (customer_id) WHERE s.tonnage_mt >= 0 GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "区域占比：分子分母同一批行，一条 SQL 算完，所以不受分组方式影响。"
+    },
+    {
+      "question": "销售负责人动销吨位",
+      "expect": {
+        "metric": "tonnageByRep",
+        "route": "SELECT r.rep_label_zh, round(sum(s.tonnage_mt),4) FROM fact_sellout_monthly s JOIN dim_customer c USING (customer_id) JOIN dim_rep r ON r.rep_id = c.rep_id WHERE s.tonnage_mt >= 0 GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "按**客户归属人**汇总（客户 → 销售）。各销售之和必须等于总吨位。"
+    },
+    {
+      "question": "销售负责人增量贡献毛利",
+      "expect": {
+        "metric": "didGpByRep",
+        "route": "SELECT rep_label_zh, round(sum(did_gp),2) FROM v_kpi_did_by_rep GROUP BY 1"
+      },
+      "_why": "换一种聚合路径（视图内已按人一行，这里再按人合一次）。⚠️ 它证明「指标的求和对」，不证明 DID 代数对——后者对的是植入真值。"
+    },
+    {
+      "question": "销售负责人增量吨位",
+      "expect": {
+        "metric": "didMtByRep",
+        "route": "SELECT rep_label_zh, round(sum(did_mt),4) FROM v_kpi_did_by_rep GROUP BY 1"
+      },
+      "_why": "与 didGpByRep 同源，换成吨位。两者排序不一致说明毛利结构不同。"
+    },
+    {
+      "question": "增量拆分对账差额",
+      "expect": {
+        "metric": "didSplitGap",
+        "route": "SELECT round((SELECT sum(did_gp) FROM v_kpi_did_by_rep) - (SELECT did_gp FROM v_kpi_incremental_gp), 2)"
+      },
+      "_why": "差额本身是结论：按销售求和与全期合计应只差两级舍入。若跑到千元级，说明两套口径分叉了。"
+    },
+    {
+      "question": "销售负责人提案数",
+      "expect": {
+        "metric": "proposalsByRep",
+        "route": "SELECT r.rep_label_zh, count(*) FROM fact_proposal p JOIN dim_rep r ON r.rep_id = p.rep_id WHERE NOT p.is_shadow GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "按**提案发起人**汇总，与动销吨位的归属人不是同一个问题。"
+    },
+    {
+      "question": "销售负责人采纳率",
+      "expect": {
+        "metric": "adoptionRateByRep",
+        "route": "SELECT r.rep_label_zh, round(count(*) FILTER (WHERE p.status_zh='已采纳')::numeric / nullif(count(*) FILTER (WHERE p.delivered_date IS NOT NULL),0) * 100, 4) FROM fact_proposal p JOIN dim_rep r ON r.rep_id = p.rep_id WHERE NOT p.is_shadow GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "分母只认已交付。未回的提案进分母会让人均采纳率普遍偏低，而那与提案质量无关。"
+    },
+    {
+      "question": "销售负责人拜访次数",
+      "expect": {
+        "metric": "visitsByRep",
+        "route": "SELECT r.rep_label_zh, count(*) FROM fact_visit v JOIN dim_rep r ON r.rep_id = v.rep_id GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "按拜访执行人汇总，含重复录入的行——这正是要与其他指标并排看的原因。"
+    },
+    {
+      "question": "客户动销吨位排名",
+      "expect": {
+        "metric": "tonnageByCustomer",
+        "route": "SELECT c.customer_name_zh, round(sum(s.tonnage_mt),4) FROM fact_sellout_monthly s JOIN dim_customer c USING (customer_id) WHERE s.tonnage_mt >= 0 GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "客户维度用于看集中度。图只画前若干名，但这条路线的分组是完整的。"
+    },
+    {
+      "question": "SKU 动销吨位",
+      "expect": {
+        "metric": "tonnageBySku",
+        "route": "SELECT k.sku_label_zh, round(sum(s.tonnage_mt),4) FROM fact_sellout_monthly s JOIN dim_sku k USING (sku_id) WHERE s.tonnage_mt >= 0 GROUP BY 1",
+        "tolerance": 0.005
+      },
+      "_why": "产品维度：量落在哪个品上。低毛利 SKU 冲量是风险表点名的反模式。"
+    }
+  ],
+  "_gaps": [
+    {
+      "metrics": [
+        "creamTonnageByMonth",
+        "didGpByMonth",
+        "weightedProgress"
+      ],
+      "why": "时间桶指标的键是时间戳（编译侧 '2025-01-01T00:00:00+00:00'），手写路线返回 date 类型（'2025-01-01'）。check_samples 的行比较按字符串键对齐，两种形态永远不相等 —— 让它「通过」只能靠 to_char 拼一个假时间戳，那是在迁就比较器而不是在验证数字。所以这三条不设第二条路线，改为由 D3 恒等式覆盖（月度之和 = 全期合计、各批次之和 = 全期合计）。"
+    },
+    {
+      "metrics": [
+        "didIncrementalGp",
+        "didMtTotal",
+        "didGpByBatch",
+        "didMtByBatch"
+      ],
+      "why": "DID 的第二条路线要么重写整个反事实基线（那是在门禁里再实现一遍视图，两处都会错时它们一起错），要么对着同一个视图换一种聚合（那只证明指标求和没错，不证明 DID 代数没错）。所以这里只做后者，并在 _why 里写明它证明到哪一层；DID 代数本身对的是植入真值（220.0 万 → 221.8 万，回收 100.84%，见 ANALYSIS.md），不是对一条 SQL。"
+    }
+  ]
+}

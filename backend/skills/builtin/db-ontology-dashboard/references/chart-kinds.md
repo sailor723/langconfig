@@ -1,6 +1,8 @@
-# The ten panel kinds
+# The panel kinds
 
-Pick the smallest kind that shows the finding. Every value comes from a compiled metric; the page only
+Pick the smallest kind that shows the finding. `bar` / `stacked` / `donut` / `map` were added
+after a real build produced nine charts that could not be read (see rules.md L11–L14); which
+question each kind answers is in `design-and-order.md`. Every value comes from a compiled metric; the page only
 lays out. Column names below refer to the rows a metric returns: `[key1, key2?, value]`.
 
 | kind | shows | declaration needs | gate |
@@ -16,6 +18,10 @@ lays out. Column names below refer to the rows a metric returns: `[key1, key2?, 
 | `treemap` | 2-key sum as area | `metric` (2 keys), `null_label` | `D1` two keys; NULL cell grey |
 | `parallel` | 2+ scalars side by side, **no difference** | `metrics[]` (all scalar) | `D1` one row each |
 | `hole` | a declared gap | `missing`, optional `requires`, `measurable_now` | `D4` still refuses |
+| `bar` | horizontal comparison, label on the left | `metric` (1 key), `limit`, optional `details[]` | `D1` one key; `limit` prints the un-drawn count |
+| `stacked` | total per key, split by a second key | **`metric` (1 key) + `stacked_by` (2 keys)** | `D1` metric one key, `stacked_by` two keys |
+| `donut` | parts of a whole, total in the centre | `metric` (1 key) | `D1` one key; slices over the cap fold into 「其余」 |
+| `map` | tile choropleth by region | `metric` (1 key), `tiles: {region: [row, col]}` | `D1` one key; unknown regions named, not dropped |
 
 ## When a kind is the honest choice
 

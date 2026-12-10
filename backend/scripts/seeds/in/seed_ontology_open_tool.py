@@ -86,6 +86,17 @@ def _profile_summary(folder):
         return {"profile": candidates[0].name, "error": "unreadable: %s" % exc}
     dsn = d.get("dsn") or {}
     guard = d.get("guard") or {}
+    # SAMPLES ARE NOT IN THE SETTINGS FILE. They live in a sibling `samples.json`, so
+    # `len(d.get("samples"))` reported 0 for every real ontology while `check_samples` was green
+    # on 41 of them (measured 2026-12-10, cream_pilot). The agent reads this line first and then
+    # decides whether the profile owns its questions yet; a 0 there reads as "nothing gated".
+    samples = d.get("samples")
+    if not isinstance(samples, list) or not samples:
+        try:
+            _spec = _json.loads((candidates[0].parent / "samples.json").read_text(encoding="utf-8"))
+            samples = _spec.get("samples") if isinstance(_spec, dict) else _spec
+        except Exception:
+            samples = []
     return {
         "profile": candidates[0].name,
         "title": d.get("title"),
@@ -98,7 +109,7 @@ def _profile_summary(folder):
                    "default_window_days") if k in guard},
         "big_tables": list((guard.get("big_tables") or {}) or []) or None,
         "features": d.get("features") or {},
-        "samples": len(d.get("samples") or []),
+        "samples": len(samples or []),
         "aliases": len(d.get("aliases") or {}),
     }
 

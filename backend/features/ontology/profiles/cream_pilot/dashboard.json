@@ -1,0 +1,1142 @@
+{
+  "_doc": "cream_pilot 看板，章节照 `~/Downloads/03 首期商业试点方案.html` 自己的结构：一·判定 → 二/三·时间轴与名单 → 四·度量体系（结果/结构/过程/数据四层）→ 第四节的四小项。文档体裁的内容（闸门、运营节奏、治理决策权、资源假设、风险登记册、扩展决策、交付物）不进看板。",
+  "version": 26,
+  "ontology": "cream_pilot",
+  "title": "烘焙稀奶油扩品卖进 · 首期商业试点",
+  "subtitle": "按方案十节重排：判定 → 时间轴与名单 → 度量体系四层 → 进度考核归集截尾",
+  "events": [
+    {
+      "at": "2027-01-19",
+      "id": "batch1",
+      "label": "批次 1 上线",
+      "metric": "didGpByMonth",
+      "note": "每两周一批。批次之间不可直接比较：早期批次跑满全年，末批只跑了部分月份。"
+    },
+    {
+      "at": "2027-02-02",
+      "id": "batch2",
+      "label": "批次 2 上线",
+      "metric": "didGpByMonth",
+      "note": "该批有一家客户在运行期书面退出；方案明确不得用同层客户替换。"
+    },
+    {
+      "at": "2027-02-16",
+      "id": "batch3",
+      "label": "批次 3 上线",
+      "metric": "didGpByMonth",
+      "note": ""
+    },
+    {
+      "at": "2027-03-02",
+      "id": "batch4",
+      "label": "批次 4 上线",
+      "metric": "didGpByMonth",
+      "note": "方案点明的局限：末批没有同期对照，它的效应只能靠「早批 vs 末批上线前」反向估计。"
+    }
+  ],
+  "policy": [
+    {
+      "id": "gp_attainment",
+      "label": "增量贡献毛利达成率",
+      "metric": "gpTargetAttainment",
+      "op": "<",
+      "value": 100,
+      "confirmed": true,
+      "why": "方案判定表：增量贡献毛利要达到财务分解目标（{gpTargetAmount} 元，审批人记在该行内）才算成功。判红条件写成「低于」，因为这条声明描述的是红线的另一侧。"
+    },
+    {
+      "id": "adoption_floor",
+      "label": "提案采纳率",
+      "metric": "adoptionRate",
+      "op": "<",
+      "value": 50,
+      "assumed": true,
+      "why": "门槛的值是本会话的假设（见本条 value）：方案没有给采纳率的数字门槛。它只标出「有条件成功」的分岔口。"
+    },
+    {
+      "id": "conversion_floor",
+      "label": "食谱转化率",
+      "metric": "recipeConversionRate",
+      "op": "<",
+      "value": 30,
+      "assumed": true,
+      "why": "方案风险表把「食谱转不了应用」列为首要风险，但没有给数字门槛。这个下限是本会话假设（见本条 value）。"
+    },
+    {
+      "id": "split_guard",
+      "label": "增量拆分对账差额",
+      "metric": "didSplitGap",
+      "op": ">",
+      "value": 1,
+      "assumed": true,
+      "why": "按销售求和与全期合计只应差两级舍入（实测分级）。差额超过一元即判红——那时是口径分叉，不是舍入。上限一元是本会话的判据，须由财务 BP 核定。"
+    },
+    {
+      "id": "rule_r6",
+      "label": "退役配方不得被新提案默认调用",
+      "metric": "lateRetiredCalls",
+      "op": ">",
+      "value": 0,
+      "confirmed": true,
+      "why": "方案 R6 的硬规则。判据是「退役之后仍引用」（{lateRetiredCalls}），不是「引用退役版本」（{retiredBomCalls}）。"
+    }
+  ],
+  "briefing": {
+    "headline": "经营分析先问「谁在贡献」：全期增量贡献毛利 {didIncrementalGp} 元，达成率 {gpTargetAttainment}；按客户归属人拆开后，各销售之和与全期的差额是 {didSplitGap} 元（两级舍入，不是口径差）。再看结构：稀奶油占三品类动销 {creamShare}，加权相对原始抬升 {weightUpliftPct}。谁在推进：{proposalsTotal} 份提案、采纳率 {adoptionRate}、食谱转化率 {recipeConversionRate}。**结论必须与数据可信度一起读**：压货 {stuffedCustomerMonths} 个客户月、未登记促销 {unregisteredPromoMonths} 个客户月、对账告警 {flaggedReconRows} 组。",
+    "claims": [
+      {
+        "id": "who_contributes",
+        "verdict_by": "gp_attainment",
+        "text": "**钱是按人挣出来的，但归属要按客户算。** 增量贡献毛利 {didIncrementalGp} 元，达成率 {gpTargetAttainment}；按客户归属人拆开后，各销售之和与全期合计相差 {didSplitGap} 元。",
+        "note": "这句话里有刻意选择的地方：其一是**不把总量按比例摊给销售**（那只能造出排名，不能反映谁在推进）；其二是**归属按客户而不是按提案发起人**——提案谁写是过程，盘子谁管是结果。归属链与发起链在库里都有，本板都给。"
+      },
+      {
+        "id": "contributing_mix",
+        "text": "**贡献的结构比总额更能说明可持续性。** 稀奶油占三品类动销 {creamShare}，加权与原始的抬升幅度差 {weightUpliftPct}；SKU 层看，量集中在少数几个品上。",
+        "note": "低毛利 SKU 冲量是方案风险表点名的反模式：品类合计好看、SKU 结构变差，就是「冲量伪装成达标」。所以产品维度必须画出来，而不是只给品类合计。"
+      },
+      {
+        "id": "who_drives",
+        "verdict_by": "adoption_floor",
+        "text": "**过程层解释结果层为什么长成这样。** {proposalsTotal} 份提案已交付 {deliveredProposals} 份、已采纳 {adoptedProposals} 份；到期判定的 {judgedProposals} 份里转化 {convertedProposals} 份。",
+        "note": "转化判定按方案期满才做，所以已判定数远小于提案总数，差额是「还没到期」而不是「漏判」。按人比采纳率时要看分母：只认已交付，未回的不进分母。"
+      },
+      {
+        "id": "data_trust",
+        "text": "**数据层决定上面的结论能不能用：** 压货的客户月 {stuffedCustomerMonths} 个、未登记促销的客户月 {unregisteredPromoMonths} 个、三源对账偏差超阈值的组数 {flaggedReconRows} 组。",
+        "note": "压货的处置是「吨位只从动销取」；未登记促销只能剔除不能校正；对账告警的月份该组源不参与判定。这些都是已经发生的扣减，不是风险提示。"
+      },
+      {
+        "id": "governance",
+        "verdict_by": "rule_r6",
+        "text": "**治理上有一处真实违规：** 配方库在役物料行 {inForceRecipeLines} 条，{retiredBomCalls} 份提案引用了退役版本，其中 {lateRetiredCalls} 份是在退役之后才发起的。",
+        "note": "引用退役版本本身不是违规（提案可能发起于退役之前），违规是「退役之后还在引用」。把前者当违规数会让维护人背不属于自己的责任；只报后者又看不出退役版本仍在被引用。"
+      }
+    ],
+    "cannot_see": [
+      "**为什么客户拒绝**：CRM 没有拒绝理由字段，只有结果。所以本板无法回答「因为价格被拒了多少次」。",
+      "**单位吨收入**：方案点名的「收入 ÷ 总吨位」要按吨位加权（两列相乘再求和），本版按名拒绝，缺口在这里点名而不是硬算算术平均。",
+      "**促销的净拉动**：未登记的促销只能剔除、不能校正，因为登记表里没有力度与起止。",
+      "**门店级销量**：动销到客户粒度、不到门店，所以「连锁里哪几家店进了新配方」在本库里没有答案。",
+      "**竞品实际吨位**：只有竞品渗透率这条估算，所以「抢了对手多少」只能推理，不能数出来。"
+    ],
+    "next": "按扩展决策顺序处置：**①** 把压货的 {stuffedCustomerMonths} 个客户月与未登记促销的 {unregisteredPromoMonths} 个客户月的处置写进流程；**②** 补齐 {lateRetiredCalls} 份越线提案的配方版本（唯一一处治理违规，改动成本最低）；**③** 把食谱转化率 {recipeConversionRate} 与提案周期一起挂进月度复盘——方案风险表说的「转不了应用」，只有它们能持续盯住。",
+    "tables": [
+      {
+        "metric": "didGpByRep",
+        "key_columns": 1,
+        "columns": [
+          "销售负责人",
+          "增量贡献毛利（元）"
+        ],
+        "hide_value": false,
+        "caption": "增量按客户归属人逐条：各人之和与全期合计只差两级舍入"
+      },
+      {
+        "metric": "didGpByBatch",
+        "key_columns": 1,
+        "columns": [
+          "批次",
+          "增量贡献毛利（元）"
+        ],
+        "hide_value": false,
+        "caption": "同一笔增量按批次拆：两种拆法的和必须相等（差额有独立指标）"
+      }
+    ],
+    "flow": {
+      "kind": "flow",
+      "legend": "单位：份。第一层问「有没有交付」，第二层问「交付后有没有被采纳」——未回既不是已拒绝也不是已交付，所以它单独一支。",
+      "nodes": [
+        {
+          "id": "all",
+          "label": "全部提案",
+          "tone": "neutral",
+          "detail": {
+            "message": "{proposalsTotal} 份提案（已排除影子期试跑）。第一层问「有没有交付」，不是「有没有采纳」。",
+            "metrics": [
+              "proposalsTotal"
+            ],
+            "source": "fact_proposal，排除 is_shadow"
+          }
+        },
+        {
+          "id": "delivered",
+          "label": "① 已交付",
+          "tone": "neutral",
+          "detail": {
+            "message": "{deliveredProposals} 份有交付日。未回不是已交付：没有交付日的提案既不能进分子也不能进分母。",
+            "metrics": [
+              "deliveredProposals"
+            ],
+            "source": "delivered_date IS NOT NULL"
+          }
+        },
+        {
+          "id": "undelivered",
+          "label": "① 未交付／未回",
+          "tone": "bad",
+          "detail": {
+            "message": "{undeliveredProposals} 份没有交付日。拒绝理由在数据里根本不存在，所以只能说「没回」。",
+            "metrics": [
+              "undeliveredProposals"
+            ],
+            "source": "delivered_date IS NULL"
+          }
+        },
+        {
+          "id": "adopted",
+          "label": "② 已采纳",
+          "tone": "ok",
+          "detail": {
+            "message": "{adoptedProposals} 份已采纳，采纳率 {adoptionRate}。过程层不进验收，它解释结果层。",
+            "metrics": [
+              "adoptedProposals",
+              "adoptionRate"
+            ],
+            "source": "status_zh = 已采纳"
+          }
+        },
+        {
+          "id": "not_adopted",
+          "label": "② 交付未采纳",
+          "tone": "bad",
+          "detail": {
+            "message": "{deliveredNotAdopted} 份交付但未采纳。与已采纳之和必须等于已交付。",
+            "metrics": [
+              "deliveredNotAdopted"
+            ],
+            "source": "delivered_date IS NOT NULL 且 status_zh ≠ 已采纳"
+          }
+        }
+      ],
+      "links": [
+        {
+          "from": "all",
+          "to": "delivered",
+          "metric": "deliveredProposals"
+        },
+        {
+          "from": "all",
+          "to": "undelivered",
+          "metric": "undeliveredProposals"
+        },
+        {
+          "from": "delivered",
+          "to": "adopted",
+          "metric": "adoptedProposals"
+        },
+        {
+          "from": "delivered",
+          "to": "not_adopted",
+          "metric": "deliveredNotAdopted"
+        }
+      ]
+    }
+  },
+  "kpis": [
+    {
+      "metric": "didIncrementalGp",
+      "group": "谁在贡献",
+      "label": "增量贡献毛利",
+      "note": "验收口径的绝对额。它是估计值不是实测值：基线由「上线前的动销均值 × 对照组当月指数」给出。"
+    },
+    {
+      "metric": "gpTargetAttainment",
+      "group": "谁在贡献",
+      "label": "目标达成率",
+      "note": "增量贡献毛利 ÷ 财务分解目标。"
+    },
+    {
+      "metric": "didSplitGap",
+      "group": "谁在贡献",
+      "label": "拆分对账差额",
+      "note": "按销售求和 − 全期合计。它不是「应该为为零」的恒等式，而是被看见的差额：分级是舍入，千元级才是口径分叉。"
+    },
+    {
+      "metric": "creamTonnage",
+      "group": "谁在贡献",
+      "label": "稀奶油动销吨位",
+      "note": "只从动销取，不从出货取——后者含压货。"
+    },
+    {
+      "metric": "allTonnage",
+      "group": "谁在贡献",
+      "label": "三品类总吨位",
+      "note": "所有比较图的分母。"
+    },
+    {
+      "metric": "creamShare",
+      "group": "结构",
+      "label": "稀奶油吨位占比",
+      "note": "稀奶油吨位 ÷ 三品类总吨位。结果层还没动时，这是唯一能看见扩品的信号。"
+    },
+    {
+      "metric": "weightUpliftPct",
+      "group": "结构",
+      "label": "加权抬高幅度",
+      "note": "加权 ÷ 原始吨位。占权重的那部分按原始算等于默认平权。"
+    },
+    {
+      "metric": "proposalsTotal",
+      "group": "推进",
+      "label": "提案数",
+      "note": "排除影子期试跑的提案数。"
+    },
+    {
+      "metric": "adoptionRate",
+      "group": "推进",
+      "label": "提案采纳率",
+      "note": "判定的第二依据：增量达下沿而采纳率低，方案判有条件成功。"
+    },
+    {
+      "metric": "recipeConversionRate",
+      "group": "推进",
+      "label": "食谱转化率",
+      "note": "分母是已判定的提案，不是全部提案。"
+    },
+    {
+      "metric": "convertedProposals",
+      "group": "推进",
+      "label": "已转化提案",
+      "note": "四信号齐备才算转化；上架不等于转化。"
+    },
+    {
+      "metric": "visitsTotal",
+      "group": "推进",
+      "label": "拜访次数",
+      "note": "含重复录入的行，要与采纳率并排看。"
+    },
+    {
+      "metric": "stuffedCustomerMonths",
+      "group": "数据可信",
+      "label": "压货的客户月",
+      "note": "出货显著高于动销的客户月数。"
+    },
+    {
+      "metric": "unregisteredPromoMonths",
+      "group": "数据可信",
+      "label": "未登记促销的客户月",
+      "note": "有折扣但促销表里没有登记，只能剔除。"
+    },
+    {
+      "metric": "flaggedReconRows",
+      "group": "数据可信",
+      "label": "对账告警组数",
+      "note": "三源偏差超阈值的组数（月 × 源对）。"
+    },
+    {
+      "metric": "lateRetiredCalls",
+      "group": "治理",
+      "label": "退役后仍引用",
+      "note": "违规判据是「退役之后仍引用」，不是「引用退役版本」。"
+    }
+  ],
+  "panels": [
+    {
+      "id": "verdict_map",
+      "kind": "composition",
+      "section": "① 一 · 判定：这次试点算不算成功",
+      "section_hint": "方案第一节把判定写成条件式（成功 / 有条件成功 / 未达 / 必须停），并规定只有「任一数据源被证实系统性失真」才是一级硬停。这一节给判定依据，红线逐条声明性质。",
+      "title": "判定对象：客户四色状态（方案第三节）",
+      "question": "判定要看的那批客户，按月分在四色里各有多少？",
+      "metric": "customerStateByColor",
+      "null_label": "（未判定）",
+      "hovertip": "四色之和 = 客户月总数（守恒，门禁复算）",
+      "note": "方案第三节：客户状态按月分四色滚动，**其中蓝灯不进结果层分母**。这张图是判定的对象，不是判定本身：四色之和必须等于客户月总数——对不上就说明有一行没颜色，而那会让分母的扣减算错。"
+    },
+    {
+      "id": "batch_customers",
+      "kind": "bar",
+      "section": "② 二/三 · 时间轴与名单",
+      "section_hint": "方案第二、三节：M0→M12 的批次排期、名单与抽签（可复现）、分层只决定提案深度、客户四色每月滚动（蓝灯不进 DID 分母）、观察客户的原因四分类与占比上限。",
+      "title": "批次排期：各批客户数（方案第二节）",
+      "question": "各批上线几家客户？",
+      "metric": "batchCustomersDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "batchExits",
+          "label": "退出数"
+        }
+      ],
+      "note": "方案第二节的客户数一列。批次之间不可直接比较（跑的月数不同），但「每批几家」是排期事实。悬停看退出数与对照关系：**末批无同期对照**（作为最终状态），这点要在终评声明。",
+      "risks": [
+        "R9"
+      ]
+    },
+    {
+      "id": "stratum_depth",
+      "kind": "stacked",
+      "section": "② 二/三 · 时间轴与名单",
+      "section_hint": "方案第二、三节：M0→M12 的批次排期、名单与抽签（可复现）、分层只决定提案深度、客户四色每月滚动（蓝灯不进 DID 分母）、观察客户的原因四分类与占比上限。",
+      "title": "提案深度：按客户分层（方案三）",
+      "question": "各分层的提案深度分布是否符合规则？",
+      "metric": "proposalsByStratumDim",
+      "stacked_by": "proposalsByStratumDepthDim",
+      "limit": 8,
+      "note": "方案：**分层只决定提案深度，不决定上线先后**。A 类走全案、C 类简案或延后；若某层深度分布与该规则不符，说明提案配额执行走样（风险 R3）。两级键＝分层 × 深度，柱高是该层提案数。",
+      "risks": [
+        "R3"
+      ]
+    },
+    {
+      "id": "state_reason",
+      "kind": "bar",
+      "section": "② 二/三 · 时间轴与名单",
+      "section_hint": "方案第二、三节：M0→M12 的批次排期、名单与抽签（可复现）、分层只决定提案深度、客户四色每月滚动（蓝灯不进 DID 分母）、观察客户的原因四分类与占比上限。",
+      "title": "观察客户的原因分布（方案第三节）",
+      "question": "观察客户集中在哪类原因上？",
+      "metric": "stateReasonCount",
+      "limit": 8,
+      "note": "方案的观察客户原因是四分类，且**「销售时间不允许」有单独上限**（占比不得超过三分之一，且须给出恢复排期）。所以这个分布不是描述，是合规检查。绿状态没有原因分类，已排除——否则会造出一根「无原因」巨柱。"
+    },
+    {
+      "id": "did_by_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "增量贡献毛利：按销售负责人",
+      "question": "{didIncrementalGp} 元里，各销售分别贡献多少？",
+      "metric": "didGpByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "didMtByRepDim",
+          "label": "增量吨位"
+        },
+        {
+          "metric": "tonnageByRepDim",
+          "label": "盘子吨位"
+        }
+      ],
+      "hovertip": "按客户归属人归集；口径与按批次逐字同源",
+      "note": "**这是「销售业绩」唯一站得住的算法**：不是把总量按比例摊，而是同一套反事实基线换个归集维度——所以各人之和与全期合计**相等**（差额有独立指标盯着）。归属取**客户归属人**，不取提案发起人：业绩看盘子，不看谁写的提案。"
+    },
+    {
+      "id": "rep_batch_stack",
+      "kind": "stacked",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "增量贡献毛利：按销售、按批次堆叠",
+      "question": "各销售的增量，是各批均匀挣来的，还是靠末批冲上来的？",
+      "metric": "didGpByRepDim",
+      "stacked_by": "didGpByRepBatch",
+      "limit": 8,
+      "hovertip": "柱高 = 该销售合计，段高 = 批次构成",
+      "note": "并排图看不出「各批均匀」与「末批冲高」的差别，堆叠柱一眼看出。图上柱高与该销售的总增量一致——按人与按批次的和相等，差额有独立指标。",
+      "risks": [
+        "R9"
+      ]
+    },
+    {
+      "id": "transfer_sensitivity",
+      "kind": "kpi",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "敏感性口径：剔除被转客户后的增量（方案第三节）",
+      "question": "把被转移的客户剔掉，增量还成立吗？",
+      "metric": "didGpExTransfer",
+      "hovertip": "方案要求终评做这条敏感性分析，差额非零即须在报告中声明",
+      "details": [
+        {
+          "metric": "transferredCustomers",
+          "label": "被转移客户数"
+        },
+        {
+          "metric": "didGpTransferGap",
+          "label": "与全口径的差额"
+        }
+      ],
+      "note": "方案要求终评另做「剔除被转客户」的敏感性分析，若剔除后结论反转须在报告中声明。**含与不含相等本身就是结论**：说明结论不依赖被转客户。悬停看被转移客户数与差额——本期为 {transferredCustomers} 家。",
+      "risks": [
+        "R9"
+      ]
+    },
+    {
+      "id": "did_by_mt",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "增量吨位：按销售负责人",
+      "question": "各销售的增量吨位是多少？",
+      "metric": "didMtByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "didGpByRepDim",
+          "label": "增量毛利"
+        }
+      ],
+      "hovertip": "与上一张同源，换成吨位",
+      "note": "与上一张并排看才有信息：**两张图的排序不一致**，说明增量落在不同毛利结构的客户上——吨位少而金额多的人，做的是高毛利客户。只看其中一张会得出相反的结论。"
+    },
+    {
+      "id": "batch_donut",
+      "kind": "donut",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "增量贡献毛利：批次构成",
+      "question": "这笔增量在各批次之间是怎么分布的？",
+      "metric": "didGpByBatchDisplay",
+      "hovertip": "环心是合计；每片标百分比",
+      "note": "**饼图只在「单一维度、整体的一部分」时才比柱状好**，这里正好是：批次是穷尽的，四片加起来就是全期增量。片数少，比角度看得清；片数一多就该换柱状——所以面板会自己把超出上限的折成「其余」。"
+    },
+    {
+      "id": "gp_by_month",
+      "kind": "series",
+      "render": "line",
+      "section": "③ 四 · 结果层（唯一验收口径）",
+      "section_hint": "方案第四节结果层：增量贡献毛利是**唯一验收口径**。它是 DID 估计值，不是账面数。",
+      "title": "增量贡献毛利按月",
+      "question": "增量是按月稳定产出，还是集中在某几个月？",
+      "metric": "didGpByMonth",
+      "note": "按月的口径是「所有已上线批次的当月增量之和」，所以月份越往后参与的批次越多、这个数天然走高。**它不能判断效果是否在增强**：竖线是各批上线时点，开头那段是校准期。"
+    },
+    {
+      "id": "region_map",
+      "kind": "map",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "动销吨位：区域地图",
+      "question": "量集中在哪几个区？",
+      "metric": "tonnageByRegion",
+      "details": [
+        {
+          "metric": "creamShareByRegion",
+          "label": "该区稀奶油占比"
+        }
+      ],
+      "tiles": {
+        "华北": [
+          0,
+          2
+        ],
+        "东北": [
+          0,
+          3
+        ],
+        "西北": [
+          1,
+          1
+        ],
+        "华中": [
+          1,
+          2
+        ],
+        "华东": [
+          1,
+          3
+        ],
+        "西南": [
+          2,
+          1
+        ],
+        "华南": [
+          2,
+          2
+        ]
+      },
+      "note": "**瓦片地图，不是地理地图。** 仓库里没有省份 GeoJSON，手描轮廓会让人读到并不存在的地界——那是「一张像地图的图」。瓦片地图保留了阴影图真正的用途（一眼看出哪个区高哪个区低），只丢掉我们无法提供的几何。色阶按本图数据自身的范围取，所以图与数不会脱钩；悬停可看该区稀奶油占比。"
+    },
+    {
+      "id": "tonnage_mix",
+      "kind": "donut",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "三品类动销吨位构成",
+      "question": "{allTonnage} MT 里，稀奶油占多少？",
+      "metric": "tonnageByCategoryDim",
+      "null_label": "（未判定）",
+      "hovertip": "各品类之和 = 总吨位（守恒，门禁复算）",
+      "note": "分母是三品类的动销合计，不是全部营业额，也不是出货——出货含压货。"
+    },
+    {
+      "id": "gp_per_mt",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "每吨贡献毛利：按品类",
+      "question": "卖哪个品类更划算？它与考核权重是同一件事吗？",
+      "metric": "gpPerMtByCategory",
+      "details": [
+        {
+          "metric": "weightByCategory",
+          "label": "年度权重"
+        },
+        {
+          "metric": "gmRateByCategory",
+          "label": "毛利率"
+        }
+      ],
+      "note": "**权重与每吨毛利不是同一件事，图上一眼就能看出来。** 权重按**毛利率**派生：稀奶油 {weightByCategory:稀奶油}、芝士 {weightByCategory:芝士}、黄油 {weightByCategory:黄油}；而每吨贡献毛利是**毛利率 × 单价**，分别是 {gpPerMtByCategory:稀奶油}、{gpPerMtByCategory:芝士}、{gpPerMtByCategory:黄油} 元/MT。芝士的毛利率低但单价高，所以它的每吨毛利与稀奶油的差距远小于权重差距。看懂这点才知道：「多卖稀奶油」是结构选择，「多卖芝士」是金额选择。悬停可看权重与毛利率。",
+      "risks": [
+        "R2"
+      ]
+    },
+    {
+      "id": "sku_bar",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "动销吨位：按 SKU（产品维度）",
+      "question": "量落在哪几个产品上？",
+      "metric": "tonnageBySkuDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "tonnageByCategory",
+          "label": "品类合计（全公司）"
+        }
+      ],
+      "hovertip": "只画前若干名，其余未画（分组总数在页脚）",
+      "note": "**这一张是「冲量伪装成达标」的照妖镜。** 品类合计好看而 SKU 结构变差，意味着量被低毛利 SKU 拉起来了——方案风险表把这个列为反模式，所以产品维度必须能看见，而不是只给品类合计。图只画前几名，因为分组太多画成柱子就不可读了；未画的部分不改口径。",
+      "risks": [
+        "R2"
+      ]
+    },
+    {
+      "id": "cream_share_region",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "稀奶油占比：按区域",
+      "question": "各区域的稀奶油占比是多少？",
+      "metric": "creamShareByRegion",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "tonnageByRegion",
+          "label": "该区吨位"
+        }
+      ],
+      "hovertip": "与吨位那一张是一对：吨位看盘子，占比看结构",
+      "note": "**大区吨位高但占比低，说明那里卖的还是芝士与黄油。** 占比才是「扩品正在发生」的证据；把它与区域吨位并排看，才能区分「盘子在长」与「结构在变」。"
+    },
+    {
+      "id": "cust_stack",
+      "kind": "stacked",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "客户吨位：按品类堆叠",
+      "question": "各家客户靠哪个品类撑起来的？",
+      "metric": "tonnageByCustomerDim",
+      "stacked_by": "tonnageByCustomerCategory",
+      "limit": 8,
+      "hovertip": "柱高 = 该客户合计，段高 = 品类构成",
+      "note": "大客户是靠黄油撑起来的，还是靠稀奶油？**这决定下一步该谈什么**：靠黄油的大客户，扩品是「加品类」；靠稀奶油的是「往深做配方」。也顺带回答集中度问题——前几名占比高但结构是黄油，那不叫扩品成功。"
+    },
+    {
+      "id": "region_stack",
+      "kind": "stacked",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "区域吨位：按品类堆叠",
+      "question": "各区域的量，分别由哪些品类构成？",
+      "metric": "tonnageByRegion",
+      "stacked_by": "tonnageByRegionCategory",
+      "limit": 8,
+      "hovertip": "柱高 = 该区合计，段高 = 品类构成",
+      "note": "并排画两张图（区域总量 + 品类构成）读者要在脑子里做除法；堆叠柱把这步省掉，一眼看出「华南的量是稀奶油撑起来的」还是「靠黄油撑起来的」。各柱之和仍等于总吨位。"
+    },
+    {
+      "id": "cream_trend",
+      "kind": "series",
+      "render": "line",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "稀奶油动销吨位按月",
+      "question": "稀奶油吨位在上线前后是怎么变的？",
+      "metric": "creamTonnageByMonth",
+      "note": "领先信号的时间形状：结果层的增量要等批次上线才计入，而稀奶油吨位当月就能看出来。若上线之后没有抬升，说明扩品没发生。",
+      "risks": [
+        "R8"
+      ]
+    },
+    {
+      "id": "gp_cat_donut",
+      "kind": "donut",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "全期毛利额：品类构成",
+      "question": "{gpTotal} 元毛利里，各品类占多少？",
+      "metric": "gpByCategory",
+      "hovertip": "环心是合计；每片标百分比",
+      "note": "**它和吨位构成不是一回事。** 稀奶油吨位占比加权 MT 分项多，毛利额占比接近一半——因为毛利率与单价共同决定每吨毛利。看利润用这张，不能拿吨位占比替代。"
+    },
+    {
+      "id": "gp_region_map",
+      "kind": "map",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "全期毛利额：区域地图",
+      "question": "毛利集中在哪几个区？",
+      "metric": "gpByRegion",
+      "tiles": {
+        "华北": [
+          0,
+          2
+        ],
+        "东北": [
+          0,
+          3
+        ],
+        "西北": [
+          1,
+          1
+        ],
+        "华中": [
+          1,
+          2
+        ],
+        "华东": [
+          1,
+          3
+        ],
+        "西南": [
+          2,
+          1
+        ],
+        "华南": [
+          2,
+          2
+        ]
+      },
+      "note": "与第①节的区域吨位地图成对看：**吨位看盘子，毛利看真金**。某个区吨位不低但毛利不高，说明它卖的是低毛利品类或低价成交。"
+    },
+    {
+      "id": "gp_w_region",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "加权毛利额：按区域",
+      "question": "剔掉品类结构之后，哪个区贡献更大？",
+      "metric": "gpWeightedByRegion",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "gpByRegion",
+          "label": "原始毛利额"
+        },
+        {
+          "metric": "gpMixByRegion",
+          "label": "结构效应"
+        }
+      ],
+      "note": "**加权 = 毛利额 × 品类年度权重**。权重按毛利率派生（稀奶油 {weightByCategory:稀奶油}、芝士 {weightByCategory:芝士}、黄油 {weightByCategory:黄油}），所以这一步把品类毛利率差异折算掉了：加权后各类每吨的含金量被拉平，比的是「按重要性折算后的贡献」。**不做加权，卖黄油多的区域天然吃亏**，跨区比较就变成比谁卖得贵。悬停看原始毛利额与结构效应。"
+    },
+    {
+      "id": "gp_w_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "加权毛利额：按销售负责人",
+      "question": "谁的盘子更值钱？",
+      "metric": "gpWeightedByRep",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "gpByRep",
+          "label": "原始毛利额"
+        },
+        {
+          "metric": "didGpByRepDim",
+          "label": "其中试点增量"
+        }
+      ],
+      "note": "悬停看原始额与试点增量——存量（原始）、公平存量（加权）、增量（试点）一起读，才知道这个人是「吃老本」还是「在做增长」。"
+    },
+    {
+      "id": "gp_mix_bar",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "结构效应：各区域的品类结构增益",
+      "question": "哪些区的毛利是靠品类结构撑起来的？",
+      "metric": "gpMixByRegion",
+      "limit": 8,
+      "hovertip": "加权毛利 − 原始毛利 = 品类结构带来的增益",
+      "note": "**这张图把「结构差异」从「经营差异」里剥出来。** 正数说明该区卖的品类权重高于平均（偏稀奶油），负数说明偏黄油。它回答的是容易被误读的问题：某个区毛利高，是因为卖得好，还是因为它本来就在卖更值钱的品类。"
+    },
+    {
+      "id": "gp_by_rep_bar",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "全期毛利额：按销售负责人",
+      "question": "各销售管的盘子里，账面毛利是多少？",
+      "metric": "gpByRep",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "didGpByRepDim",
+          "label": "其中试点增量"
+        }
+      ],
+      "note": "用途是看毛利集中度而不是排名：前几家占比过高意味着这门生意依赖少数客户，一期试点结束就不可持续。"
+    },
+    {
+      "id": "gp_cust_bar",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 结构层（领先信号与结构）",
+      "section_hint": "方案第四节结构层：稀奶油吨位占比与单位吨收入是领先信号与诊断。利润表（全期毛利额）也在这一层呈现——存量口径，与增量分开写。",
+      "title": "全期毛利额：客户 Top-N",
+      "question": "毛利集中在哪几家客户身上？",
+      "metric": "gpByCustomerDim",
+      "limit": 10,
+      "note": "用途是看**毛利集中度**而不是排名：前几家占比过高意味着这门生意依赖少数客户，一期试点结束就不可持续。图上只画前若干名，其余未画（分组总数在页脚）。"
+    },
+    {
+      "id": "proposals_by_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "提案数：按销售负责人",
+      "question": "各销售提了多少份提案？",
+      "metric": "proposalsByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "adoptionRateByRepDim",
+          "label": "该人采纳率"
+        }
+      ],
+      "hovertip": "按提案发起人，不是客户归属人",
+      "note": "**这里的归属人换了**：提案按发起人，动销按客户归属。两组人常常不是同一批——写提案多的人不一定盘子大，盘子大的人不一定写提案。把口径混在一起，就会得出「某人不干活」或「某人业绩差」的错误结论。",
+      "risks": [
+        "R3"
+      ]
+    },
+    {
+      "id": "adoption_by_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "采纳率：按销售负责人",
+      "question": "各销售的提案采纳率是多少？",
+      "metric": "adoptionRateByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "proposalsByRepDim",
+          "label": "该人提案数"
+        }
+      ],
+      "hovertip": "分母只认已交付",
+      "note": "分母只认**已交付**：把未回的提案塞进分母会让人均采纳率普遍偏低，而那与提案质量无关。与提案数并排看：提案多而采纳率低是「量大质低」，提案少而采纳率高是「挑着做」。"
+    },
+    {
+      "id": "visits_by_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "拜访次数：按销售负责人",
+      "question": "各销售跑了多少次拜访？",
+      "metric": "visitsByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "adoptionRateByRepDim",
+          "label": "该人采纳率"
+        }
+      ],
+      "hovertip": "含重复录入的行",
+      "note": "拜访次数**含重复录入**，所以它天然虚高。它只有与采纳率、转化率并排读才有意义：跑得多而采纳低，是「跑了但没谈成事」，不是勤奋。"
+    },
+    {
+      "id": "tonnage_by_rep",
+      "kind": "bar",
+      "render": "bar",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "动销吨位：按销售负责人（盘子）",
+      "question": "各销售管的盘子有多大？",
+      "metric": "tonnageByRepDim",
+      "limit": 8,
+      "details": [
+        {
+          "metric": "proposalsByRepDim",
+          "label": "该人提案数"
+        }
+      ],
+      "hovertip": "按客户归属人汇总全品类动销",
+      "note": "这是**盘子**（全品类动销吨位），与第①节的**增量**并非同一问题：盘子大而增量小，说明基数大但扩品没做起来；盘子小而增量大才是有机增长。两张图必须分开画。"
+    },
+    {
+      "id": "rep_bubble",
+      "kind": "bubble",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "销售三维对照：质、量、规模",
+      "question": "谁的推进质量高、谁的量更大、谁管得更宽？",
+      "x": "adoptionRateByRepDim",
+      "y": "didGpByRepDim",
+      "size": "customersByRepDim",
+      "allow_missing": true,
+      "note": "**气泡图的价值在第三维**：横轴是质（采纳率）、纵轴是量（增量毛利）、大小是规模（名下客户数）。柱状图只能比单根轴，所以「量大质低」与「量小质高」在柱状里长得一样，在这里是右下与左上之分。各通道都按同一批键取数，缺项会被画成空心并在页脚计数，不静默丢。"
+    },
+    {
+      "id": "depth_mix",
+      "kind": "donut",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "提案按深度分布",
+      "question": "{proposalsTotal} 份提案里，深案与浅案各多少？",
+      "metric": "proposalsByDepth",
+      "note": "先看分布再看采纳率。方案按客户分层分配提案深度：高价值客户走全案，低价值走简案。深案与浅案的采纳率不在同一量级。",
+      "risks": [
+        "R3"
+      ]
+    },
+    {
+      "id": "conversion",
+      "kind": "kpi",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "食谱转化率：上架不等于转化",
+      "question": "{judgedProposals} 份到期判定里，有多少真正转化了？",
+      "metric": "recipeConversionRate",
+      "hovertip": "分母是已判定的提案，不是全部提案",
+      "note": "转化判定按期满才做，所以分母是 {judgedProposals} 份而不是 {proposalsTotal} 份；没到期的不该进分母。**四信号齐备才算转化**——客户把配方放上菜单但卖不动，销量信号就不成立。已转化 {convertedProposals} 份。",
+      "risks": [
+        "R1"
+      ]
+    },
+    {
+      "id": "visit_coverage",
+      "kind": "bar",
+      "section": "③ 四 · 过程层（不进验收，解释用）",
+      "section_hint": "方案第四节过程层：提案数、采纳率、提案周期、拜访率、有效拜访率、食谱转化率。**不进验收**，只用于解释结果层。",
+      "title": "拜访覆盖率：按销售负责人（方案过程层）",
+      "question": "各销售名下客户里，有多少被有效拜访过？",
+      "metric": "visitCoverageByRep",
+      "limit": 8,
+      "note": "方案过程层点名的「拜访率」。**分母是客户清单，不是拜访次数**：有有效拜访的客户数 ÷ 名下客户数。这样它才是覆盖率，而不是活动量。"
+    },
+    {
+      "id": "trust_stuffed",
+      "kind": "kpi",
+      "section": "③ 四 · 数据层（可信度守门）",
+      "section_hint": "方案第四节数据层：三源偏差率、压货标记数。这一层是可信度守门，它的门槛比别处高——方案把系统性失真列为唯一致命停。",
+      "title": "压货：出货比动销多出来的那些客户月",
+      "question": "有多少客户月的出货显著高于动销？",
+      "metric": "stuffedCustomerMonths",
+      "hovertip": "超过阈值即计入；这是吨位只从动销取的理由",
+      "note": "压货的处置是口径选择，不是数据清洗：本板所有吨位都从动销取，所以它不影响结构层与结果层。若改用出货复算，这些 {stuffedCustomerMonths} 个客户月会把结果层虚高。",
+      "risks": [
+        "R7"
+      ]
+    },
+    {
+      "id": "trust_promo",
+      "kind": "kpi",
+      "section": "③ 四 · 数据层（可信度守门）",
+      "section_hint": "方案第四节数据层：三源偏差率、压货标记数。这一层是可信度守门，它的门槛比别处高——方案把系统性失真列为唯一致命停。",
+      "title": "未登记促销：有折扣、促销表里却没有",
+      "question": "有多少客户月有折扣但没有促销登记？",
+      "metric": "unregisteredPromoMonths",
+      "hovertip": "只能剔除，不能校正",
+      "note": "方案对促销的处置不是禁止，而是促销登记与拆分比对。这些没登记的折扣只能剔除、不能还原：登记表里没有力度与起止。",
+      "risks": [
+        "R5"
+      ]
+    },
+    {
+      "id": "trust_recon",
+      "kind": "kpi",
+      "section": "③ 四 · 数据层（可信度守门）",
+      "section_hint": "方案第四节数据层：三源偏差率、压货标记数。这一层是可信度守门，它的门槛比别处高——方案把系统性失真列为唯一致命停。",
+      "title": "三源对账：对不上的地方有几处",
+      "question": "三组源之间有几处偏差超过阈值？",
+      "metric": "flaggedReconRows",
+      "hovertip": "粒度是「月 × 源对」，不按月份去重",
+      "note": "同组源在同月的告警算一处，月中多组源同时告警就是多处。**不能按月份去重**——去重会把多处对不上压成一处。",
+      "risks": [
+        "R4",
+        "R10"
+      ]
+    },
+    {
+      "id": "recon_dev",
+      "kind": "series",
+      "section": "③ 四 · 数据层（可信度守门）",
+      "section_hint": "方案第四节数据层：三源偏差率、压货标记数。这一层是可信度守门，它的门槛比别处高——方案把系统性失真列为唯一致命停。",
+      "title": "三源偏差率按月（方案数据层）",
+      "question": "各月的对账偏差有多大？",
+      "metric": "reconDevByMonth",
+      "render": "line",
+      "note": "方案数据层点名的「三源偏差率」。**取当月最坏的一组源对**——偏差是比率，跨源对相加没有意义，而「这个月数据可不可信」由最坏的那组决定。",
+      "risks": [
+        "R10"
+      ]
+    },
+    {
+      "id": "progress_target_actual",
+      "kind": "series",
+      "section": "④ 四 · 进度、考核、归集、截尾",
+      "section_hint": "方案第四节 月度加权进度（s_m → T_m → A_m → 偏差率 → 三级阈值）、第四节 考核联动（增量与加权 MT 的组合）、第四节 三层归集（**不重复计分**）、第四节 转化判定按期满（**待判定不计入失败**）。",
+      "title": "月度加权进度：应有 vs 实际（方案第四节）",
+      "question": "当月应有进度与实际达成差多少？",
+      "metric": "progressActualByMonth",
+      "render": "line",
+      "note": "方案第四节：年度目标按季节系数 s_m 分摊到月得到 T_m，A_m 是当月增量贡献毛利。应有与实际一起读才看得出是「目标定高了」还是「实际掉队了」。**开头那段是校准期**，方案明确不作检讨。",
+      "risks": [
+        "R8"
+      ]
+    },
+    {
+      "id": "progress_band",
+      "kind": "donut",
+      "section": "④ 四 · 进度、考核、归集、截尾",
+      "section_hint": "方案第四节 月度加权进度（s_m → T_m → A_m → 偏差率 → 三级阈值）、第四节 考核联动（增量与加权 MT 的组合）、第四节 三层归集（**不重复计分**）、第四节 转化判定按期满（**待判定不计入失败**）。",
+      "title": "月度进度档位分布（方案第四节）",
+      "question": "各月里，各档位各占几个？",
+      "metric": "progressBandCount",
+      "note": "方案第四节 的阈值已落成档位列：提示 / 检讨 / 升级 / 核对 / 正常，另加校准期。这张分布就是「有多少个月需要检讨」的答案。",
+      "risks": [
+        "R8"
+      ]
+    },
+    {
+      "id": "score_components",
+      "kind": "kpi",
+      "section": "④ 四 · 进度、考核、归集、截尾",
+      "section_hint": "方案第四节 月度加权进度（s_m → T_m → A_m → 偏差率 → 三级阈值）、第四节 考核联动（增量与加权 MT 的组合）、第四节 三层归集（**不重复计分**）、第四节 转化判定按期满（**待判定不计入失败**）。",
+      "title": "考核分构成：增量与加权 MT 的组合（方案第四节）",
+      "question": "考核分是多少？它由哪些分项构成？",
+      "metric": "scoreWeighted",
+      "details": [
+        {
+          "metric": "scoreGpComponent",
+          "label": "增量毛利分项"
+        },
+        {
+          "metric": "scoreMtComponent",
+          "label": "加权 MT 分项"
+        }
+      ],
+      "note": "方案第四节的权重：增量贡献毛利额与按品类加权的 MT。**若平权计分，销售会用黄油冲量**——加权之后卖稀奶油明显更划算。这张卡不画柱，因为合成结果就是单值；分项在悬停里。",
+      "hovertip": "增量贡献毛利分项 + 加权 MT 分项",
+      "risks": [
+        "R2"
+      ]
+    },
+    {
+      "id": "level_rollup",
+      "kind": "bar",
+      "section": "④ 四 · 进度、考核、归集、截尾",
+      "section_hint": "方案第四节 月度加权进度（s_m → T_m → A_m → 偏差率 → 三级阈值）、第四节 考核联动（增量与加权 MT 的组合）、第四节 三层归集（**不重复计分**）、第四节 转化判定按期满（**待判定不计入失败**）。",
+      "title": "三层考核归集：客户经理（方案第四节）",
+      "question": "各客户经理归集了多少毛利？",
+      "metric": "didGpByManager",
+      "limit": 8,
+      "note": "方案第四节：**增量只归集到客户经理**，上级看到的是下属客户清单的汇总——各层是汇总视图，不是各自的奖金。所以这张图只画客户经理层；把各层画进同一张柱状图，读者会以为那是各人的业绩。各层之和 ≠ 全期合计，明细见表格。"
+    },
+    {
+      "id": "pending",
+      "kind": "kpi",
+      "section": "④ 四 · 进度、考核、归集、截尾",
+      "section_hint": "方案第四节 月度加权进度（s_m → T_m → A_m → 偏差率 → 三级阈值）、第四节 考核联动（增量与加权 MT 的组合）、第四节 三层归集（**不重复计分**）、第四节 转化判定按期满（**待判定不计入失败**）。",
+      "title": "待判定的提案：截尾数据（方案第四节）",
+      "question": "{proposalCountInCohort} 份提案里，还有多少没到期判定？",
+      "metric": "pendingJudgements",
+      "note": "方案第四节：M10 之后提出的提案在试点期内判不了，**须标「待判定」而不计入失败**，终评要说明未到期提案的数量与占比。这个数就是截尾量——把它算成失败，转化率会被系统性低估。"
+    },
+    {
+      "id": "gov_retired",
+      "kind": "kpi",
+      "section": "⑤ 八 · 治理与风险（R6 退役配方）",
+      "section_hint": "方案第八节风险登记册的配方库条目：配方无法被正确调用、过期配方仍在使用。处置是条目带来源与失败案例、按月回顾、退役配方不得被新提案默认调用。",
+      "title": "配方库治理：退役版本还在被引用",
+      "question": "有几份提案在配方退役之后仍然引用退役版本？",
+      "metric": "lateRetiredCalls",
+      "hovertip": "违规判据是「退役之后仍引用」",
+      "note": "配方库在役物料行 {inForceRecipeLines} 条。**{retiredBomCalls} 份提案引用了退役版本，其中只有 {lateRetiredCalls} 份越线**——其余提案发起于退役之前，属于合法历史。",
+      "risks": [
+        "R6"
+      ]
+    }
+  ],
+  "identities": [
+    {
+      "label": "品类吨位之和 = 总吨位",
+      "grouped": "tonnageByCategory",
+      "whole": "allTonnage",
+      "width": 1
+    },
+    {
+      "label": "区域吨位之和 = 总吨位",
+      "grouped": "tonnageByRegion",
+      "whole": "allTonnage",
+      "width": 1
+    },
+    {
+      "label": "销售吨位之和 = 总吨位",
+      "grouped": "tonnageByRep",
+      "whole": "allTonnage",
+      "width": 1
+    },
+    {
+      "label": "SKU 吨位之和 = 总吨位",
+      "grouped": "tonnageBySku",
+      "whole": "allTonnage",
+      "width": 1
+    },
+    {
+      "label": "各批次增量毛利之和 = 全期增量",
+      "grouped": "didGpByBatch",
+      "whole": "didIncrementalGp",
+      "width": 1
+    },
+    {
+      "label": "月度增量毛利之和 = 全期增量",
+      "grouped": "didGpByMonth",
+      "whole": "didIncrementalGp",
+      "width": 1
+    },
+    {
+      "label": "提案按深度之和 = 提案总数",
+      "grouped": "proposalsByDepth",
+      "whole": "proposalsTotal",
+      "width": 1
+    },
+    {
+      "label": "加权毛利合计 = 毛利合计 + 品类结构效应合计",
+      "equals": "gpWeightedTotal",
+      "sum_of": [
+        "gpTotal",
+        "gpMixTotal"
+      ]
+    }
+  ],
+  "columns": 2,
+  "no_filterable_dimension": true,
+  "_no_filterable_dimension_note": "本板不做交互式筛选：任何筛选都会把样本切到个位数。要按渠道或分层切，正确做法是把粒度做细并落成一张新视图——那是结构改动，不是加下拉框。",
+  "holes": [],
+  "strict_numbers": true,
+  "_strict_numbers_note": "本板启用严格数字规则：每个计数必须写成占位符，中文数字同样算手打。",
+  "risks": {
+    "R1": "食谱无法转化为终端客户应用",
+    "R2": "MT 指标平权计分，销售靠黄油冲量",
+    "R3": "提案产能有限且分配失当",
+    "R4": "CRM 靠导出与人工整理",
+    "R5": "促销与非促销效果混淆",
+    "R6": "配方库治理失效",
+    "R7": "压货与单据造假",
+    "R8": "季节错位导致误判",
+    "R9": "末批无同期对照",
+    "R10": "数据源系统性失真（唯一致命停）"
+  }
+}
