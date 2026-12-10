@@ -173,5 +173,30 @@
       "check_samples",
       "check_dashboard"
     ]
+  },
+  "esg_labor_v1": {
+    "why": "ESG 劳工与人权窄切片：20 个可得分主张、2 站点、mock 数据集。三门全部适用并已各自跑绿（structure 145 / samples ALL PASS / dashboard 70）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_labor_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL，8/8 一致）另行手工跑过，不是跳过。",
+    "profile": [
+      "check_structure",
+      "check_samples",
+      "check_dashboard"
+    ]
+  },
+  "cream_pilot": {
+    "why": "首期商业试点（烘焙稀奶油扩品卖进）：21 张表 + 13 个视图、35 条已声明指标（原先 12 个 KPI 视图一条都没建模，S1f 判红）、首个看板。四门全部适用并已各自跑绿：structure 387 / samples ALL PASS（28 条） / dashboard 152 / R 家族（编译结果 vs 手写 SQL，逐条比对，truth.json 就在 profile 目录里）。**R 家族的 T1（教程）与窗口门禁报 NOT RUN 并逐条列出**：本 profile 不带手写教程（工作台自行派生），也没有指标声明 :supportsSlot :TimeWindow —— 这两条是「没跑」不是「跑过」。",
+    "profile": [
+      "check_structure",
+      "check_samples",
+      "check_dashboard",
+      "check_ontology_generic"
+    ]
+  },
+  "esg_os_v1": {
+    "why": "esg_os_v1：ESG 战略 OS 项目经营（半导体智能装备）。与 esg_labor_v1 同一库、两个本体——那一页问「合规能得几分」，这一页问「这个项目现在能不能继续，凭什么」。三门全部适用并已各自跑绿（structure / samples / dashboard）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_os_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL）另行手工跑过，不是跳过。",
+    "profile": [
+      "check_structure",
+      "check_samples",
+      "check_dashboard"
+    ]
   }
 }

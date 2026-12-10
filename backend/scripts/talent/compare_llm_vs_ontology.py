@@ -161,15 +161,31 @@ def build_prompt(cards: list[str], cv_text: str, iv_note: str) -> str:
 
 
 def call_llm(prompt: str, max_tokens: int = 4000) -> tuple[str, float]:
+    """调模型。默认 DeepSeek；设了 TALENT_LLM_* 就走别的 OpenAI 兼容端点（本地 Ollama 就是本地模式）。
+
+        TALENT_LLM_BASE_URL=http://127.0.0.1:11434/v1  TALENT_LLM_MODEL=qwen2.5:3b \
+            python -m scripts.talent.llm_judge_all --jd 品质经理 --limit 3
+
+    为什么允许切换：短名单本身**不读 LLM**（`judge_all` 是纯规则），LLM 只填 soft/capability 那一格；
+    所以"用本地小模型跑一遍"是安全的冒烟测试 —— 代价是它给出的 capability 判定质量低，
+    而这批判定在 `basis: llm` 里标着来源，不会混进硬阈值。
+    """
+    import os
+
     from config import Settings
     s = Settings()
-    if not s.DEEPSEEK_API_KEY:
+    base = (os.getenv("TALENT_LLM_BASE_URL") or s.DEEPSEEK_API_BASE).rstrip("/")
+    model = os.getenv("TALENT_LLM_MODEL") or "deepseek-chat"
+    key = os.getenv("TALENT_LLM_API_KEY") or s.DEEPSEEK_API_KEY
+    local = "deepseek" not in base
+    if not key and not local:
         raise SystemExit("没有 DEEPSEEK_API_KEY —— 这个对比必须真调模型,不能假装")
-    body = json.dumps({"model": "deepseek-chat", "temperature": 0, "max_tokens": max_tokens,
+    body = json.dumps({"model": model, "temperature": 0, "max_tokens": max_tokens,
                        "messages": [{"role": "user", "content": prompt}]}).encode()
-    req = urllib.request.Request(f"{s.DEEPSEEK_API_BASE.rstrip('/')}/chat/completions", data=body,
-                                 headers={"Authorization": f"Bearer {s.DEEPSEEK_API_KEY}",
-                                          "Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(f"{base}/chat/completions", data=body, headers=headers)
     t0 = time.time()
     with urllib.request.urlopen(req, timeout=240) as r:
         out = json.loads(r.read())["choices"][0]["message"]["content"]

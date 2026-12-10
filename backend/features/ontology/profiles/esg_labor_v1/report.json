@@ -1,0 +1,323 @@
+{
+  "_doc": "esg_labor_v1 的报告声明（document genre）。渲染器：backend/scripts/build_ontology_report.py。规矩与看板一致：散文里只有 {指标} 占位符，不许手打数字（中文计数同样不许），表格的行就是指标自己的行。看板回答「现在能不能下结论」，报告回答「这个结论凭什么、缺的证据在哪」。",
+  "title": "ESG 劳工与人权评估 · 制造业窄切片",
+  "badge": "第三版 · 与看板同一套口径 · 数据由确定性生成器造",
+  "subtitle": "小企业版问卷 ｜ 社会（S）类已评估 ｜ 环境（E）与治理（G）未纳入计分 ｜ 政策逐项去向与站点落地 ｜ 按名拒绝的数在正文里点名",
+  "footer": "本报告每个数字都来自库里数出来的结果，不含手打数字。红线门限值写在看板上（逐条标注了「文档给定」与「本次假设」），本报告只给本期实测值，不复制门限——门限复制两处，迟早会漂。",
+  "kpis": [
+    {
+      "metric": "claimCreditRate",
+      "label": "主张得分率",
+      "note": "已得分主张 ÷ 全部必答主张"
+    },
+    {
+      "metric": "policyEffectiveRate",
+      "label": "政策要求通过率",
+      "note": "按「政策 × 站点」逐格判定"
+    },
+    {
+      "metric": "siteCoverage",
+      "label": "站点覆盖率",
+      "note": "已覆盖的政策站点槽位 ÷ 全部槽位"
+    },
+    {
+      "metric": "trainingCoverage",
+      "label": "健康与安全培训覆盖",
+      "note": "分母含承包商"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "一、这次评了什么：范围与主张",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "本轮用小企业版问卷：全卷 {questionnaireQuestions} 题、覆盖 {questionnaireThemes} 个主题；落在本切片范围内的是 {questionsInScope} 题、对应 {themeCount} 个主题。可得分主张共 {requiredClaims} 条，按类型分成政策、行动、KPI 三段，见下表。**范围是可数的**：没有列进来的题目不是「没做好」，是这次根本不在范围内。"
+        },
+        {
+          "kind": "table",
+          "metric": "requiredClaimsByType",
+          "columns": [
+            "主张类型",
+            "条数"
+          ],
+          "hide_value": false,
+          "note": "政策 / 行动 / KPI 三段，合计等于应申报评分项数。这张表就是工作量本身：主张逐条数出来，不是按题估。"
+        },
+        {
+          "kind": "table",
+          "metric": "claimsByQuestion",
+          "columns": [
+            "题目",
+            "该题的主张数"
+          ],
+          "hide_value": false,
+          "note": "一行一题，条数是该题的可勾选项数（已排除「不适用」「尚未监测」这类逃生选项）。"
+        },
+        {
+          "kind": "callout",
+          "text": "**环境与治理这次没有评估**（主张数见第七节）。它们不是零分，是未评估——两件事在报告里的写法必须不同：零分意味着我们查了、没通过；未评估意味着我们没有查。"
+        }
+      ]
+    },
+    {
+      "heading": "二、结论：社会（S）类评了多少、通过了多少",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "{requiredClaims} 条必答主张里，{creditedClaims} 条得分，得分率 {claimCreditRate}。**分子换集合不改分母**：率的分母是全部必答主张，不是「被检查过的那部分」——把分母换成已检查的集合，任何评估都能算出好看的分数。"
+        },
+        {
+          "kind": "table",
+          "metric": "claimsByOutcome",
+          "columns": [
+            "得分状态",
+            "主张数"
+          ],
+          "hide_value": false,
+          "note": "各状态之和必须等于应申报评分项数。这条等式由看板复核，报告只呈现它。"
+        },
+        {
+          "kind": "table",
+          "metric": "creditedClaimsByType",
+          "columns": [
+            "主张类型",
+            "已得分条数"
+          ],
+          "hide_value": false,
+          "note": "按类型看已得分：政策、行动、KPI 三段的缺口不同，对应的改进动作也不同（补文件、补执行、补实测值）。"
+        },
+        {
+          "kind": "prose",
+          "text": "换个切法看同一批得分：按题目看得分率，见下表。**同一批事实的另一切法**，不是新的口径——分组之和恒等于未分组的总数。"
+        },
+        {
+          "kind": "table",
+          "metric": "creditRateByQuestion",
+          "columns": [
+            "题目编号",
+            "该题得分率"
+          ],
+          "hide_value": false,
+          "note": "率不可跨题相加，所以这里给的是逐题的率，不是合计。合计只有一处，在上面。"
+        }
+      ]
+    },
+    {
+      "heading": "三、政策逐项去向：从发文到通过",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "政策维度的判定粒度是「政策 × 站点」：{policyTopicCount} 项政策 × {siteCount} 个站点 = {policyGridCells} 格。写入了政策的 {policyWrittenCells} 格，最终通过（政策存在 + 有具体承诺 + 证据在时效内）的 {policyEffectiveCells} 格，通过率 {policyEffectiveRate}。**写入了不等于通过**：写一份没有承诺对象的政策，在评分表里拿不到分。"
+        },
+        {
+          "kind": "table",
+          "metric": "policyCellsByResult",
+          "columns": [
+            "格子结果",
+            "格数"
+          ],
+          "hide_value": false,
+          "note": "结果互斥且穷尽，合计等于格子总数。这张表回答的是「掉在哪一关」，不是「掉了多少」。"
+        },
+        {
+          "kind": "table",
+          "metric": "policyCellsByTopicResult",
+          "columns": [
+            "政策主题",
+            "结果",
+            "格数"
+          ],
+          "hide_value": false,
+          "note": "政策 × 结果的交叉：每项政策的去向集中在这一张表里，比逐条读散文快。"
+        },
+        {
+          "kind": "subhead",
+          "text": "逐项通过率"
+        },
+        {
+          "kind": "table",
+          "metric": "policyEffectiveRateByTopic",
+          "columns": [
+            "政策主题",
+            "该政策通过率"
+          ],
+          "hide_value": false,
+          "note": "每项政策的通过率单独给：把它们平均成「政策通过率」，会把「某项全挂」与「各项各挂一半」读成同一件事。"
+        }
+      ]
+    },
+    {
+      "heading": "四、政策在各站点的落地",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "站点覆盖率的分子是**已覆盖的政策站点槽位**（{coveredPolicySlotCount} / {policySlotCount}），结果是 {siteCoverage}。这个率的形状是乘数：某项政策在某站点没落地，拿到的不是「少几分」，而是那格直接没有。"
+        },
+        {
+          "kind": "table",
+          "metric": "policyEffectiveByTopicSite",
+          "columns": [
+            "政策主题",
+            "站点",
+            "判定"
+          ],
+          "hide_value": false,
+          "note": "矩阵读法：空白不是缺数据，是缺口——那些空格正是站点复查要问的东西。"
+        },
+        {
+          "kind": "callout",
+          "text": "**政策可以在某站点有效、在另站点不存在**，这两件事彼此独立。ESG 审核问的不是「集团有没有写这份文件」，而是「该站点是否真的被管住」——所以判定粒度必须是「政策 × 站点」，不能按政策平均。"
+        }
+      ]
+    },
+    {
+      "heading": "五、人员与培训：谁被覆盖了",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "编制口径：全部 {workforceHeadcount} 人，其中承包商 {contractorHeadcount} 人，承包商占比 {contractorShare}。**承包商进分母**：评分表没有把他们排除在外，而制造业的外包安装与调试正是买方审计高频问项。只报正式员工的那版覆盖率，等于把这个缺口藏进口径里。"
+        },
+        {
+          "kind": "table",
+          "metric": "workforceByType",
+          "columns": [
+            "员别",
+            "编制人数"
+          ],
+          "hide_value": false,
+          "note": "按员别分组，合计等于编制总人数。分母只有一处来源，所有「按人算」的率都走它。"
+        },
+        {
+          "kind": "prose",
+          "text": "健康与安全培训的覆盖率是 {trainingCoverage}（受训 {hsTrainedAtSlot} / 应训 {workforceAtSlot}）。这个数低于「只算员工」的那一版，差额就是承包商。"
+        },
+        {
+          "kind": "table",
+          "metric": "trainedByProgramWorkforce",
+          "columns": [
+            "培训/评估程序",
+            "员别",
+            "受训人数"
+          ],
+          "hide_value": false,
+          "note": "程序 × 员别的交叉：这里能看出某个程序是「没做」还是「只做了一半人」。"
+        },
+        {
+          "kind": "table",
+          "metric": "untrainedByProgramWorkforce",
+          "columns": [
+            "培训/评估程序",
+            "员别",
+            "缺口人数"
+          ],
+          "hide_value": false,
+          "note": "缺口 = 应训 − 受训。承包商整列数值相同，说明是系统性缺口而不是偶发遗漏。"
+        },
+        {
+          "kind": "callout",
+          "text": "**不同缺口对应的改进动作完全不同**：有的要把人送去培训，有的要把项目本身跑起来（根本没有执行记录）。合并成单一比率会同时掩盖它们，所以这里逐项给。"
+        }
+      ]
+    },
+    {
+      "heading": "六、证据与文件预算",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "证据链的粒度是「主张 × 文件 × 页码」：共 {evidenceLinks} 条引证，其中带页码的 {pageLinkedEvidenceCount} 条。**文件数不等于引证数**：同一份文件被塞进多个回答时，引证变多，文件没变。把它们混起来，「还剩几份」就会算错。"
+        },
+        {
+          "kind": "prose",
+          "text": "文件预算：上限 {documentCap} 份，已用 {documentsUsed} 份，余量 {documentsRemaining} 份；政策类文件里已超时效的 {expiredPolicyDocuments} 份。**上限是评分表给定的事实**，不是我们的设定——所以它必须是能算出来的数，改一处就全线跟着变。"
+        },
+        {
+          "kind": "callout",
+          "text": "**文件库已经顶满。** 这是治理维度拿不到任何证据的直接原因：没有剩余配额，就提交不了治理文书，也就没有治理证据可判。配额与治理未评估这两件事在数据里是同一件事。"
+        }
+      ]
+    },
+    {
+      "heading": "七、环境与治理：未评估，不是零分",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "环境类可得分主张 {claimsEnvCount} 条、治理类 {claimsGovCount} 条，**都没有评估**。治理这一层我们还把台账建了出来：{govClaimsModeled} 条治理主张逐条列出，其中无证据的 {govClaimsWithoutEvidence} 条。台账存在的意义是让「没有证据」可数，而不是让读者相信我们查过了。"
+        },
+        {
+          "kind": "table",
+          "metric": "govClaimsByIssue",
+          "columns": [
+            "治理小议题",
+            "主张数"
+          ],
+          "hide_value": false,
+          "note": "问卷的治理题混混装了反腐败与信息安全两组小议题；分不开就会把「信息安全管理差」读成「反腐败差」。"
+        },
+        {
+          "kind": "table",
+          "metric": "govClaimReview",
+          "columns": [
+            "题目",
+            "小议题",
+            "主张",
+            "记录数"
+          ],
+          "hide_value": false,
+          "note": "逐条台账。切分依据是选项编号——它同时是台账里的来源编号，所以筛选条件与来源是同一串字符，可以逐字复核。"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**主题分**：按名拒绝。需要评分表的分块权重与覆盖率乘数，而覆盖率档位的边界未公布——没有边界就没法把覆盖率换算成乘数。",
+            "**EcoVadis 总分**：按名拒绝。总分是主题分的加权和，权重档位到百分数的映射同样不在手上文档里。",
+            "**治理得分**：按名拒绝。治理证据全无，硬算只会得到零分，而零分是「治理不行」这个我们没做过的断言。",
+            "**按人头加权的覆盖率**：按名拒绝。加权版必然落在覆盖率档位的边界上，而边界未公布。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "八、首期边界与红线",
+      "blocks": [
+        {
+          "kind": "prose",
+          "text": "这一版的边界是点名写下的：只做劳工与人权主题；不做主题分、总分、外部舆情监控、认证分、后续周期的改善循环、Endorsements，也不做外部资料抓取。**边界不写清，读者就会以为这些都被覆盖了**——那比缺功能更贵。"
+        },
+        {
+          "kind": "prose",
+          "text": "红线本期实测：主张得分率 {claimCreditRate}、站点覆盖率 {siteCoverage}、剩余文件配额 {documentsRemaining} 份、治理无证据主张 {govClaimsWithoutEvidence} 条。门限值本身写在看板上，逐条标注了哪些是文档给定、哪些是本次假设——**门限只写一处**：复制进报告，两处迟早会漂。"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "**主张得分率低于下限即红**：本期已越线，这条门限是本次假设（评分表没有给分率门限）。",
+            "**站点覆盖率低于下限即红**：本期已越线，门限同样是假设。",
+            "**剩余文件配额为零即红**：本期已触线，这条是评分表的硬事实（单次评估的文件上限）。",
+            "**治理主张有证据才算通过**：本期无证据，所以治理得分的按名拒绝是结论，不是缺口。"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "九、这份报告读不到的东西",
+      "blocks": [
+        {
+          "kind": "list",
+          "items": [
+            "**主题分与总分的合成**：分块权重与覆盖率档位边界都不在手上文档里，所以本报告只出能算出来的数（得分率、政策通过率、覆盖率、培训覆盖）。",
+            "**环境与治理的实际表现**：两者均未评估，所以我们只给范围与缺口，不给评价。",
+            "**趋势**：本版只有单个评估周期，没有别的时点，「变好」「变差」都无从谈起。",
+            "**外部舆情监控**：需要外部新闻与制裁名单数据源，手上只有方法论文档、没有数据。",
+            "**认证分**：属其他主题，不在本切片；且 mock 里不伪造 ISO 证书。",
+            "**项目经营层**：阶段、门禁、双口径、价值分层、退出红线不在这张板——那些事在同一套业务事实的另外一页（项目经营看板），也就是另一份报告。"
+          ]
+        },
+        {
+          "kind": "callout",
+          "text": "**这份报告与项目经营报告的分工。** 这一页问「合规上能得几分、缺的证据在哪」；那一页问「这个项目现在能不能继续、凭什么」。两页读同一库、互不复述结论——把两件事压在一起时，读者会拿得分率当项目状态。"
+        }
+      ]
+    }
+  ]
+}

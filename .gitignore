@@ -181,6 +181,8 @@ docs/system-architecture/*
 !docs/system-architecture/data-agent.docx
 !docs/system-architecture/data-agent.html
 !docs/system-architecture/data-agent.pdf
+!docs/talent/CURATION.md
+
 # Specs and tickets written by the to-spec / to-tickets skills
 !docs/specs/
 !docs/specs/**
@@ -327,3 +329,19 @@ work/talent/.run-step.lock
 # 客户交付物：打包 zip 与解包目录不进 git（GitHub 单文件上限 100MB；team-4 的 zip 有 133MB）
 client/*/unzipped/
 client/*/*.zip
+# PII vault：代号↔原文的映射与访问日志。永不入库、永不被 agent 读到。
+pii_vault/
+
+# ── 本轮新增的两条排除（2026-12-10）──────────────────────────────────────────────────────────
+# `cases/` 是外部材料（EcoVadis 评分表 / 360° Watch 分册 PDF / 教材 epub / 同业名单），
+# 版权不归本仓库，且 22 MB。它们是**输入**，不是产物：本仓库提交的是由它们派生出来的声明与说明。
+cases/
+
+# 答案锚点：`work/` 下的那份**不进 git**——它是本地复核用的对照表，进了仓库，
+# 门禁就从「独立复核」退化成「索引一个答案文件」。结论以 `work/*/PLAN.md` 与报告正文为准。
+#
+# 注意一个例外：`profiles/<key>/truth.json` 是**本体自带的**答案锚点，与 `samples.json` 里
+# 写着的期望值同类（`check_ontology_generic` 读的就是它），所以它跟着 profile 一起提交。
+# 两者的区别是位置：`work/` 是人的工作台，`profiles/<key>/` 是被发布的声明。
+work/**/truth.json
+work/**/*.truth.json

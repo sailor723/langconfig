@@ -131,6 +131,7 @@ See `docs/` for architecture and design documentation:
 | `docs/system-architecture/db-tools-review.md` | 数据库工具盘点与整理：DDL/DML/查询/元数据/校验/LangGraph 编译图查询，重复入口与保留理由 |
 | `docs/talent/` | 招聘流水线（talent）：`PROCESS.md` 是五步流程的唯一权威，`decisions/` 是决定与理由，`reviews/` 是一次性复盘，`archive/` 是已被取代的过程稿（只读） |
 | `docs/installation/lan-access.md` | Letting other people use this instance over the network: the LAN gate, the /signin page and its sessions, what stays shared, and why per-user data is a rebuild |
+| `docs/talent/CURATION.md` | **PII 清洗（Curator）**：策略怎么派生（`pii_policy.yaml` ← field_schema × requirement_library）、确定性层（`curate_cv.py`：剥图/代名化/泛化）、门禁（`check_pii.py` 四条断言）、Curator agent 的边界（只出 proposals，不碰 raw 与 vault）、实测漏检与已知缺口 |
 | `docs/system-architecture/REFACTORING.md` | Backend refactor status (god-module splits, verification methodology) |
 | `docs/system-architecture/OKF_MINIMAL_PROFILE.md` | OKF knowledge-bundle profile (local-only, not committed) |
 | `docs/system-architecture/PAGEINDEX_OKF_DESIGN.md` | PageIndex + OKF knowledge design note (local-only, not committed) |

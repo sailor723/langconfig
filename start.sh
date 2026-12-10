@@ -468,11 +468,39 @@ else
     start_frontend
 fi
 
+
+# ── dist/ staleness guard ────────────────────────────────────────────────────
+# The backend serves `dist/` (backend/main.py mounts it) and the vite dev server on :1421 serves
+# `src/` LIVE. Two front ends, only one of them follows the code — so "just refresh" is true on
+# :1421 and false on :8765. Measured 2026-12-10: dist/ was built 2025-11-27 while src/ had two
+# weeks of changes, and every UI fix looked broken to whoever had :8765 open. Nothing warned,
+# because nothing compared the two.
+check_dist_freshness() {
+    local dist_index="$ROOT_DIR/dist/index.html"
+    if [ ! -f "$dist_index" ]; then
+        echo "  ⚠ dist/ 没有构建产物 —— :8765 将没有前端可服务（npm run build）"
+        return
+    fi
+    # BSD find and GNU find both support -newer; -quit is GNU-only, so take the head instead.
+    local newer
+    newer=$(find "$ROOT_DIR/src" "$ROOT_DIR/index.html" "$ROOT_DIR/vite.config.ts" \
+                 -type f -newer "$dist_index" 2>/dev/null | head -1)
+    if [ -n "$newer" ]; then
+        echo ""
+        echo "  ⚠ dist/ 比源码旧 —— :8765 会给你**旧页面**（:1421 不受影响）"
+        echo "    最新改动：${newer#$ROOT_DIR/}"
+        echo "    重建：npm run build   或开发时直接用 http://localhost:1421"
+    else
+        echo "  ✓ dist/ 与源码同步（:8765 与 :1421 都是当前代码）"
+    fi
+}
+
 echo ""
 echo "Done. Use Ctrl+C to stop."
 echo ""
 echo "  Backend:  http://localhost:8765  (docs: http://localhost:8765/docs)"
-echo "  Frontend: http://localhost:1421"
+echo "  Frontend: http://localhost:1421  (vite · 实时跟随源码)"
+check_dist_freshness
 
 # LAN mode changes what you hand to the second user: the built bundle served by
 # the backend, behind a Basic-auth challenge. Saying so here is the difference

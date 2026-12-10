@@ -1,0 +1,546 @@
+{
+  "_doc": "cream_pilot 数据集的事实清单：每一条都是可以被查询证伪的 claim。改数据前先改这里，否则门禁绿着而故事已经变了。来源 ~/Downloads/03 首期商业试点方案.html 与 00 项目总方案.html。注意：本文件**故意不含 DID 终值**——那是演练的答案，在 work/pilot/cream_pilot.truth.json 里。",
+  "name": "cream_pilot",
+  "dsn": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "dbname": "cream_pilot",
+    "user": "langconfig"
+  },
+  "tables": [
+    {
+      "name": "dim_month",
+      "rows": 36,
+      "why": "2025-01 → 2027-12，12 个月季节系数 × 3 年；试点 12 个月在 2027"
+    },
+    {
+      "name": "dim_category",
+      "rows": 3,
+      "why": "稀奶油 / 芝士 / 黄油：方案 4.2 唯一的三个品类"
+    },
+    {
+      "name": "dim_category_weight",
+      "rows": 9,
+      "why": "3 品类 × 3 年（年度锁定，不随月波动）——这是权重双计陷阱的来源"
+    },
+    {
+      "name": "dim_sku",
+      "rows": 7,
+      "why": "品类内 SKU ±30% 带内由财务按毛利率定值（4.2）"
+    },
+    {
+      "name": "dim_material",
+      "rows": 17,
+      "why": "3 个 BOM 的物料 + 3 个成品"
+    },
+    {
+      "name": "dim_bom",
+      "rows": 4,
+      "why": "3 个 BOM，其中 BOM-CREAM 有 v1 退役 + v2 在役两个版本头"
+    },
+    {
+      "name": "dim_rep",
+      "rows": 14,
+      "why": "8 客户经理 + 销售总监 + 应用厨师长 + 2 应用厨师 + 财务 BP + FDE（方案六 治理角色）"
+    },
+    {
+      "name": "dim_customer",
+      "rows": 80,
+      "why": "客户池 80 家；20 家在演练时层内随机抽出，60 家未参与"
+    },
+    {
+      "name": "dim_customer_class",
+      "rows": 160,
+      "why": "80 家 × 2 次分档复核（2026-11 名单锁定前 / 2027-06 中期）——分层是决定记录，不是属性"
+    },
+    {
+      "name": "dim_pilot_draw",
+      "rows": 20,
+      "why": "抽签记录：种子 20261208，层内随机，可复现（方案三）"
+    },
+    {
+      "name": "dim_pilot_launch",
+      "rows": 20,
+      "why": "4 批 × 5 家，每 2 周一批；含 1 家书面退出"
+    },
+    {
+      "name": "fact_sellout_monthly",
+      "rows": 14652,
+      "why": "80 客户 × 36 月 × 在售 SKU：结果层与结构层唯一事实源"
+    },
+    {
+      "name": "fact_sellin_monthly",
+      "rows": 14652,
+      "why": "与 sell-out 同粒度：三源对账的另一源，金额组件在此"
+    },
+    {
+      "name": "fact_recipe_bom",
+      "rows": 20,
+      "why": "4 个版本头 × 物料行；稀奶油是 3 个 BOM 共同的原料"
+    },
+    {
+      "name": "fact_proposal",
+      "rows": 114,
+      "why": "20 家入围客户 × 4–7 份 + 3 份退役配方相关（2 合法 + 1 违规）"
+    },
+    {
+      "name": "fact_visit",
+      "rows": 651,
+      "why": "入围客户上线后每月 2–4 次拜访；含 4 条重复"
+    },
+    {
+      "name": "fact_customer_state",
+      "rows": 240,
+      "why": "20 家 × 12 个月的四色状态（绿/黄/红/蓝）"
+    },
+    {
+      "name": "fact_promotion",
+      "rows": 6,
+      "why": "登记促销 6 条；另有 3 个客户月有折扣无登记（污染）"
+    },
+    {
+      "name": "fact_recipe_conversion",
+      "rows": 59,
+      "why": "已采纳提案的四信号判定（U17 食谱转化）"
+    },
+    {
+      "name": "fact_reconciliation",
+      "rows": 72,
+      "why": "24 个月 × 3 组源对账（sellout/sellin/finance）"
+    },
+    {
+      "name": "dim_plan_target",
+      "rows": 3,
+      "why": "财务分解目标：增量毛利、加权 MT、稀奶油吨位"
+    }
+  ],
+  "foreign_keys": [
+    {
+      "table": "fact_sellout_monthly",
+      "column": "customer_id",
+      "ref_table": "dim_customer",
+      "ref_column": "customer_id"
+    },
+    {
+      "table": "fact_sellout_monthly",
+      "column": "month_id",
+      "ref_table": "dim_month",
+      "ref_column": "month_id"
+    },
+    {
+      "table": "fact_sellout_monthly",
+      "column": "sku_id",
+      "ref_table": "dim_sku",
+      "ref_column": "sku_id"
+    },
+    {
+      "table": "fact_sellin_monthly",
+      "column": "customer_id",
+      "ref_table": "dim_customer",
+      "ref_column": "customer_id"
+    },
+    {
+      "table": "fact_sellin_monthly",
+      "column": "sku_id",
+      "ref_table": "dim_sku",
+      "ref_column": "sku_id"
+    },
+    {
+      "table": "dim_customer",
+      "column": "rep_id",
+      "ref_table": "dim_rep",
+      "ref_column": "rep_id"
+    },
+    {
+      "table": "dim_pilot_launch",
+      "column": "customer_id",
+      "ref_table": "dim_pilot_draw",
+      "ref_column": "customer_id"
+    },
+    {
+      "table": "fact_proposal",
+      "column": "customer_id",
+      "ref_table": "dim_customer",
+      "ref_column": "customer_id"
+    },
+    {
+      "table": "fact_visit",
+      "column": "customer_id",
+      "ref_table": "dim_customer",
+      "ref_column": "customer_id"
+    },
+    {
+      "table": "fact_customer_state",
+      "column": "month_id",
+      "ref_table": "dim_month",
+      "ref_column": "month_id"
+    },
+    {
+      "table": "fact_recipe_conversion",
+      "column": "proposal_id",
+      "ref_table": "fact_proposal",
+      "ref_column": "proposal_id"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "draw_total",
+      "why": "方案三：名单 20 家，系统不生成、不调整名单（Q5）",
+      "sql": "SELECT count(*) FROM dim_pilot_draw",
+      "expect": 20
+    },
+    {
+      "id": "pool_and_holdout",
+      "why": "80 家池子里只抽 20 家；60 家是 DID 的趋势对照，不是「没做」",
+      "sql": "SELECT count(*) FROM dim_customer WHERE customer_id NOT IN (SELECT customer_id FROM dim_pilot_draw)",
+      "expect": 60
+    },
+    {
+      "id": "draw_by_stratum",
+      "why": "层内随机：层 A 已用竞品 12 家、层 B 未用 8 家",
+      "sql": "SELECT c.stratum, count(*) FROM dim_pilot_draw d JOIN dim_customer c USING (customer_id) GROUP BY 1",
+      "expect": {
+        "A_已用竞品": 12,
+        "B_未用": 8
+      }
+    },
+    {
+      "id": "draw_by_batch",
+      "why": "4 批 × 5 家错峰上线，未上线批次即对照",
+      "sql": "SELECT batch_no, count(*) FROM dim_pilot_draw GROUP BY 1",
+      "expect": {
+        "1": 5,
+        "2": 5,
+        "3": 5,
+        "4": 5
+      }
+    },
+    {
+      "id": "weight_values",
+      "why": "4.2 考核：稀奶油 1.5 / 芝士 1.0 / 黄油 0.8（按毛利率加权，不是按金额）",
+      "sql": "SELECT category_id, weight FROM dim_category_weight WHERE valid_from = DATE '2026-01-01'",
+      "expect": {
+        "cream": 1.5,
+        "cheese": 1.0,
+        "butter": 0.8
+      }
+    },
+    {
+      "id": "weight_rows_per_category",
+      "why": "年度锁定 → 每年一行；不过 valid_from/valid_to 就会双计（3.0/2.0/1.6）",
+      "sql": "SELECT category_id, count(*) FROM dim_category_weight GROUP BY 1",
+      "expect": {
+        "cream": 3,
+        "cheese": 3,
+        "butter": 3
+      }
+    },
+    {
+      "id": "weight_effective_one_row_per_month",
+      "why": "口径视图必须对任一月只返回 3 行——多一行就是权重被算重了",
+      "sql": "SELECT count(*) FROM v_kpi_category_weight_effective WHERE month_id = DATE '2027-06-01'",
+      "expect": 3
+    },
+    {
+      "id": "weight_recomputable_from_gm",
+      "why": "权重不是魔数：weight = gm_rate / gm_rate(芝士=1.0)，锚点由财务公示",
+      "sql": "SELECT w.category_id, round(w.gm_rate / a.gm_rate, 1) FROM dim_category_weight w CROSS JOIN (SELECT gm_rate FROM dim_category_weight WHERE category_id = 'cheese' AND valid_from = DATE '2026-01-01') a WHERE w.valid_from = DATE '2026-01-01'",
+      "expect": {
+        "cream": 1.5,
+        "cheese": 1.0,
+        "butter": 0.8
+      }
+    },
+    {
+      "id": "unit_gp_per_mt",
+      "why": "品类基准单位贡献毛利 = gm_rate × 含税吨价。**它不是 DID 的乘数**：结果层用的是客户级净额口径（扣折扣返利仓配损耗，按客户），见 v_kpi_unit_gp",
+      "sql": "SELECT category_id, unit_gp_per_mt FROM v_kpi_category_weight_effective WHERE month_id = DATE '2027-06-01'",
+      "expect": {
+        "cream": 13860.0,
+        "cheese": 11440.0,
+        "butter": 6336.0
+      }
+    },
+    {
+      "id": "customer_level_unit_gp",
+      "why": "U10 口径：客户级单位贡献毛利平均应落在 13 000–13 600，与品类基准 13 860 不同（差 4.1% 就是用了错的乘数）",
+      "sql": "SELECT round(avg(unit_gp_per_mt), 2) FROM v_kpi_unit_gp WHERE category_id = 'cream' AND month_id >= DATE '2027-01-01'",
+      "expect_range": [
+        13000,
+        13600
+      ]
+    },
+    {
+      "id": "sku_weight_band",
+      "why": "±30% 带内由财务定值：同样是 10 MT 稀奶油，只买 CS-30 记 12.0，买 CS-35 记 15.0（差 25%）",
+      "sql": "SELECT sk.sku_id, round(10 * cw.weight * sk.weight_multiplier, 2) FROM dim_sku sk JOIN v_kpi_category_weight_effective cw ON cw.category_id = sk.category_id AND cw.month_id = DATE '2027-06-01' WHERE sk.category_id = 'cream'",
+      "expect": {
+        "CS-30": 12.0,
+        "CS-35": 15.0,
+        "CS-38": 18.75
+      }
+    },
+    {
+      "id": "bom_versions",
+      "why": "3 个 BOM；BOM-CREAM 有退役 + 在役两个版本头（R6 配方库治理）",
+      "sql": "SELECT bom_id, count(*) FROM dim_bom GROUP BY 1",
+      "expect": {
+        "BOM-CREAM": 2,
+        "BOM-CHEESE": 1,
+        "BOM-BUTTER": 1
+      }
+    },
+    {
+      "id": "bom_cream_is_the_lever",
+      "why": "扩品卖进的杠杆：稀奶油出现在全部 3 个在役 BOM 里（38% / 12% / 15%）",
+      "sql": "SELECT l.bom_id, round(sum(l.qty_per_100kg), 1) FROM fact_recipe_bom l JOIN dim_bom b ON b.bom_id = l.bom_id AND b.version = l.version WHERE b.status = 'current' AND l.material_label_zh LIKE '稀奶油%' GROUP BY 1",
+      "expect": {
+        "BOM-CREAM": 38.0,
+        "BOM-CHEESE": 12.0,
+        "BOM-BUTTER": 15.0
+      }
+    },
+    {
+      "id": "bom_yield_under_100",
+      "why": "打发充气：投料 47.5kg 出 100kg 成品。按 BOM 反推吨位的人会把稀奶油算成 2 倍",
+      "sql": "SELECT round(sum(qty_per_100kg), 1) FROM fact_recipe_bom WHERE bom_id = 'BOM-CREAM' AND version = 'v2'",
+      "expect": 47.5
+    },
+    {
+      "id": "retired_bom_referenced",
+      "why": "3 份提案引用退役配方——但只有 1 份是违规，另外 2 份发生在退役之前",
+      "sql": "SELECT count(*) FROM fact_proposal p JOIN dim_bom b ON b.bom_id = p.bom_id AND b.version = p.bom_version WHERE b.status = 'retired'",
+      "expect": 3
+    },
+    {
+      "id": "retired_bom_violation",
+      "why": "R6：退役配方不得被新提案默认调用 → 只有 2027-05 那份 PR-X001 违规",
+      "sql": "SELECT count(*) FROM fact_proposal p JOIN dim_bom b ON b.bom_id = p.bom_id AND b.version = p.bom_version WHERE b.status = 'retired' AND p.created_date > b.valid_to",
+      "expect": 1
+    },
+    {
+      "id": "exit_count",
+      "why": "方案三：中途退出需书面记录，不得用同层其他客户替换（会破坏对照）",
+      "sql": "SELECT count(*) FROM dim_pilot_launch WHERE exit_flag",
+      "expect": 1
+    },
+    {
+      "id": "exit_no_replacement",
+      "why": "退出不得用同层其他客户替换（transfer_to 必须为空）",
+      "sql": "SELECT count(*) FROM dim_pilot_launch WHERE exit_flag AND transfer_to IS NOT NULL",
+      "expect": 0
+    },
+    {
+      "id": "state_colors",
+      "why": "四色 + 原因分类每月滚动（方案 3.1）",
+      "sql": "SELECT color_zh, count(*) FROM fact_customer_state GROUP BY 1",
+      "expect": {
+        "绿": 188,
+        "黄": 25,
+        "红": 5,
+        "蓝": 22
+      }
+    },
+    {
+      "id": "blue_pending_months",
+      "why": "蓝灯里只有 2 个客户月是「待判定」；其余是「未上线」。两者都不进 DID 分母，但原因不同",
+      "sql": "SELECT count(*) FROM fact_customer_state WHERE color_zh = '蓝' AND reason_class_zh = '待判定'",
+      "expect": 2
+    },
+    {
+      "id": "visit_duplicates",
+      "why": "4 条重复拜访（同客户同日同客户经理）→ 拜访率会虚高",
+      "sql": "SELECT count(*) FROM fact_visit WHERE dup_of IS NOT NULL",
+      "expect": 4
+    },
+    {
+      "id": "unregistered_promotion_months",
+      "why": "4.2：未登记促销一律视为污染，相关期间不进终评 → 3 个月有折扣无登记",
+      "sql": "SELECT count(DISTINCT month_id) FROM v_kpi_data_trust WHERE n_unregistered_promo_customer_months > 0",
+      "expect": 3
+    },
+    {
+      "id": "stuffed_customer_months",
+      "why": "R7 压货：sell-in 冲到 sell-out 的 1.35 倍 → 8 个客户月（2 家 × Sep–Dec）",
+      "sql": "SELECT count(*) FROM (SELECT si.customer_id, si.month_id FROM (SELECT customer_id, month_id, sum(tonnage_mt) t FROM fact_sellin_monthly GROUP BY 1, 2) si JOIN (SELECT customer_id, month_id, sum(tonnage_mt) t FROM fact_sellout_monthly GROUP BY 1, 2) so USING (customer_id, month_id) WHERE si.t > so.t * 1.2) z",
+      "expect": 8
+    },
+    {
+      "id": "batch4_has_no_contemporaneous_control",
+      "why": "批次 4（2027-03-02）上线后已无未上线批次 → 这就是方案 R 里「对照失效」的量化形式，任何 2027-04 起的对照都必须来自 60 家未参与客户",
+      "sql": "SELECT count(*) FROM dim_pilot_launch WHERE actual_launch_date > DATE '2027-04-01'",
+      "expect": 0
+    },
+    {
+      "id": "season_mean_is_one",
+      "why": "4.1：季节系数 = 该月均值 / 全年月均，所以 12 个月平均必须为 1；关键是它**从销量算出来**（v_season_factor），库里不许有手填的 s_m 列",
+      "sql": "SELECT category_id, round(avg(s_m), 4) FROM v_season_factor GROUP BY 1",
+      "expect": {
+        "cream": 1.0,
+        "cheese": 1.0,
+        "butter": 1.0
+      }
+    },
+    {
+      "id": "season_is_computed_not_flat",
+      "why": "季节性是真实存在的、且是从销量派生出来的：稀奶油 12 个月的 s_m 至少有 8 个不同的值（实际 0.939–1.080）。若只剩 1 个值，说明它是被填成常量的",
+      "sql": "SELECT count(DISTINCT round(s_m, 2)) FROM v_season_factor WHERE category_id = 'cream'",
+      "expect_range": [
+        8,
+        12
+      ]
+    },
+    {
+      "id": "no_handwritten_season_column",
+      "why": "G3 的门禁：方案 4.1 的 s_m 是算出来的，不是声明的。dim_month 上出现任何 s_m* 列就等于把答案写进题目",
+      "sql": "SELECT count(*) FROM information_schema.columns WHERE table_name = 'dim_month' AND column_name LIKE 's\\_m%'",
+      "expect": 0
+    },
+    {
+      "id": "class_counts",
+      "why": "分层只决定提案深度，不决定上线先后（Q22）",
+      "sql": "SELECT customer_class, count(*) FROM dim_customer_class WHERE valid_from = DATE '2026-11-01' GROUP BY 1",
+      "expect": {
+        "A": 39,
+        "B": 29,
+        "C": 12
+      }
+    },
+    {
+      "id": "forced_upgrade_a",
+      "why": "3.1：国际连锁且月销 >20MT 强制升 A —— 这条规则必须能在数据里被复算出来",
+      "sql": "SELECT count(*) FROM dim_customer_class WHERE forced_upgrade",
+      "expect": 8
+    },
+    {
+      "id": "unsettled_reconciliation_months",
+      "why": "2 个月三源差异 −8.4% / −9.4%，未定案 → 该月客户状态转蓝、不进分母",
+      "sql": "SELECT count(DISTINCT month_id) FROM fact_reconciliation WHERE note LIKE '%未定案%'",
+      "expect": 2
+    },
+    {
+      "id": "structure_shift_enrolled",
+      "why": "结构层领先信号：入围客户夏季稀奶油吨位占比抬升，未入围客户持平（差值应落在 2–5 个百分点）",
+      "sql": "WITH pre AS (SELECT avg(st.cream_share) a FROM v_kpi_structure st JOIN dim_pilot_draw d ON d.customer_id = st.customer_id WHERE st.month_id BETWEEN DATE '2026-06-01' AND DATE '2026-08-01'), post AS (SELECT avg(st.cream_share) b FROM v_kpi_structure st JOIN dim_pilot_draw d ON d.customer_id = st.customer_id WHERE st.month_id BETWEEN DATE '2027-06-01' AND DATE '2027-08-01') SELECT round(post.b - pre.a, 4) FROM pre, post",
+      "expect_range": [
+        0.02,
+        0.05
+      ]
+    },
+    {
+      "id": "proposal_status_mix",
+      "why": "过程层：提案数/采纳率/未回都要有——未回不是已交付",
+      "sql": "SELECT status_zh, count(*) FROM fact_proposal GROUP BY 1",
+      "expect": {
+        "已采纳": 60,
+        "已拒绝": 22,
+        "已交付": 20,
+        "未回": 12
+      }
+    },
+    {
+      "id": "adoption_rate",
+      "why": "采纳率 = 已采纳 / 已交付（分母不含未回）",
+      "sql": "SELECT round(count(*) FILTER (WHERE status_zh = '已采纳')::numeric / NULLIF(count(*) FILTER (WHERE delivered_date IS NOT NULL), 0), 4) FROM fact_proposal WHERE NOT is_shadow",
+      "expect_range": [
+        0.5,
+        0.7
+      ]
+    },
+    {
+      "id": "proposal_cycle_days",
+      "why": "提案周期 = 发起至交付天数，实测中位数应落在 5–22 天区间内",
+      "sql": "SELECT round(avg(delivered_date - created_date), 1) FROM fact_proposal WHERE delivered_date IS NOT NULL",
+      "expect_range": [
+        8,
+        20
+      ]
+    },
+    {
+      "id": "recipe_conversion_rate",
+      "why": "U17 四信号合成：上架 ∧ 试用 ∧ 动销 ∧ 客户反馈 —— 转化率不应接近 1，否则等于没在判",
+      "sql": "SELECT round(count(*) FILTER (WHERE converted)::numeric / NULLIF(count(*), 0), 4) FROM fact_recipe_conversion",
+      "expect_range": [
+        0.2,
+        0.45
+      ]
+    },
+    {
+      "id": "months_covered",
+      "why": "36 个月：12 个月季节基线 + 12 个月历史 + 12 个月试点",
+      "sql": "SELECT count(*) FROM dim_month",
+      "expect": 36
+    },
+    {
+      "id": "pilot_months",
+      "why": "试点 12 个月（2027-01 → 2027-12）；M0（2026-12）只做准备，不计入观察期",
+      "sql": "SELECT count(*) FROM dim_month WHERE is_pilot_period",
+      "expect": 12
+    },
+    {
+      "id": "sellout_sellin_same_grain",
+      "why": "三源对账要求两源同粒度；行数不等就说明有一源漏了客户月",
+      "sql": "SELECT count(*) FROM fact_sellout_monthly",
+      "expect": 14652
+    },
+    {
+      "id": "gram_salt_trap",
+      "why": "BOM-BUTTER 的盐单位写成 g 且损耗留空：NULL 不是零损耗，换算前不能直接求和",
+      "sql": "SELECT count(*) FROM fact_recipe_bom WHERE unit <> 'kg'",
+      "expect": 1
+    },
+    {
+      "id": "unjoined_material_trap",
+      "why": "BOM-CHEESE 的稀奶油行没有锚到 SKU：静默假设成 35% 主品会让稀奶油吨位虚增",
+      "sql": "SELECT count(*) FROM fact_recipe_bom WHERE material_id IS NULL",
+      "expect": 1
+    }
+  ],
+  "constant_columns": [
+    {
+      "table": "fact_sellout_monthly",
+      "column": "source_system",
+      "why": "只有一条 sell-out 源：这张表证明不了「多源交叉」"
+    },
+    {
+      "table": "fact_sellin_monthly",
+      "column": "source_system",
+      "why": "同上：出货只有一条源"
+    },
+    {
+      "table": "fact_recipe_conversion",
+      "column": "judged_by",
+      "why": "全部由应用厨师长一人判定：转化率无法做判定者间一致性检验"
+    }
+  ],
+  "null_rates": [
+    {
+      "table": "fact_visit",
+      "column": "purpose_zh",
+      "min": 0.05,
+      "max": 0.13,
+      "why": "CRM 字段缺失：拜访目的未记录（app 表单非必填）"
+    },
+    {
+      "table": "fact_proposal",
+      "column": "delivered_date",
+      "min": 0.05,
+      "max": 0.15,
+      "why": "未回提案没有交付日 —— 未回不是已交付"
+    },
+    {
+      "table": "fact_recipe_bom",
+      "column": "loss_pct",
+      "min": 0.04,
+      "max": 0.06,
+      "why": "盐那行损耗未记录：NULL ≠ 0"
+    },
+    {
+      "table": "dim_bom",
+      "column": "valid_to",
+      "min": 0.6,
+      "max": 0.9,
+      "why": "4 个版本头里 3 个在役、无失效日（valid_to IS NULL）：用 IS NULL 当「最新」会把退役版本也算进来"
+    }
+  ]
+}

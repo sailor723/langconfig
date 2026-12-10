@@ -1,0 +1,376 @@
+{
+  "dataset": {
+    "name": "cream_pilot",
+    "schema": "public",
+    "status": "built",
+    "purpose": "把《首期商业试点 · PILOT-2026-01》变成可核查的数据集：80 家客户池、20 家层内随机抽签、4 批错峰上线、12 个月，增量贡献毛利能否被 DID 算出来、有没有被压货和未登记促销污染，都能被查询证伪",
+    "confirmed_by": "weiping（chat 2026-12-09：80 家客户、演练时随机选 20 家）",
+    "confirmed_at": "2026-12-09T00:00:00+08:00"
+  },
+  "source": {
+    "system": "synthesised",
+    "files": [
+      {
+        "name": "~/Downloads/03 首期商业试点方案.html",
+        "sha256": null
+      },
+      {
+        "name": "~/Downloads/00 项目总方案.html",
+        "sha256": null
+      }
+    ],
+    "generator": "backend/scripts/mock/gen_cream_pilot.py",
+    "seed": 20261208,
+    "spec": "backend/skills/builtin/generate-mock-dataset/fixtures/cream_pilot/cream_pilot.dataset.json",
+    "truth_spec": "work/pilot/cream_pilot.truth.json（不进 git）"
+  },
+  "time": {
+    "start": "2025-01-01",
+    "end": "2027-12-31",
+    "days": 1095,
+    "timezone": "Asia/Shanghai",
+    "relative_window": false,
+    "as_of": "2027-12-31",
+    "note": "这是**演练用的未来数据**：today 是 2026-12-09，试点还没开始，但 12 个月的结局已经先造出来。因此任何以 now() 为基准的窗口都必须被拒绝（default_window_days: 0）。",
+    "regimes": [
+      {
+        "date": "2026-11-01",
+        "change": "名单锁定前分档：A/B/C 第一次定案，客户分层清单签署"
+      },
+      {
+        "date": "2026-12-05",
+        "change": "层内抽签：种子 20261208，20 家中签、4 批归属确定（销售判断不得改变批次）"
+      },
+      {
+        "date": "2026-12-08",
+        "change": "M0 启动，第 1 周"
+      },
+      {
+        "date": "2027-01-19",
+        "change": "批次 1 上线（第 7 周）"
+      },
+      {
+        "date": "2027-02-02",
+        "change": "批次 2 上线（第 9 周）"
+      },
+      {
+        "date": "2027-02-16",
+        "change": "批次 3 上线（第 11 周）"
+      },
+      {
+        "date": "2027-03-02",
+        "change": "批次 4 上线（第 13 周）——此后再无未上线批次可作同期对照"
+      },
+      {
+        "date": "2027-06-01",
+        "change": "中期分档复核：A/B/C 第二次定案"
+      },
+      {
+        "date": "2027-08-15",
+        "change": "批次 2 一家客户书面函告退出（不得用同层客户替换）"
+      },
+      {
+        "date": "2027-12-01",
+        "change": "M12 终评（第 49–52 周）"
+      }
+    ]
+  },
+  "units": {
+    "fact_sellout_monthly.tonnage_mt": "MT（公吨）",
+    "fact_sellin_monthly.tonnage_mt": "MT（公吨）",
+    "fact_sellin_monthly.invoice_amount": "RMB 元",
+    "fact_sellin_monthly.discount_amount|rebate_amount|freight_amount|loss_amount": "RMB 元（正数，减项）",
+    "dim_category_weight.unit_price_per_mt": "RMB 元 / MT（含税吨价）",
+    "dim_category_weight.unit_gp_per_mt": "RMB 元 / MT（= gm_rate × unit_price_per_mt）",
+    "dim_category_weight.gm_rate": "比率 0–1（33.0% 存 0.330）",
+    "dim_category_weight.weight": "无量纲指数（芝士 = 1.0 为锚）",
+    "dim_sku.weight_multiplier": "无量纲系数（±30% 带内：0.80 / 1.00 / 1.25）",
+    "dim_month.s_m_*": "无量纲季节系数（该月均值 / 全年月均，12 个月平均 = 1）",
+    "fact_recipe_bom.qty_per_100kg": "kg/100kg 成品；例外：BOM-BUTTER 的盐行单位是 g",
+    "fact_recipe_bom.loss_pct": "% (0-100)",
+    "dim_customer.annual_purchase_amt": "RMB 元（2026 基准）",
+    "dim_customer.monthly_basket_mt": "MT（三品类合计月销）",
+    "dim_customer.comp_penetration_pct": "% (0-100)",
+    "fact_reconciliation.deviation_pct": "% (0-100，带正负号)",
+    "dim_plan_target.amount": "按 unit 列：RMB 元 / 加权 MT / MT"
+  },
+  "nulls": {
+    "fact_visit.purpose_zh": "not_recorded（CRM app 表单非必填，实测 8.8%；不是「无目的」）",
+    "fact_proposal.delivered_date": "not_applicable（status=未回 的提案没有交付日，实测 10.5%；未回 ≠ 已交付）",
+    "fact_recipe_bom.loss_pct": "not_recorded（BOM-BUTTER 的盐行，1/20；NULL ≠ 0 损耗）",
+    "fact_recipe_bom.material_id": "unknown（BOM-CHEESE 的稀奶油行只写名称、没锚 SKU，1/20；这是口径缺口，不是 0）",
+    "dim_bom.valid_to": "not_applicable（在役版本没有失效日，3/4；用 IS NULL 当「最新」会把退役版本算进来）",
+    "dim_customer_class.valid_to": "not_applicable（每轮分档的当前一轮）",
+    "fact_recipe_conversion": "not_applicable（只判已采纳提案；未采纳的提案不进转化率分母）",
+    "fact_customer_state.reason_class_zh": "not_applicable（绿/红灯无原因分类）"
+  },
+  "pii": [
+    {
+      "column": "dim_customer.customer_name_zh",
+      "kind": "company_name",
+      "handling": "synthetic"
+    },
+    {
+      "column": "dim_rep.rep_label_zh",
+      "kind": "person_name",
+      "handling": "synthetic"
+    },
+    {
+      "column": "fact_recipe_conversion.judged_by",
+      "kind": "person_name",
+      "handling": "synthetic"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "Q1",
+      "text": "库名 cream_pilot；本轮先建库、不建 agent",
+      "source": "chat 2026-12-09",
+      "status": "proposed"
+    },
+    {
+      "id": "Q2",
+      "text": "客户池 80 家，演练时层内随机抽 20 家（层 A 已用竞品 12 + 层 B 未用 8）",
+      "source": "chat 2026-12-09 + 方案三",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q3",
+      "text": "列语言：英文 snake_case + *_label_zh 中文标签列并存",
+      "source": "chat 2026-12-09 默认",
+      "status": "proposed"
+    },
+    {
+      "id": "Q4",
+      "text": "币种 RMB 元；吨位 MT；毛利率存比率 0–1",
+      "source": "方案通篇为元/MT",
+      "status": "proposed"
+    },
+    {
+      "id": "Q5",
+      "text": "3 个 BOM = 3 个品类应用配方（BOM-CREAM / BOM-CHEESE / BOM-BUTTER），不是稀奶油下的 3 个应用",
+      "source": "chat 2026-12-09",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q6",
+      "text": "品类权重由毛利率推出：weight = gm_rate / gm_rate(芝士)。是「率」，不是「额」——按额归一会让黄油再降 31%",
+      "source": "方案 R2 + 4.2 原文「按毛利率加权」",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q7",
+      "text": "权重年度锁定 → dim_category_weight 每年一行（2025/2026/2027），不按 valid_from 过滤就会双计成 3.0/2.0/1.6",
+      "source": "方案 4.2",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q8",
+      "text": "毛利不入事实表：事实表只放吨位与金额组件，单位贡献毛利由 dim_category_weight 在视图里算（方案 L2「毛利只能由语义层计算」）",
+      "source": "00 项目总方案 L2",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q9",
+      "text": "抽签种子固定 20261208，结果落 dim_pilot_draw；换种子必须整库重建，否则处理效应与抽签对象错配",
+      "source": "方案三「抽签可复现」",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q10",
+      "text": "DID 的对照组 = 60 家未参与客户的稀奶油吨位指数（批次 4 上线后已无未上线批次，方案 R 的对照失效由此量化）",
+      "source": "方案一 反事实口径 + 实测 2027-04 起 unlaunched = 0",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q11",
+      "text": "蓝灯（未上线 / 待判定）不进 DID 分母；退出客户退出后月份不计入，且不得用同层客户替换",
+      "source": "方案 3.1 + 三、不可替换",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q12",
+      "text": "前三个月为校准期（U7），v_kpi_progress_weighted 直接标注 band_zh='校准期'，不是靠人记得",
+      "source": "方案 4.1",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q13",
+      "text": "验收目标取财务分解 210 万（落在 180–260 万区间内），植入真值 220 万，因此终评落在「成功」分支",
+      "source": "chat 2026-12-09 + 方案一 判定条件",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q14",
+      "text": "验算口径 = 客户级净额单位贡献毛利（净收入/吨位 × 毛利率，扣折扣返利仓配损耗），不是品类基准 13 860；两者差 4.1%，用错乘数 DID 会从 222 万虚高到 231 万",
+      "source": "03 试点方案 结果层「客户级单位贡献毛利」+ 4.2「扣折扣返利、仓配、损耗；按客户」（U10）",
+      "status": "confirmed"
+    },
+    {
+      "id": "Q15",
+      "text": "转化判定应为「提案后 6 个月一次」并给 M10 后提案标「待判定」（截尾数据）；本库的 fact_recipe_conversion 只做单月判定，这是与方案 4.4 的已知偏差，不改数据、写进 refused",
+      "source": "03 试点方案 4.4",
+      "status": "accepted-gap"
+    },
+    {
+      "id": "Q16",
+      "text": "季节系数 s_m 改为**从销量派生**（v_season_factor：2026 年该月均值/全年月均），dim_month 不再存手填的 s_m 列。方案 4.1 说它是算出来的，手填一列等于把答案写进题目",
+      "source": "03 试点方案 4.1「取近 12 个月各月销量，计算分月季节系数 s_m」",
+      "status": "confirmed"
+    }
+  ],
+  "refused": [
+    {
+      "name": "食谱转化的四类原始事件",
+      "why": "方案 U17 要求「上架/试用/动销/客户反馈四信号合成判定」，但四类事件的原始流需要终端 POS 与客户产线数据",
+      "missing": "缺终端 POS、客户产线开工数据的接入；本库只有判定的结果行（fact_recipe_conversion），可复算但不可回溯到事件级"
+    },
+    {
+      "name": "竞品的实际吨位",
+      "why": "只有 comp_penetration_pct 这一个估算（方案「市场部竞品估算」）",
+      "missing": "缺竞品侧出货数据；因此「我们抢了对手多少」只能推理，不能直接测量"
+    },
+    {
+      "name": "产能利用率与排产",
+      "why": "CAPACITY_CAP 只在 2 家客户上人为设了 1.20 MT/月上限，代表「产能受限」",
+      "missing": "缺产线排产与在制品数据；产能是假设，不是可复算的量"
+    },
+    {
+      "name": "提案的语言质量 / 盲评分数",
+      "why": "盲评 ≥7/10 是方案 3.3 的 Task 层通过标准",
+      "missing": "缺盲评记录表；本库只有采纳/拒绝的结果，没有质量分"
+    },
+    {
+      "name": "个人奖金与提成",
+      "why": "薪酬不进库",
+      "missing": "缺薪酬与激励结算数据（且属敏感域）"
+    },
+    {
+      "name": "终端门店级销量",
+      "why": "sell-out 到客户（经销商/连锁总部）粒度，不到门店",
+      "missing": "缺门店主数据与门店级 POS；因此「哪个店卖得好」不可回答"
+    },
+    {
+      "name": "提案后 6 个月的转化判定与截尾",
+      "why": "方案 4.4 要求转化判定在提案后 6 个月一次，M10 之后的提案须标「待判定」不计入失败",
+      "missing": "本库 fact_recipe_conversion 是单月判定，没有 6 个月窗口与截尾标记；转化率只能当月读，不能当年读"
+    },
+    {
+      "name": "拒答率",
+      "why": "方案 数据层把拒答率列为可信度守门指标",
+      "missing": "拒答是运行期行为，不在业务库里；需要 Trace 侧记录，库内不可算"
+    },
+    {
+      "name": "客户经理的「稀奶油加权吨位」目标与「提案覆盖率下限」",
+      "why": "方案 4.3 要求客户经理只挂稀奶油吨位与增量贡献毛利、并设提案覆盖率下限",
+      "missing": "dim_plan_target 只有三品类合计的加权 MT 目标，没有「只含稀奶油」的目标行，也没有覆盖率目标行"
+    }
+  ],
+  "cannot_see": [
+    "为什么某个客户拒绝了某份提案（只有结果，没有拒绝理由字段——因为 CRM 没有这个字段）",
+    "促销对销量的净拉动（未登记促销被识别为污染，只能剔除，不能校正）",
+    "稀奶油在 BOM-CHEESE 里锚的是哪个 SKU（该行 material_id 为 NULL，这是刻意的口径缺口）"
+  ],
+  "handoff": {
+    "ontology_key": null,
+    "profile": null,
+    "guard": {
+      "default_window_days": 0,
+      "big_tables": {
+        "public.fact_sellout_monthly": "month_id",
+        "public.fact_sellin_monthly": "month_id",
+        "public.fact_visit": "visit_date"
+      }
+    }
+  },
+  "checks": {
+    "invariants": 41,
+    "result": "141 checks · 0 failed · green（cream_pilot.dataset.json）",
+    "truth_gate": "16 checks · 0 failed · green（work/pilot/cream_pilot.truth.json）",
+    "deterministic": true,
+    "determinism_note": "两次 --reset 重建后 5 项聚合校验 md5 相同：f39a8e73905d289045f5e9c1abafc1be",
+    "mutation_turns_red": "已实测两次：dim_bom.valid_to 的 null 区间写错 → FAIL；truth 规格里的 did 口径列写错 → query failed。改回即绿"
+  },
+  "rows": {
+    "public.dim_bom": 4,
+    "public.dim_category": 3,
+    "public.dim_category_weight": 9,
+    "public.dim_customer": 80,
+    "public.dim_customer_class": 160,
+    "public.dim_material": 17,
+    "public.dim_month": 36,
+    "public.dim_pilot_draw": 20,
+    "public.dim_pilot_launch": 20,
+    "public.dim_plan_target": 3,
+    "public.dim_rep": 14,
+    "public.dim_sku": 7,
+    "public.fact_customer_state": 240,
+    "public.fact_promotion": 6,
+    "public.fact_proposal": 114,
+    "public.fact_recipe_bom": 20,
+    "public.fact_recipe_conversion": 59,
+    "public.fact_reconciliation": 72,
+    "public.fact_sellin_monthly": 14652,
+    "public.fact_sellout_monthly": 14652,
+    "public.fact_visit": 651
+  },
+  "views": [
+    "v_kpi_category_weight_effective",
+    "v_pilot_enrolled",
+    "v_kpi_weighted_mt",
+    "v_kpi_structure",
+    "v_control_index",
+    "v_kpi_did_by_batch",
+    "v_kpi_incremental_gp",
+    "v_kpi_progress_weighted",
+    "v_kpi_score_weighted",
+    "v_kpi_process",
+    "v_kpi_data_trust",
+    "v_kpi_unit_gp",
+    "v_season_factor"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "ask": "库名用 cream_pilot 可以吗？（本机 5433，与 ebl_ops / eff_ops 同一个集群）",
+      "blocks": "建库",
+      "status": "answered-by-default"
+    },
+    {
+      "id": "Q2",
+      "ask": "把 12 个月的结局先造出来当演练数据（as_of 2027-12-31）可以吗？",
+      "blocks": "时间窗与护栏",
+      "status": "answered-by-default"
+    },
+    {
+      "id": "Q3",
+      "ask": "验收目标是 210 万、真值 220 万，终评落在「成功」分支——这是要演的那条故事线吗？",
+      "blocks": "真值植入",
+      "status": "answered-by-default"
+    }
+  ],
+  "ontology_run": {
+    "profile": "backend/features/ontology/profiles/cream_pilot",
+    "declared": {
+      "objects": 22,
+      "metrics_computable": 10,
+      "metrics_refused_by_name": 3,
+      "concepts": 6,
+      "samples": 10
+    },
+    "gates": {
+      "check_structure": "285 checks · 0 failed · green",
+      "check_ontology_generic": "60 PASS · 0 FAIL · 3 NOT RUN → GATES PASS",
+      "check_samples": "ALL SAMPLES PASS（10 条前门问题，每条两条路线一致）",
+      "check_dashboard": "NOT RUN —— 没有 dashboard.json"
+    },
+    "not_run": [
+      "R2 已在补 _definitions 后转 PASS（5 个概念逐条 entailment）",
+      "T1 tutorial.json：本 profile 不带手写教程（features.tutorial=false）",
+      "window gate：没有指标声明 :supportsSlot :TimeWindow",
+      "check_dashboard：没有 dashboard.json"
+    ],
+    "coverage_gap": "只剩 12 个视图以 --allow-uncovered 排除，且是设计选择：v_kpi_* / v_season_factor / v_pilot_enrolled 是本体的产出，声明成对象等于让本体读自己的答案。11 张业务表已在第二批建模（22 个类 / 285 条结构断言）",
+    "three_refusals_reason": "共同缺口是「聚合之上的算术」：:formula 只能引用已连接表的列，:numerator/:denominator 只能引用同粒度同 groupBy 的两条指标，无法表达『一个聚合值 × 另一个聚合值 − 第三个聚合』"
+  }
+}

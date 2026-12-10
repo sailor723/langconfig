@@ -16,8 +16,13 @@
  *  · Parallel — 2+ scalar metrics side by side. No difference bar: subtracting two grains is not a
  *              declared operation yet.
  */
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { sankey, sankeyLinkHorizontal, sankeyJustify } from 'd3-sankey';
+import ReactFlow, {
+  Background, BackgroundVariant, Controls, Handle, MarkerType, Position,
+  ReactFlowProvider, type Edge, type Node, type NodeProps,
+} from 'reactflow';
+import 'reactflow/dist/style.css';
 import { hierarchy, treemap as d3treemap } from 'd3-hierarchy';
 import { useLayoutTokens } from '../../components/layout2/tokens';
 import { mono, DANGER, INFO, SUCCESS, VIOLET, WARN, CYAN } from './ui';
@@ -40,6 +45,12 @@ const fmtNum = (v: number | null | undefined, unit?: string | null): string => {
   return n.toFixed(1);
 };
 
+/** The rows of a compiled metric, or [] — one place so a refused metric reads as "no rows". */
+function rowsOf(res: ChartMetric | undefined): Array<Array<string | number | boolean | null>> {
+  if (!res || res.status !== 'ok') return [];
+  return (res.rows || []) as Array<Array<string | number | boolean | null>>;
+}
+
 /** One declared group value: `metric` + `key` (1 or 2 keys, "k1|k2", case-insensitive). */
 function lookup(res: ChartMetric | undefined, key: string | null | undefined): number | null {
   if (!res || res.status !== 'ok' || !key) return null;
@@ -54,6 +65,9 @@ function lookup(res: ChartMetric | undefined, key: string | null | undefined): n
 }
 
 // ── Sankey ────────────────────────────────────────────────────────────────────────────────────
+interface NodeDetail { message?: string; metrics?: string[]; source?: string }
+interface PanelNode { id: string; label?: string; detail?: NodeDetail }
+
 export function SankeyPanel({
   panel, results,
 }: {
@@ -65,12 +79,18 @@ export function SankeyPanel({
   results: Record<string, ChartMetric>;
 }) {
   const t = useLayoutTokens();
+  const [selected, setSelected] = useState<string | null>(null);
   const W = 520, H = 260;
   const { nodes, links, missing } = useMemo(() => {
     const bad: string[] = [];
     const linksOut = (panel.links || []).map(l => {
-      const value = lookup(panel.results?.[l.metric] || results[l.metric], l.key);
-      if (value === null) bad.push(`${l.from}→${l.to} (${l.metric}:${l.key})`);
+      // A link with NO `key` is a SCALAR band: a funnel's 8 → 7 → 5 → 3, where each band is one
+      // whole-table count rather than one cell of a group. `lookup(res, undefined)` returns null,
+      // which silently dropped every band and drew an empty frame — the numbers were compiled and
+      // the chart was blank.
+      const res = panel.results?.[l.metric] || results[l.metric];
+      const value = l.key ? lookup(res, l.key) : (res?.status === 'ok' ? (res.rows?.[0]?.[0] as number ?? null) : null);
+      if (value === null) bad.push(`${l.from}→${l.to} (${l.metric}${l.key ? ':' + l.key : ''})`);
       return { source: l.from, target: l.to, value: value ?? 0 };
     }).filter(l => l.value > 0);
     return { nodes: panel.nodes || [], links: linksOut, missing: bad };
@@ -110,24 +130,369 @@ export function SankeyPanel({
             <title>{`${l.source.label || l.source.id} → ${l.target.label || l.target.id}: ${l.value.toLocaleString()}`}</title>
           </path>
         ))}
-        {layout.nodes.map((n: any, i: number) => (
-          <g key={i}>
-            <rect x={n.x0} y={n.y0} width={Math.max(2, n.x1 - n.x0)} height={Math.max(2, n.y1 - n.y0)}
-              fill={colorOf(String(n.id))} rx={2} />
-            <text x={n.x0 < W / 2 ? n.x1 + 5 : n.x0 - 5} y={(n.y0 + n.y1) / 2}
-              fontSize={10} textAnchor={n.x0 < W / 2 ? 'start' : 'end'}
-              fill={t.textPrimary}>
-              {n.label || n.id} {Number(n.value || 0).toLocaleString()}
-            </text>
-          </g>
-        ))}
+        {layout.nodes.map((n: any, i: number) => {
+          // A node may declare `detail`: click it and the message + its metrics open under the
+          // chart. The message is rendered SERVER-SIDE from placeholders (run_dashboard fills it),
+          // so a node's explanation cannot drift from the number it explains.
+          const nodeSpec = (panel.nodes || []).find(x => x.id === n.id) as
+            (PanelNode & { detail?: NodeDetail }) | undefined;
+          const hasDetail = !!nodeSpec?.detail;
+          const picked = selected === n.id;
+          return (
+            <g key={i}
+               onClick={() => setSelected(picked ? null : String(n.id))}
+               style={{ cursor: 'pointer' }}>
+              <rect x={n.x0} y={n.y0} width={Math.max(2, n.x1 - n.x0)} height={Math.max(2, n.y1 - n.y0)}
+                fill={colorOf(String(n.id))} rx={2}
+                stroke={picked ? t.textPrimary : 'none'} strokeWidth={picked ? 1.5 : 0} />
+              <text x={n.x0 < W / 2 ? n.x1 + 5 : n.x0 - 5} y={(n.y0 + n.y1) / 2}
+                fontSize={10} textAnchor={n.x0 < W / 2 ? 'start' : 'end'}
+                fill={t.textPrimary}
+                style={{ textDecoration: hasDetail ? 'underline dotted' : 'none' }}>
+                {n.label || n.id} {Number(n.value || 0).toLocaleString()}
+              </text>
+            </g>
+          );
+        })}
       </svg>
       {missing.length > 0 && (
         <div style={{ fontSize: 10.5, color: DANGER, ...mono }}>
           这些股没有编译值，未绘制：{missing.join(' · ')}
         </div>
       )}
+      {selected && (() => {
+        const spec = (panel.nodes || []).find(x => x.id === selected) as
+          (PanelNode & { detail?: NodeDetail }) | undefined;
+        const d = spec?.detail;
+        // A click must answer, declared text or not (same rule as FlowCanvas above): a node with no
+        // `detail` still has a name and a compiled value, and returning null made the click silent.
+        const fallback = !d
+          ? { message: '这一步没有补充文字说明；它的数就是图上这个格的数值。', source: undefined }
+          : null;
+        return (
+          <div style={{ marginTop: 8, padding: 10, borderRadius: 6,
+                        border: `1px solid ${t.border}`, background: `${CYAN}08` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: t.textPrimary }}>
+                {spec?.label || selected}
+              </div>
+              <button onClick={() => setSelected(null)}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer',
+                               fontSize: 11, color: t.textMuted }}>收起</button>
+            </div>
+            {(d || fallback)?.message && (
+              <div style={{ fontSize: 11, color: t.textPrimary, lineHeight: 1.65, marginTop: 4 }}>
+                {(d || fallback)?.message}
+              </div>
+            )}
+            {(d?.metrics || []).length > 0 && (
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6 }}>
+                {(d?.metrics || []).map(m => (
+                  <span key={m} style={{ fontSize: 10.5, ...mono, color: t.textMuted }}>
+                    {m} <b style={{ color: t.textPrimary }}>
+                      {String(((panel.results?.[m]?.rows?.[0]?.[0]) ?? '—'))}
+                    </b>
+                  </span>
+                ))}
+              </div>
+            )}
+            {d?.source && (
+              <div style={{ fontSize: 10, color: t.textDim, marginTop: 5 }}>来源：{d.source}</div>
+            )}
+          </div>
+        );
+      })()}
     </div>
+  );
+}
+
+
+
+// ── Flow ──────────────────────────────────────────────────────────────────────────────────────
+//
+// A REAL FLOWCHART, drawn on the SAME canvas the app's own activities use (reactflow — the library
+// behind WorkflowCanvas / ErDiagram / Neo4jNetwork): rounded boxes, arrow heads, dotted background,
+// pan and zoom. It replaces a Sankey that encoded volume as BAND WIDTH, which was the wrong reading
+// for these diagrams: a gate funnel is about "which gate ate the rest", and a 1-of-7 band is a
+// hairline the reader cannot distinguish from a missing label.
+//
+// The canvas is a RENDERER, not a calculator. Position comes from the declaration (a node with no
+// incoming link starts at column 0; every other node sits one column right of its furthest
+// predecessor), and every number is a compiled metric value from `results`. Nothing is summed to
+// invent a box, and an arrow with no compiled value is refused in the footer rather than drawn at 0.
+//
+// `tone` is DECLARED per node, never inferred: the funnel's successful endpoint is also a leaf, so
+// "leaf means failure" would colour the good outcome red.
+interface FlowNodeData {
+  label: string;
+  value: number | null;
+  tone: string;
+  hasDetail: boolean;
+  /** Every node is clickable. `hasDetail` only says whether the declaration ALSO carries text —
+   *  a box with no declared text still has numbers and arrows, and clicking it used to do nothing
+   *  at all (cursor stayed default, no handler). Measured 2026-12-10 on esg_labor_v1's
+   *  `policy_flow`: 8 boxes, 0 details, "I click the box but nothing happens". */
+  inValue: number | null;
+  outValue: number | null;
+  feeds: string[];
+  drains: string[];
+  onPick: (id: string) => void;
+}
+
+function FlowBox({ id, data, selected }: NodeProps<FlowNodeData>) {
+  const t = useLayoutTokens();
+  const TONE: Record<string, string> = { ok: SUCCESS, bad: DANGER, warn: WARN, neutral: CYAN };
+  const colour = TONE[data.tone] || CYAN;
+  return (
+    <div
+      onClick={() => data.onPick(id)}
+      title="点开看这一步的数从哪来、往哪去"
+      style={{
+        width: 156, minHeight: 52, borderRadius: 8, padding: '7px 10px',
+        border: `1.2px solid ${selected ? t.textPrimary : colour}`,
+        background: `${colour}${selected ? '2A' : '14'}`,
+        boxShadow: selected ? `0 0 0 2px ${colour}55` : undefined,
+        cursor: 'pointer',
+        display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 4,
+      }}
+    >
+      <div style={{
+        fontSize: 10.5, lineHeight: 1.35, color: t.textPrimary,
+        textDecoration: data.hasDetail ? 'underline dotted' : 'none',
+      }}>
+        {data.label}
+      </div>
+      <div style={{ fontSize: 11.5, fontWeight: 600, color: colour, ...mono, textAlign: 'right' }}>
+        {data.value === null ? '—' : fmtNum(data.value)}
+      </div>
+      <Handle type="target" position={Position.Left} style={{ opacity: 0 }} />
+      <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
+    </div>
+  );
+}
+
+const flowNodeTypes = { flowBox: FlowBox };
+
+function FlowCanvas({
+  panel, results,
+}: {
+  panel: {
+    nodes?: Array<{ id: string; label?: string; tone?: string; detail?: NodeDetail }>;
+    links?: Array<{ from: string; to: string; metric: string; key?: string | null }>;
+    legend?: string;
+    results?: Record<string, ChartMetric>;
+  };
+  results: Record<string, ChartMetric>;
+}) {
+  const t = useLayoutTokens();
+  const [selected, setSelected] = useState<string | null>(null);
+  const onPick = useCallback((id: string) => setSelected(prev => (prev === id ? null : id)), []);
+
+  const { nodes, edges, missing } = useMemo(() => {
+    const specs = panel.nodes || [];
+    const valueOf = (l: { metric: string; key?: string | null }): number | null => {
+      const res = panel.results?.[l.metric] || results[l.metric];
+      if (!res || res.status !== 'ok') return null;
+      if (l.key) return lookup(res, l.key);
+      const v = res.rows?.[0]?.[0];
+      if (v === null || v === undefined) return null;
+      const n = Number(v);
+      return Number.isNaN(n) ? null : n;
+    };
+    const bad: string[] = [];
+    const links: Array<{ from: string; to: string; value: number }> = [];
+    for (const l of panel.links || []) {
+      const v = valueOf(l);
+      if (v === null) { bad.push(`${l.from}→${l.to} (${l.metric}${l.key ? ':' + l.key : ''})`); continue; }
+      links.push({ from: l.from, to: l.to, value: v });
+    }
+
+    // column = longest path from a root, so every arrow points rightward
+    const level = new Map<string, number>(specs.map(s => [s.id, 0]));
+    for (let pass = 0; pass < specs.length; pass += 1) {
+      let moved = false;
+      for (const e of links) {
+        if (!level.has(e.from) || !level.has(e.to)) continue;
+        const want = (level.get(e.from) as number) + 1;
+        if (want > (level.get(e.to) as number)) { level.set(e.to, want); moved = true; }
+      }
+      if (!moved) break;
+    }
+    const inSum = new Map<string, number>();
+    const outSum = new Map<string, number>();
+    for (const e of links) {
+      inSum.set(e.to, (inSum.get(e.to) || 0) + e.value);
+      outSum.set(e.from, (outSum.get(e.from) || 0) + e.value);
+    }
+
+    const COL_W = 232, ROW_H = 84;
+    const byCol = new Map<number, typeof specs>();
+    for (const s of specs) {
+      const lv = level.get(s.id) ?? 0;
+      byCol.set(lv, [...(byCol.get(lv) || []), s]);
+    }
+    const rows = Math.max(...[...byCol.values()].map(g => g.length), 1);
+    // The link labels a reader needs when they click a box: 「上游：政策要求 8」. They come from the
+    // declared links + the metric's own business label, never from the SQL.
+    const labelOf = (m: string): string => (panel.results?.[m] || results[m])?.label || m;
+    const incoming = new Map<string, string[]>();
+    const outgoing = new Map<string, string[]>();
+    for (const l of panel.links || []) {
+      const res = panel.results?.[l.metric] || results[l.metric];
+      const v = valueOf(l);
+      if (v === null || !res) continue;
+      const shown = l.key ? String(l.key) : fmtNum(v);
+      const note = `${labelOf(l.metric)} · ${shown}`;
+      outgoing.set(l.from, [...(outgoing.get(l.from) || []), note]);
+      incoming.set(l.to, [...(incoming.get(l.to) || []), note]);
+    }
+    const rfNodes: Array<Node<FlowNodeData>> = specs.map(s => {
+      const lv = level.get(s.id) ?? 0;
+      const col = byCol.get(lv) || [];
+      const row = col.findIndex(x => x.id === s.id);
+      const top = (rows - col.length) * (ROW_H / 2);
+      return {
+        id: s.id,
+        type: 'flowBox',
+        position: { x: lv * COL_W, y: top + row * ROW_H },
+        data: {
+          label: s.label || s.id,
+          value: Math.max(inSum.get(s.id) || 0, outSum.get(s.id) || 0) || null,
+          tone: s.tone || 'neutral',
+          hasDetail: !!s.detail,
+          inValue: inSum.has(s.id) ? inSum.get(s.id) as number : null,
+          outValue: outSum.has(s.id) ? outSum.get(s.id) as number : null,
+          feeds: incoming.get(s.id) || [],
+          drains: outgoing.get(s.id) || [],
+          onPick,
+        },
+      };
+    });
+    const rfEdges: Edge[] = links.map((e, i) => ({
+      id: `e${i}`,
+      source: e.from,
+      target: e.to,
+      type: 'bezier',
+      label: fmtNum(e.value),
+      labelShowBg: true,
+      labelBgPadding: [4, 2],
+      labelBgStyle: { fill: 'var(--bg, transparent)' },
+      labelStyle: { fontSize: 10, fill: t.textPrimary },
+      style: { stroke: t.textMuted, strokeWidth: 1.3 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: t.textMuted, width: 14, height: 14 },
+    }));
+    return { nodes: rfNodes, edges: rfEdges, missing: bad };
+  }, [panel, results, onPick, t.textMuted, t.textPrimary]);
+
+  const spec = selected ? nodes.find(n => n.id === selected) : null;
+  const declared = selected
+    ? (panel.nodes || []).find(x => x.id === selected)
+    : undefined;
+  const detail = declared?.detail;
+
+  return (
+    <div>
+      <div style={{ height: 340, border: `1px solid ${t.border}`, borderRadius: 6,
+                    background: 'transparent' }}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={flowNodeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.18 }}
+          minZoom={0.3}
+          maxZoom={1.6}
+          nodesConnectable={false}
+          proOptions={{ hideAttribution: true }}
+          onNodeClick={(_e, n) => onPick(n.id)}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={14} size={1} color={t.border} />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </div>
+      {/* The one-line unit note. A funnel's numbers are counts of a COMPOSITE unit (「政策 × 站点」),
+          and a reader who is not told that reads 「8」 as 「8 policies」. The note is declared by the
+          board and its numbers are placeholders, so it cannot drift from the data. */}
+      {panel.legend && (
+        <div style={{ fontSize: 10.5, color: t.textMuted, marginTop: 5, lineHeight: 1.5 }}>
+          {panel.legend}
+        </div>
+      )}
+      {missing.length > 0 && (
+        <div style={{ fontSize: 10.5, color: DANGER, ...mono }}>
+          这些箭头没有编译值，未绘制：{missing.join(' · ')}
+        </div>
+      )}
+      {/* A CLICK ALWAYS ANSWERS. Before this, the panel rendered only when the node carried a
+          declared `detail` — and `policy_flow` on esg_labor_v1 declares 8 boxes and 0 details, so the
+          whole diagram was dead: no cursor, no tooltip, no panel. Reading a flowchart is asking about
+          one box at a time, so every box now opens: the declared text when there is one, and
+          otherwise the numbers that ARE compiled (what flows in, what flows out, and which links
+          those are). */}
+      {selected && spec && (
+        <div style={{ marginTop: 8, padding: 10, borderRadius: 6,
+                      border: `1px solid ${t.border}`, background: `${CYAN}08` }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: t.textPrimary }}>
+              {declared?.label || spec.data.label}
+            </div>
+            <button onClick={() => setSelected(null)}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer',
+                             fontSize: 11, color: t.textMuted }}>收起</button>
+          </div>
+          {detail?.message && (
+            <div style={{ fontSize: 11, color: t.textPrimary, lineHeight: 1.65, marginTop: 4 }}>
+              {detail.message}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 6,
+                        fontSize: 10.5, color: t.textMuted }}>
+            <span>流入 <b style={{ color: t.textPrimary }}>
+              {spec.data.inValue === null ? '—' : fmtNum(spec.data.inValue)}</b></span>
+            <span>流出 <b style={{ color: t.textPrimary }}>
+              {spec.data.outValue === null ? '—' : fmtNum(spec.data.outValue)}</b></span>
+          </div>
+          {spec.data.feeds.length > 0 && (
+            <div style={{ fontSize: 10.5, color: t.textMuted, marginTop: 5, lineHeight: 1.6 }}>
+              上游：{spec.data.feeds.join('；')}
+            </div>
+          )}
+          {spec.data.drains.length > 0 && (
+            <div style={{ fontSize: 10.5, color: t.textMuted, marginTop: 3, lineHeight: 1.6 }}>
+              去向：{spec.data.drains.join('；')}
+            </div>
+          )}
+          {(detail?.metrics || []).length > 0 && (
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 6 }}>
+              {(detail?.metrics || []).map(m => (
+                <span key={m} style={{ fontSize: 10.5, color: t.textMuted }}>
+                  {(panel.results?.[m]?.label) || m} <b style={{ color: t.textPrimary }}>
+                    {String(((panel.results?.[m]?.rows?.[0]?.[0]) ?? '—'))}
+                  </b>
+                </span>
+              ))}
+            </div>
+          )}
+          {detail?.source && (
+            <div style={{ fontSize: 10, color: t.textDim, marginTop: 5 }}>来源：{detail.source}</div>
+          )}
+          {!detail && (
+            <div style={{ fontSize: 10, color: t.textDim, marginTop: 5 }}>
+              这一步没有补充文字说明；上面两个数就是它在这一版里的全部事实。
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The activities' canvas needs a provider above it (`ErDiagram` does the same). */
+export function FlowPanel(props: Parameters<typeof FlowCanvas>[0]) {
+  return (
+    <ReactFlowProvider>
+      <FlowCanvas {...props} />
+    </ReactFlowProvider>
   );
 }
 
@@ -337,7 +702,7 @@ export function ParallelPanel({
         </div>
       ))}
       <div style={{ fontSize: 10.5, color: WARN, lineHeight: 1.5 }}>
-        两块都是声明值；差值需要一种跨颗粒度四则运算，本体还没有——所以不画，也不在浏览器里减。
+        两个数各自都来自已确认的口径；要画它们的差值，得先承认一套能跨口径相减的规则——目前还没有，所以这里不画，也不在页面里硬算。
       </div>
     </div>
   );

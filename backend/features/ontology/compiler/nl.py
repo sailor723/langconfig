@@ -890,6 +890,22 @@ def _rule_intent(question: str, menu_: dict, only_metrics: set[str] | None = Non
         probe_early = question.lower()
         asks_time = (("按" in probe_early or "by" in probe_early)
                      and any(t in probe_early for t in ("月", "季度", "周", "年", "month", "quarter", "week", "year")))
+        # AN ALIAS THE USER TYPED IS AS STRONG AS A LABEL. `:askedAs` was only read by the offline
+        # fallback, so on the rules path a question matching an alias verbatim lost to a CLASS whose
+        # label was a shorter substring: measured 2026-12-10 on esg_os_v1, 「门禁过了几项」 answered
+        # "how many gates" (a list count) instead of the declared 「门禁通过项数」. The surface a
+        # person typed is the best evidence of what they meant, whatever field it was declared in.
+        verbatim = [s for s in [label, *(entry.get("asked_as") or [])]
+                    if isinstance(s, str) and len(s.strip()) >= 2 and s.strip() in question]
+        if verbatim:
+            longest = max(verbatim, key=len)
+            key = (1000 + len(longest), 1, -len(words))
+            if best is None or key > best[0]:
+                best = (key, kind, dict(entry, _words=words, _by_label=True))
+                if not (kind == "metric" and asks_time and not entry.get("time_bucket")):
+                    return
+            else:
+                return
         if len(label) >= 2 and label in question:
             key = (1000 + len(label), 1, -len(words))
             if best is None or key > best[0]:
@@ -1054,15 +1070,40 @@ def _fallback_intent(question: str, menu_: dict) -> dict | None:
             nums = re.findall(r"\d+", question)
             params = {p_: int(n) for p_, n in zip(ints, nums)}
             return {"kind": "action", "name": a["name"], "params": params}
+    # LONGEST SURFACE WINS. First-match-in-declaration-order made the answer depend on where a
+    # metric happens to sit in the file: measured 2026-12-10 on esg_os_v1, 「几个样本没对上」
+    # resolved to :sampleCount because its alias 「几个样本」 appeared earlier, even though a metric
+    # for "samples not reconciled" existed. A user's sentence can contain several declared surfaces;
+    # the one that covers the most of it is the one they meant.
+    flat_q = _flat(question)
+    best: tuple[int, dict] | None = None
+
+    def _offer(score: int, name: str) -> None:
+        nonlocal best
+        if best is None or score > best[0]:
+            best = (score, {"kind": "metric", "name": name})
+
     for m in menu_["metrics"]:
-        if _norm(m["name"]) in q or (_norm(m.get("label") or "") and _norm(m["label"]) in q):
-            return {"kind": "metric", "name": m["name"]}
+        if _norm(m["name"]) and _norm(m["name"]) in q:
+            _offer(len(m["name"]), m["name"])
+        label = _norm(m.get("label") or "")
+        if label and label in q:
+            _offer(len(label) + 1000, m["name"])      # a label beats an ascii name fragment
         for alias in m.get("asked_as") or []:
-            if _norm(alias) and _norm(alias) in q:
-                return {"kind": "metric", "name": m["name"]}
+            a_norm = _norm(alias)
+            if a_norm and a_norm in q:
+                _offer(len(a_norm), m["name"])
             flat_alias = _flat(alias)
-            if flat_alias and flat_alias in _flat(question):
-                return {"kind": "metric", "name": m["name"]}
+            if flat_alias and flat_alias in flat_q:
+                _offer(len(flat_alias), m["name"])
+    label_hit = [(len(_flat(m.get("label") or "")), m["name"]) for m in menu_["metrics"]
+                 if _flat(m.get("label") or "") and _flat(m["label"]) in flat_q]
+    if label_hit:
+        length, name = max(label_hit)
+        if best is None or length + 1000 > best[0]:
+            best = (length + 1000, {"kind": "metric", "name": name})
+    if best:
+        return best[1]
     for c in menu_["classes"]:
         if _norm(c["name"]) in q or (_norm(c.get("label") or "") and _norm(c["label"]) in q):
             return {"kind": "class", "name": c["name"]}

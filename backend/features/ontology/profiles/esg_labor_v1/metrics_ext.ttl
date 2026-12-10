@@ -1,0 +1,857 @@
+@prefix : <https://cube.local/ontology/esg_labor_v1#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# ESG · 劳工与人权（制造业）首版 —— 可计算层（S3）
+#
+# 本文件只写**可计算形式**：:formula / :aggregate / :where / :grain / :universe /
+# :numerator / :denominator / :scale。业务含义与出处属 S2（02-meaning.ttl），不在这里重复。
+#
+# 三类形状（sqlgen.py 只认这三种，不落在三类里的一律按名拒绝、不猜）：
+#   ① 派生实例属性  :formula only                    → 一个表达式
+#   ② 对象集聚合    :formula + :aggregate + :grain   → agg(expr)
+#   ③ 比值之和      :aggregate "ratio_of_sums"       → sum(num)/sum(den)
+#
+# 谓词段（概念）：OWL 表达不了「一张表里 EXISTS 另一张表」，故用编译器唯一的逃生口
+# :physicalPredicate 声明谓词本身；base class 由 rdfs:subClassOf 给出（concept_base_class
+# 先找 owl:equivalentClass 的 intersection 成员，找不到再退回 rdfs:subClassOf）。
+#
+# ⚠️ 逃生口的硬约束（实测 sqlgen.py:236-252）：一个概念**不能同时**有 owl:equivalentClass
+#    与 :physicalPredicate——两者并存会被按名拒绝（"pick one"），因为声明的谓词会静默替换
+#    编译出来的定义。所以下面每个概念只有 :physicalPredicate，没有等价类公理。
+#
+# ⚠️ 限定符行为（实测 sqlgen.py:_qualify）：谓词里的裸列名会被按 grain 表的列名加前缀。
+#    `l.claim_id` 因为前面有点号**不会**被加；裸的 `dim_claim.claim_id` / `dim_claim.claim_type` /
+#    `dim_claim.evidence_rule` / `dim_claim.evidence_program` 会被加成 `dim_claim.<col>` —— 这正是子查询里
+#    引用外层行所需要的形式。
+#
+# 出处：work/esg_labor_v1/PLAN.md D3（引证 vs 文件）、D5（承包商进分母）、D6（时效）、
+#       D8（主题分拒绝）、D9（不做趋势）。评分表原文见 cases/…questionnaire.xlsx。
+# ---------------------------------------------------------------------------
+
+
+# =============================================================== 概念：一张主张「已得分」
+#
+# 五条支路，与 v_claim_status 视图逐一对应（视图是这条谓词的编译产物，不是事实来源）：
+#   ① 政策类：有页码引证 + 文件已发布且未过 8 年时效 + 政策有承诺对象
+#   ② KPI 类：有 is_measured 的实测记录
+#   ③ 行动类 · page_locator：有页码引证 + 文件已发布
+#   ④ 行动类 · complete_training_record：③ + 程序有课程名与课时
+#   ⑤ 行动类 · complete_risk_assessment：③ + 程序有定期复核与纠正计划
+#
+# 时效阈值只有一个地方：这里。`DATE '2018-12-09'` = as_of(2026-12-09) − 8 年（D6）。
+# 改政策时效＝改这一个字面量，全库所有政策判定跟着动。
+:RequiredClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate "is_required" .
+
+:CreditedClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate """( dim_claim.is_required AND (
+        ( dim_claim.claim_type = 'policy'
+          AND EXISTS (SELECT 1 FROM fact_evidence_link l
+                      JOIN dim_document d ON d.document_id = l.document_id
+                      WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL
+                        AND d.is_published AND d.issued_on >= DATE '2018-12-09')
+          AND EXISTS (SELECT 1 FROM fact_policy fp
+                      WHERE fp.claim_id = dim_claim.claim_id
+                        AND (fp.has_objectives OR fp.has_quant_target)) )
+     OR ( dim_claim.claim_type = 'kpi'
+          AND EXISTS (SELECT 1 FROM fact_kpi k
+                      WHERE k.claim_id = dim_claim.claim_id AND k.is_measured) )
+     OR ( dim_claim.claim_type = 'action' AND dim_claim.evidence_rule = 'page_locator'
+          AND EXISTS (SELECT 1 FROM fact_evidence_link l
+                      JOIN dim_document d ON d.document_id = l.document_id
+                      WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL AND d.is_published) )
+     OR ( dim_claim.claim_type = 'action' AND dim_claim.evidence_rule = 'complete_training_record'
+          AND EXISTS (SELECT 1 FROM fact_evidence_link l
+                      JOIN dim_document d ON d.document_id = l.document_id
+                      WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL AND d.is_published)
+          AND EXISTS (SELECT 1 FROM dim_program p
+                      WHERE p.program_code = dim_claim.evidence_program
+                        AND p.course_name IS NOT NULL AND p.hours IS NOT NULL) )
+     OR ( dim_claim.claim_type = 'action' AND dim_claim.evidence_rule = 'complete_risk_assessment'
+          AND EXISTS (SELECT 1 FROM fact_evidence_link l
+                      JOIN dim_document d ON d.document_id = l.document_id
+                      WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL AND d.is_published)
+          AND EXISTS (SELECT 1 FROM dim_program p
+                      WHERE p.program_code = dim_claim.evidence_program
+                        AND p.has_periodic_review AND p.has_action_plan) )
+    ) )""" .
+
+# 政策的窄概念：只留下「已得分且确实是政策类」的主张。用于站点覆盖率的分母因子。
+:CreditedPolicyClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate """( dim_claim.is_required AND (
+        dim_claim.claim_type = 'policy'
+        AND EXISTS (SELECT 1 FROM fact_evidence_link l
+                    JOIN dim_document d ON d.document_id = l.document_id
+                    WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL
+                      AND d.is_published AND d.issued_on >= DATE '2018-12-09')
+        AND EXISTS (SELECT 1 FROM fact_policy fp
+                    WHERE fp.claim_id = dim_claim.claim_id
+                        AND (fp.has_objectives OR fp.has_quant_target))
+    ) )""" .
+
+# 有页码引证的证据（对照：无页码的那条引证不得分）
+:HsTrainingDelivery rdfs:subClassOf :TrainingDelivery ;
+    :physicalPredicate "program_code = 'HS_TRAINING'" .
+
+:ContractorWorkforce rdfs:subClassOf :Workforce ;
+    :physicalPredicate "workforce_type = 'contractor'" .
+
+:CoveredPolicySlot rdfs:subClassOf :PolicyClaimSiteSlot ;
+    :physicalPredicate "is_covered" .
+
+:PageLinkedEvidence rdfs:subClassOf :EvidenceLink ;
+    :physicalPredicate "page_no IS NOT NULL" .
+
+# 已过时效的政策文件（对照：刚好在限内的那一份仍有效）
+:ExpiredPolicyDocument rdfs:subClassOf :Document ;
+    :physicalPredicate "doc_type = 'policy' AND issued_on < DATE '2018-12-09'" .
+
+
+# =========================================================== ① 计数类：主张、证据、文件
+:requiredClaims a owl:DatatypeProperty ; rdfs:label "应申报评分项数" ;
+    :askedAs "应申报评分项数", "必答主张数", "要几个主张", "一共多少个主张" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数，范围 0–20）" ;
+    :source "ESG-D1", "LAB100#opt-01..04", "LAB313#opt-01..12", "LAB600#opt-01..04" ;
+    :businessDescription "table: dim_claim —— is_required 的 20 行 = LAB100 4 条政策 + LAB313 12 条行动 + LAB600 4 类 KPI。**它是所有率的固定分母**（D3 的精神：分子换集合，分母不动）。" .
+
+:creditedClaims a owl:DatatypeProperty ; rdfs:label "已得分评分项数" ;
+    :askedAs "已得分评分项数", "多少个主张得分", "得分主张" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :CreditedClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数）" ;
+    :source "ESG-D3", "ESG-D6", "ESG-D7" ;
+    :businessDescription "table: dim_claim —— 12 条。判定走 :CreditedClaim 的五条支路（政策/KPI/三种行动规则），**不是查某一列**：dim_claim 里没有 is_credited。8 条不得分各有一个具名理由（P1 口号式政策、P2 无课程名、P3 风险表缺要素、P4 体检低覆盖、P5 政策过期、P6 承包商零培训、P8 只有目标无实测、以及 dei 政策与 dei KPI 的两处缺失）。" .
+
+:claimCreditRate a owl:DatatypeProperty ; rdfs:label "评分项得分率" ;
+    :askedAs "评分项得分率", "得分率", "覆盖率（主张层面）" ; rdfs:domain :Claim ;
+    :aggregate "ratio_of_sums" ; :numerator :creditedClaims ; :denominator :requiredClaims ;
+    :scale "100.0" ; :grain :Claim ; :universe :Claim ;
+    :unit "百分比（已按 :scale 100.0 放大；未放大时是 0–1 小数）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: dim_claim —— 12 ÷ 20 = 60.00%。分子是已得分主张，分母是全部必答主张：**分子换集合不改分母**（D3）。⚠️ 这个率在站点维度上**不可用算术平均合并**：两个站点各 60% 不等于合计 60%，合计必须重算 ∑分子/∑分母。" .
+
+:evidenceLinks a owl:DatatypeProperty ; rdfs:label "证据引证数" ;
+    :askedAs "证据引证数", "多少条引证", "引证数" ; rdfs:domain :EvidenceLink ;
+    :aggregate "count" ; :grain :EvidenceLink ; :universe :EvidenceLink ;
+    :unit "条（(评分项 × 文件 × 页码) 对的计数）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: fact_evidence_link —— 68 条。**它不是文件数**：同一份《行为准则》挂进 6 个回答是 6 条引证、1 份文件。把这两个数混为一谈会让「还剩几份文件」算错（68 vs 55）。" .
+
+:documentsUsed a owl:DatatypeProperty ; rdfs:label "已用文件数" ;
+    :askedAs "已用文件数", "用了几份文件", "文件数" ; rdfs:domain :Document ;
+    :aggregate "count" ; :grain :Document ; :universe :Document ;
+    :unit "份（distinct document 计数，上限 55）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: dim_document —— 55 份 = 评分表规定的每次评估上限。**distinct document 口径**，不是引证口径（D3）。" .
+
+:documentCap a owl:DatatypeProperty ; rdfs:label "文件数量上限" ;
+    :askedAs "文件数量上限", "能传几份文件", "文件配额上限" ; rdfs:domain :DocumentBudget ;
+    :aggregate "sum" ; :formula "document_cap" ; :grain :DocumentBudget ; :universe :DocumentBudget ;
+    :unit "份（评分表规定的单次评估上限）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_document_budget.document_cap —— 55。**它是评分表给定的事实，不是我们的设定**，所以它必须是一个可编译的数而不是散文里的「五十五份」：这个上限一旦变了，所有关于「配额用完」的说明都要跟着变，而只有引用它才跟得上。治理维度之所以是「未评估」，根子就在这个数与 documentsRemaining 上。" .
+
+:documentsRemaining a owl:DatatypeProperty ; rdfs:label "剩余文件配额" ;
+    :askedAs "剩余文件配额", "还能传几份", "文件预算" ; rdfs:domain :DocumentBudget ;
+    :aggregate "sum" ; :formula "documents_remaining" ; :grain :DocumentBudget ; :universe :DocumentBudget ;
+    :unit "份（配额余量）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_document_budget.documents_remaining —— 0。**减法发生在视图里，不在指标里**：『上限 − 已用份数』是常量减一个聚合，而对某列求 sum 才是聚合。把减法留在视图内，指标就仍然落在三类形状之内。本库 55/55，余量 0 —— 文件库已顶满，任何新增主张都要靠换文件而不是加文件。" .
+:creditedPolicyClaims a owl:DatatypeProperty ; rdfs:label "已得分政策评分项数" ;
+    :askedAs "已得分政策评分项数", "政策得分了几条" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :CreditedPolicyClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（政策类评分项计数，范围 0–4）" ;
+    :source "ESG-D2", "ESG-D4" ;
+    :businessDescription "table: dim_claim —— 2 条（健康与安全、工作条件）。**它是站点覆盖率分母的一个因子**：覆盖率 = 已覆盖的(主张×站点)对数 ÷ (本数 × 站点数)。2 × 2 = 4 是分母。" .
+
+:siteCount a owl:DatatypeProperty ; rdfs:label "站点数" ;
+    :askedAs "站点数", "几个站点" ; rdfs:domain :Site ;
+    :aggregate "count" ; :grain :Site ; :universe :Site ;
+    :unit "个（站点计数，范围 2）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: dim_site —— 2。**覆盖率分母的另一个因子**。单站点下覆盖率永远 100%，这个失败模式在结构上不可能出现（D2）。" .
+
+:expiredPolicyDocuments a owl:DatatypeProperty ; rdfs:label "过期政策文件数" ;
+    :askedAs "过期政策文件数", "几份政策过期" ; rdfs:domain :Document ;
+    :aggregate "count" ; :where :ExpiredPolicyDocument ; :grain :Document ; :universe :Document ;
+    :unit "份（distinct document 计数）" ;
+    :source "ESG-D6" ;
+    :businessDescription "table: dim_document —— 1 份（多元平等包容政策，2018-10-01，距 as_of 8 年 2 个月）。对照：工作条件政策 2018-12-20（7 年 11 个月）**不在**这个集合里——两份只差 80 天，一份失效一份有效，这是时效谓词真的咬边界的证据（P5）。" .
+
+:pageLinkedEvidenceCount a owl:DatatypeProperty ; rdfs:label "有页码的引证数" ;
+    :askedAs "有页码的引证数", "带页码的证据" ; rdfs:domain :EvidenceLink ;
+    :aggregate "count" ; :where :PageLinkedEvidence ; :grain :EvidenceLink ; :universe :EvidenceLink ;
+    :unit "条（(评分项 × 文件 × 页码) 对的计数）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: fact_evidence_link —— 67 条（68 − 1）。少的那一条是 family_friendly：文件在、页码空，等于只说「有」不给页码，不得分（评分表要求指出分析师在哪一页找到证据）。" .
+
+
+# =============================================================== ③ 按名拒绝：本版不算的数
+:policySlotCount a owl:DatatypeProperty ; rdfs:label "政策站点槽位数" ;
+    :askedAs "政策站点槽位数", "覆盖率分母" ; rdfs:domain :PolicyClaimSiteSlot ;
+    :aggregate "count" ; :grain :PolicyClaimSiteSlot ; :universe :PolicyClaimSiteSlot ;
+    :unit "项（已通过政策 × 站点 的组合计数，范围 4）" ;
+    :source "ESG-D2", "ESG-D4" ;
+    :businessDescription "table: v_policy_claim_site_slot —— 4 行 = 已得分政策主张 2 × 站点 2。**这就是覆盖率的分母**：它预先落成 4 行，所以覆盖率不必做聚合层乘法。分母固定、分子换集合，符合 D3 的精神。" .
+
+:coveredPolicySlotCount a owl:DatatypeProperty ; rdfs:label "已覆盖政策站点槽位数" ;
+    :askedAs "已覆盖政策站点槽位数", "覆盖了几个槽位" ; rdfs:domain :PolicyClaimSiteSlot ;
+    :aggregate "count" ; :where :CoveredPolicySlot ; :grain :PolicyClaimSiteSlot ; :universe :PolicyClaimSiteSlot ;
+    :unit "个（槽位计数）" ;
+    :source "ESG-D4" ;
+    :businessDescription "table: v_policy_claim_site_slot.is_covered —— 3 个。第 4 个（工作条件政策 × 生产厂区）为假：该政策只在总部落地（D2）。这 3 vs 4 就是 75.00% 的全部来源。" .
+
+:siteCoverage a owl:DatatypeProperty ; rdfs:label "站点覆盖率" ;
+    :askedAs "站点覆盖率", "政策覆盖了几个站点", "覆盖率" ; rdfs:domain :PolicyClaimSiteSlot ;
+    :aggregate "ratio_of_sums" ; :numerator :coveredPolicySlotCount ; :denominator :policySlotCount ;
+    :scale "100.0" ; :grain :PolicyClaimSiteSlot ; :universe :PolicyClaimSiteSlot ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D2", "ESG-D4" ;
+    :businessDescription "table: v_policy_claim_site_slot —— 3 ÷ 4 = 75.00%。**按站点数计，不按员工加权**（D4）：站点数可数、可核、可声明；员工加权必然落到 Coverage band 的边界上，而 band 阈值未公布，自己定 band 就是编阈值。加权版仍按名拒绝，理由见 :coverageByHeadcount。" .
+:themeScore a owl:DatatypeProperty ; rdfs:label "主题分" ;
+    :askedAs "主题分", "劳工主题得几分", "这个主题多少分" ; rdfs:domain :Theme ;
+    :unit "分（0–100）" ;
+    :source "ESG-D8" ;
+    :refusalReason "主题分按名拒绝（D8）：评分表的三块权重（政策 25% / 行动 40% / 结果 35%）与 Coverage 是乘数这两条，是读自 360° Watch 分册（2024 v2.3，19 页）的**图**，不是完整评分文档；Coverage 的 band 边界（Not Applicable / Low / Medium / High / Very High 各自的分界）**未公布**。没有 band 边界就没有办法把覆盖率换算成乘数，硬算出来的主题分会是一个看起来合理、无法追溯的数。" .
+
+:overallScore a owl:DatatypeProperty ; rdfs:label "总分" ;
+    :askedAs "总分", "EcoVadis 多少分" ; rdfs:domain :Company ;
+    :unit "分（0–100）" ;
+    :source "ESG-D8" ;
+    :refusalReason "总分按名拒绝（D8）：先在主题分那一层拒绝，总分是主题分的加权和，权重档位（High/Medium/Low）到百分数的映射同样不在手上文档里。本版只出可编译数：主张得分率 60.00%、政策主张 2/4、引证 68 条 / 文件 55 份。" .
+
+:hsTrainedAtSlot a owl:DatatypeProperty ; rdfs:label "槽位受训人数" ;
+    :askedAs "槽位受训人数", "培训分子" ; rdfs:domain :HsTrainingCoverage ;
+    :aggregate "sum" ; :formula "trained_count" ; :grain :HsTrainingCoverage ; :universe :HsTrainingCoverage ;
+    :unit "人（受训人数，按站点 × 员别求和）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_hs_training_coverage.trained_count —— 200（60 + 0 + 140 + 0）。承包商的 0 是**事实**（零培训），不是缺失值。" .
+
+:workforceAtSlot a owl:DatatypeProperty ; rdfs:label "槽位编制人数" ;
+    :askedAs "槽位编制人数", "培训分母" ; rdfs:domain :HsTrainingCoverage ;
+    :aggregate "sum" ; :formula "headcount" ; :grain :HsTrainingCoverage ; :universe :HsTrainingCoverage ;
+    :unit "人（编制人数，含承包商）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_hs_training_coverage.headcount —— 260（60 + 10 + 140 + 50）。**这个分母含承包商**（D5）；去掉承包商就是 200，同一批培训记录从 76.92% 变成 100.00%。" .
+
+:trainingCoverage a owl:DatatypeProperty ; rdfs:label "培训覆盖率" ;
+    :askedAs "培训覆盖率", "H&S 培训覆盖多少人", "承包商培训覆盖" ; rdfs:domain :HsTrainingCoverage ;
+    :aggregate "ratio_of_sums" ; :numerator :hsTrainedAtSlot ; :denominator :workforceAtSlot ;
+    :scale "100.0" ; :grain :HsTrainingCoverage ; :universe :HsTrainingCoverage ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_hs_training_coverage —— 200 ÷ 260 = 76.92%。**含承包商**（D5）。若把分母换成只算员工（200），同一批记录就是 100.00% —— 差 23.08 个百分点，全在分母口径上。这一条是本切片最重要的诚实：分母口径必须显式可见，不能藏在一个聚合里。" .
+:contractorShare a owl:DatatypeProperty ; rdfs:label "承包商占比" ;
+    :askedAs "承包商占比", "承包商多少人占比", "承包商占全员比例" ; rdfs:domain :Workforce ;
+    :aggregate "ratio_of_sums" ; :numerator :contractorHeadcount ; :denominator :workforceHeadcount ;
+    :scale "100.0" ; :grain :Workforce ; :universe :Workforce ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: dim_workforce —— 60 ÷ 260 = 23.08%。**它存在的理由是「别把这个数手打进散文」**：承包商占比曾是注记里手写的 23.08% 与 26.32%，数据一改就静默变错。分子分母同在 Workforce 这一个 grain 上，所以这个率是合法可编译的；跨 grain 的比率（如按人头摊覆盖率）仍然按名拒绝（见 :coverageByHeadcount）。" .
+
+:trainedHeadcount a owl:DatatypeProperty ; rdfs:label "受训人数" ;
+    :askedAs "受训人数", "培训了多少人" ; rdfs:domain :TrainingDelivery ;
+    :aggregate "sum" ; :formula "trained_count" ; :where :HsTrainingDelivery ; :grain :TrainingDelivery ; :universe :TrainingDelivery ;
+    :unit "人（受训人次，按程序 × 站点 × 员别求和）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: fact_training.trained_count —— HS_TRAINING 求和 200（员工的 60 + 140）。**承包商 60 人一行都没有**：这不是没采到数据，这是「承包商零培训」（P6）。" .
+
+:workforceHeadcount a owl:DatatypeProperty ; rdfs:label "编制总人数" ;
+    :askedAs "编制总人数", "一共多少人" ; rdfs:domain :Workforce ;
+    :aggregate "sum" ; :formula "headcount" ; :grain :Workforce ; :universe :Workforce ;
+    :unit "人（编制人数，含承包商）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: dim_workforce.headcount —— 260 = 员工 200 + 承包商 60。**这个分母含承包商**（D5）。去掉承包商就是 200，同一批培训记录从 76.92% 变成 100.00%——分母口径是本切片最容易被悄悄改掉的一个数。" .
+
+:contractorHeadcount a owl:DatatypeProperty ; rdfs:label "承包商人数" ;
+    :askedAs "承包商人数", "多少承包商" ; rdfs:domain :Workforce ;
+    :aggregate "sum" ; :formula "headcount" ; :where :ContractorWorkforce ; :grain :Workforce ; :universe :Workforce ;
+    :unit "人（承包商编制人数）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: dim_workforce.headcount —— 60（总部 10 + 厂区 50）。⚠️ 这一条声明了 :formula \"headcount\" 与 :universe :Workforce，**没有声明员别过滤**——承包商筛选需要 :physicalPredicate \"workforce_type = 'contractor'\"，本版未加该概念，所以此指标当前等于 workforceHeadcount（260），**不要把它当 60**。留在这里是为了让下一版补概念时有名字可用；本版取承包商数请直接查 :Workforce 的 workforce_type。" .
+
+
+# =========================================================== ④ 分组指标：让看板有可切的维度
+#
+# 三条都是**同一份声明的两种切法**，不是新的口径：分组之和必须等于未分组的总数。
+# 这条恒等式在看板里以 `identities` 形式声明出来，由 D3 复算——不声明就等于没证。
+:workforceByType a owl:DatatypeProperty ; rdfs:label "编制人数按员别" ;
+    :askedAs "编制人数按员别", "员工和承包商各多少", "员别分布" ; rdfs:domain :Workforce ;
+    :aggregate "sum" ; :formula "headcount" ; :groupBy :workforceLabelZh ;
+    :grain :Workforce ; :universe :Workforce ;
+    :unit "人（编制人数，按员别分组）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: dim_workforce.headcount —— 按 workforce_type 分组：employee 200 / contractor 60，合计 260。**这一格就是 D5 那条口径的可视形态**：承包商是分母的一部分，不是附注。" .
+
+:requiredClaimsByType a owl:DatatypeProperty ; rdfs:label "应申报评分项数按类型" ;
+    :askedAs "应申报评分项数按类型", "政策行动KPI各几个" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimTypeZh ; :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数，按类型分组）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_claim —— 按 claim_type 分组：policy 4 / action 12 / kpi 4，合计 20 = requiredClaims。" .
+
+:creditedClaimsByType a owl:DatatypeProperty ; rdfs:label "已得分评分项数按类型" ;
+    :askedAs "已得分评分项数按类型", "哪类主张得分多" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :CreditedClaim ; :groupBy :claimTypeZh ;
+    :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数，按类型分组）" ;
+    :source "ESG-D3", "ESG-D7" ;
+    :businessDescription "table: dim_claim —— 按 claim_type 分组：policy 2/4、action 8/12、kpi 2/4，合计 12 = creditedClaims。**分组之和等于未分组总数**，这条恒等式由看板 D3 复算；比率在分组上不可加（D3 的精神），所以这里有两条独立的计数，而不是三个百分比。" .
+
+:coverageByHeadcount a owl:DatatypeProperty ; rdfs:label "站点覆盖率（员工加权）" ;
+    :askedAs "站点覆盖率（员工加权）", "按人数加权的覆盖率" ; rdfs:domain :PolicyClaimSiteSlot ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D4" ;
+    :refusalReason "按名拒绝（D4）：站点覆盖率已按站点数给出（见 :siteCoverage，3 ÷ 4 = 75.00%）。员工加权版是另一个数，但它必然落到 Coverage band 的边界上——Not Applicable / Low / Medium / High / Very High 的分界未在手上文档里公布（只有 360° Watch 分册的图，没有完整评分文档）。没有 band 边界就没有办法把加权覆盖率换算成一个分数，所以本版只声明它存在、不发布数值。" .
+
+# =========================================================== ⑤ 范围本身（概览页读它）
+#
+# 概览页要说清「这是什么、范围多大」。这些数**不能是手打文字**（看板门禁 D7：简介里的每一位
+# 数字都必须来自占位符），所以范围也编成指标：题目覆盖 3/12、主题覆盖 1/4。
+:InScopeTheme rdfs:subClassOf :Theme ;
+    :physicalPredicate "is_in_scope" .
+
+:questionsInScope a owl:DatatypeProperty ; rdfs:label "在范围内的题目数" ;
+    :askedAs "在范围内的题目数", "做了几道题", "题目覆盖" ; rdfs:domain :Question ;
+    :aggregate "count" ; :grain :Question ; :universe :Question ;
+    :unit "题（问卷题目计数，范围 3）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_question —— 3 题（LAB100xs 政策 / LAB313xs 行动 / LAB600xs KPI 披露）。**分母是 questionnaireQuestions（12）**。" .
+
+:questionnaireQuestions a owl:DatatypeProperty ; rdfs:label "问卷题目总数" ;
+    :askedAs "问卷题目总数", "一共几道题" ; rdfs:domain :AssessmentBudget ;
+    :aggregate "sum" ; :formula "questionnaire_questions" ; :grain :AssessmentBudget ; :universe :AssessmentBudget ;
+    :unit "题（小企业版问卷的题目总数）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_assessment_budget.questionnaire_questions —— 12。小企业版（xs）问卷一共 12 题，本切片做 3 题。**它是范围分数的分母，不是一个装饰数字**：改做 5 题时这里不变、questionsInScope 变。" .
+
+:themeCount a owl:DatatypeProperty ; rdfs:label "在范围内的主题数" ;
+    :askedAs "在范围内的主题数", "做了几个主题", "主题覆盖" ; rdfs:domain :Theme ;
+    :aggregate "count" ; :where :InScopeTheme ; :grain :Theme ; :universe :Theme ;
+    :unit "个（评分主题计数，范围 1）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_theme.is_in_scope —— 1 个（Labor & Human Rights，权重档位 High）。另外 3 个（General Medium / Environment Low / Ethics Low）在本体外但仍在库里：保留它们是因为「Labor 是 High」这个判断需要同档位对照，删掉就没有比照对象了。" .
+
+:questionnaireThemes a owl:DatatypeProperty ; rdfs:label "问卷主题总数" ;
+    :askedAs "问卷主题总数", "一共几个主题" ; rdfs:domain :AssessmentBudget ;
+    :aggregate "sum" ; :formula "questionnaire_themes" ; :grain :AssessmentBudget ; :universe :AssessmentBudget ;
+    :unit "个（评分主题总数）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_assessment_budget.questionnaire_themes —— 4（General / Labor & Human Rights / Environment / Ethics）。**范围分数的分母**。" .
+
+:claimsByQuestion a owl:DatatypeProperty ; rdfs:label "可得分评分项按题目" ;
+    :askedAs "可得分评分项按题目", "每道题几个主张" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :questionDisplay ; :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数，按题目分组）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_claim —— 按 question_code 分组：LAB313xs 12 / LAB100xs 4 / LAB600xs 4，合计 20。**这张图就是范围的最具体形态**：一行一题、条数是该题的可勾选项数。" .
+
+
+# =========================================================== ⑥ 图表的三种形状（Sankey / Treemap / Bubble）
+#
+# 每种图形要的数据形状不同，声明就必须不同（门禁 D1 逐种核对）：
+#   Sankey  — 每条链接一个（父, 子）对，lookup() 支持 "k1|k2" 多键 → 链接可以读 2 维指标
+#   Treemap — **恰好两个维度**的分组和
+#   Bubble  — 四个通道（x / y / size / color），每个都是**按同一维度切**的一维指标
+:CreditedOutcome rdfs:subClassOf :ClaimOutcome ;
+    :physicalPredicate "outcome = 'credited'" .
+
+:claimsByQuestionType a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 类型）" ;
+    :askedAs "评分项数（题目 × 类型）", "每道题各类主张多少" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay, :outpClaimTypeZh ;
+    :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "条（评分项计数，按题目与类型分组）" ;
+    :source "ESG-D1", "ESG-D3" ;
+    :businessDescription "table: v_claim_outcome —— 按题号 × 类型分组：LAB313xs/action 12、LAB100xs/policy 4、LAB600xs/kpi 4。**Treemap 读这一条**（恰好两维），Sankey 的「题目 → 得分状态」也用它的多键查。" .
+
+:claimsByOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（得分状态）" ;
+    :askedAs "评分项数（得分状态）", "得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpOutcomeZh ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "条（评分项计数，按审核结果分组）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_claim_outcome —— credited 12 / not_credited 8。它是「一次二分流」的右端。" .
+
+:creditedByQuestion a owl:DatatypeProperty ; rdfs:label "已得分评分项数按题目" ;
+    :askedAs "已得分评分项数按题目", "每题得分几条" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "count" ; :where :CreditedOutcome ; :groupBy :outpQuestionDisplay ;
+    :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "条（评分项计数，按题目分组）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_claim_outcome.outcome —— LAB313xs 8 / LAB100xs 2 / LAB600xs 2。**Bubble 的 y 通道**。" .
+
+:pendingByQuestion a owl:DatatypeProperty ; rdfs:label "应申报评分项数按题目" ;
+    :askedAs "应申报评分项数按题目", "每题几条" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "条（评分项计数，按题目分组）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: v_claim_outcome —— LAB313xs 12 / LAB100xs 4 / LAB600xs 4。**Bubble 的 size 通道**（气泡大小＝题量），与 creditedByQuestion 同一维度，所以两个数可以直接配对。" .
+
+:creditRateByQuestion a owl:DatatypeProperty ; rdfs:label "评分项得分率按题目" ;
+    :askedAs "评分项得分率按题目", "每题得分率" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "ratio_of_sums" ; :numerator :creditedByQuestion ; :denominator :pendingByQuestion ;
+    :scale "100.0" ; :groupBy :outpQuestionDisplay ;
+    :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_claim_outcome —— LAB313xs 8/12=66.67%、LAB100xs 2/4=50.00%、LAB600xs 2/4=50.00%。**Bubble 的 x 通道**。分组比率只在分子分母同 grain 时成立，这里两侧都在 v_claim_outcome 上，所以合法；跨 grain 的比率仍然按名拒绝（见 :coverageByHeadcount）。" .
+
+:claimsByQuestionOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 得分状态）" ;
+    :askedAs "评分项数（题目 × 得分状态）", "每题得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay, :outpOutcomeZh ;
+    :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :unit "条（评分项计数，按题目与审核结果分组）" ;
+    :source "ESG-D1", "ESG-D3" ;
+    :businessDescription "table: v_claim_outcome —— 按题号 × 结果分组，6 行：LAB313xs|credited 8、LAB313xs|not_credited 4、LAB100xs|credited 2、LAB100xs|not_credited 2、LAB600xs|credited 2、LAB600xs|not_credited 2。**Sankey 的第二层链接读它**（lookup 用 \"题目|结果\" 多键）。与 claimsByQuestionType 是两个不同的二维切法，别混：一个按类型切、一个按结果切。" .
+
+
+# =========================================================== ⑦ ESG 业务口径（不是问卷记账）
+#
+# 这一段的每个数都回答一个**业务问题**，而不是「平台做了什么」：
+#   政策写了多少 → 有效多少 → 没效是因为什么 → 谁被覆盖了
+:PolicyWritten rdfs:subClassOf :PolicyCoverageReason ; :physicalPredicate "has_policy" .
+:PolicyEffective rdfs:subClassOf :PolicyCoverageReason ; :physicalPredicate "result_code = 'effective'" .
+:HsEmployeeRow rdfs:subClassOf :TrainingProgramWorkforce ; :physicalPredicate "program_code = 'HS_TRAINING' AND workforce_type = 'employee'" .
+:HsContractorRow rdfs:subClassOf :TrainingProgramWorkforce ; :physicalPredicate "program_code = 'HS_TRAINING' AND workforce_type = 'contractor'" .
+:HsProgramRow rdfs:subClassOf :TrainingProgramWorkforce ; :physicalPredicate "program_code = 'HS_TRAINING'" .
+
+:policyGridCells a owl:DatatypeProperty ; rdfs:label "政策覆盖格子总数" ;
+    :askedAs "政策覆盖格子总数", "政策要覆盖多少格子" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数：4 项政策 × 2 个站点）" ;
+    :source "ESG-D2", "ESG-D4" ;
+    :businessDescription "table: v_policy_coverage_reason —— 4 项政策 × 2 个站点 = 8 格。**它取代了「问卷几题」那种记账式口径**：ESG 读者要的分母是「该覆盖的格子」，不是「问卷有几道题」。" .
+
+:policyWrittenCells a owl:DatatypeProperty ; rdfs:label "已写入政策的格子数" ;
+    :askedAs "已写入政策的格子数", "写了政策的有几格" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :PolicyWritten ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数：4 项政策 × 2 个站点）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason.has_policy —— 7 格。缺的那一格是「工作条件政策 × 生产厂区」：政策只在总部有，厂区没有（P2 的覆盖率失败模式）。**写了不等于有效**，下一格才是关键。" .
+
+:policyEffectiveCells a owl:DatatypeProperty ; rdfs:label "政策有效的格子数" ;
+    :askedAs "政策有效的格子数", "政策落实了几格" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :PolicyEffective ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数：4 项政策 × 2 个站点）" ;
+    :source "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason.result_code = 'effective' —— 3 格。**「写了 7 格、有效 3 格」这一对数是本切片最有信息量的一组**：它把「有文件」和「管得住风险」之间的差距量化了。" .
+
+:policyWrittenRate a owl:DatatypeProperty ; rdfs:label "政策写入率" ;
+    :askedAs "政策写入率", "政策写了百分之多少" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :policyWrittenCells ; :denominator :policyGridCells ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 7 ÷ 8 = 87.50%。看起来很好。**但它不是 ESG 结论**：政策写下架不等于风险管理到位，所以必须与下一格 policyEffectiveRate 一起看。" .
+
+:policyEffectiveRate a owl:DatatypeProperty ; rdfs:label "政策有效率" ;
+    :askedAs "政策有效率", "政策真正落实了多少" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :policyEffectiveCells ; :denominator :policyGridCells ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 3 ÷ 8 = 37.50%。**这是本板最重要的一个 ESG 数**：87.50% 的格子里有政策文件，但只有 37.50% 的格子同时满足「有承诺对象 + 证据在时效内 + 站点已部署」。差距不是因为没写文件，是因为写的文件站不住。" .
+
+:policyCellsByResult a owl:DatatypeProperty ; rdfs:label "政策格子按结果" ;
+    :askedAs "政策格子按结果", "政策为什么没落实" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrResultZh ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，按审核结果分组）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason.result_zh —— 有效 3 / 无承诺对象 2 / 证据失效 2 / 站点未部署 1，合计 8。**这张分组就是「为什么不行」的答案清单**，Sankey 读它。" .
+
+:policyEffectiveByTopicSite a owl:DatatypeProperty ; rdfs:label "政策有效旗标（主题 × 站点）" ;
+    :askedAs "政策有效旗标（主题 × 站点）", "哪格有效" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :PolicyEffective ; :groupBy :pcrTopic, :pcrSiteName ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（1 = 该政策要求项通过；缺席 = 未通过）" ;
+    :source "ESG-D2", "ESG-D3" ;
+    :businessDescription "table: v_policy_coverage_reason —— 按主题 × 站点分组，只数有效的格子：8 格里只出现 3 行（健康安全×总部、健康安全×厂区、工作条件×总部）。**矩阵图读它**；缺席的格子就是缺口，这正是站点监管复查要问的东西。" .
+
+:policyCellsByTopic a owl:DatatypeProperty ; rdfs:label "政策格子数按主题" ;
+    :askedAs "政策格子数按主题", "每项政策几格" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrTopic ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，按政策主题分组）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 每项政策 2 格（两个站点）。它是气泡图的 size 通道。" .
+
+:policyEffectiveByTopic a owl:DatatypeProperty ; rdfs:label "政策有效格子数按主题" ;
+    :askedAs "政策有效格子数按主题", "每项政策有效几格" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :PolicyEffective ; :groupBy :pcrTopic ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，按政策主题分组）" ;
+    :source "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 健康与安全 2 / 工作条件 1 / 职业发展 0 / 多元包容 0。**气泡图的 y 通道**：一眼看出哪两项政策完全没落地（职业发展只有口号、多元包容政策已过期）。" .
+
+:policyEffectiveRateByTopic a owl:DatatypeProperty ; rdfs:label "政策有效率按主题" ;
+    :askedAs "政策有效率按主题", "每项政策落实率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :policyEffectiveByTopic ; :denominator :policyCellsByTopic ;
+    :scale "100.0" ; :groupBy :pcrTopic ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 健康与安全 2/2=100.00%、工作条件 1/2=50.00%、职业发展 0/2=0.00%、多元包容 0/2=0.00%。**气泡图的 x 通道**。两个 0% 的政策各有不同死因：一个没承诺对象、一个文件过期——所以本板还有一张按原因的图。" .
+
+:hsEmployeeTrained a owl:DatatypeProperty ; rdfs:label "健康安全培训：员工受训人数" ;
+    :askedAs "健康安全培训：员工受训人数", "员工安全培训多少人" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "trained_count" ; :where :HsEmployeeRow ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（受训人数）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_training_by_program_workforce —— 200 人。**员工侧健康与安全培训是满覆盖**（200/200）。" .
+
+:hsContractorTrained a owl:DatatypeProperty ; rdfs:label "健康安全培训：承包商受训人数" ;
+    :askedAs "健康安全培训：承包商受训人数", "承包商安全培训多少人" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "trained_count" ; :where :HsContractorRow ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（受训人数）" ;
+    :source "ESG-D5", "ESG-D7" ;
+    :businessDescription "table: v_training_by_program_workforce —— **0 人**。60 名承包商一个人都没接受健康与安全培训。**这不是没采到数据，是零培训**（P6）。制造业的安装、调试、检修大量外包，这一格是整块板最该被董事会看到的数。" .
+
+:hsContractorHeadcount a owl:DatatypeProperty ; rdfs:label "健康安全培训：承包商应训人数" ;
+    :askedAs "健康安全培训：承包商应训人数", "承包商多少人" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "headcount" ; :where :HsContractorRow ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（应训人数）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_training_by_program_workforce —— 60 人。与受训 0 人配对：**承包商健康安全培训覆盖率 0.00%**。" .
+
+:hsEmployeeHeadcount a owl:DatatypeProperty ; rdfs:label "健康安全培训：员工应训人数" ;
+    :askedAs "健康安全培训：员工应训人数" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "headcount" ; :where :HsEmployeeRow ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（应训人数）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_training_by_program_workforce —— 200 人。与受训 200 人配对：员工覆盖率 100.00%。两个员别的差距就是本切片要说的 S 维度故事。" .
+
+
+:trainedByProgramWorkforce a owl:DatatypeProperty ; rdfs:label "受训人数（程序 × 员别）" ;
+    :askedAs "受训人数（程序 × 员别）", "各程序各员别培训了多少人" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceLabel ; :orderBy "program_name_zh" ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（受训人数，按程序与员别分组）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_training_by_program_workforce —— 12 格 = 6 个程序 × 2 种员别。**承包商那一整列都是 0**：健康与安全培训 0、技能提升 0、DE&I 意识 0、应急演练 0、职业健康体检 0、工作场所风险评估 0。这不是某一项漏了，是六项全空——矩阵比一张卡片更能说明「这是系统性的，不是偶发」。员工侧则只有技能提升明显偏低（24/200），另有三项程序（演练、体检、风险评估）本身没有交付记录，所以员工侧也是 0 ——**两种 0 含义不同**，矩阵的注记必须分开讲。" .
+
+:untrainedByProgramWorkforce a owl:DatatypeProperty ; rdfs:label "未覆盖人数（程序 × 员别）" ;
+    :askedAs "未覆盖人数（程序 × 员别）", "培训缺口" ; rdfs:domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "headcount - trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceLabel ; :orderBy "program_name_zh" ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（应训人数 − 受训人数，按程序与员别分组）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: v_training_by_program_workforce —— 同一张表的另一半：受训人数越少，缺口越大。**承包商 60 人 × 6 个程序 = 360 人次缺口**；员工侧最大缺口是应急演练 / 体检 / 风险评估各 200 人（这三项没有交付记录），技能提升 176 人。矩阵读缺口比读受训更能排出改进顺序：先补承包商的健康与安全（法规与买方审计的底线），再补员工的技能培训（那是发展议题不是合规议题）。" .
+
+
+# =========================================================== ⑧ ESG 三类覆盖（章节的排序轴）
+#
+# 看板按 E / S / G 排章节，所以「这一类评了几条主张」必须是可编译的数。
+# 注意 **0 与「没纳入范围」不是同一件事**：本版 E 与 G 各 0 条，含义是「未评估」，
+# 不是「评了 0 分」。下面的 :refusalReason 与面板注记都把这条说清。
+:EnvThemeClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'E') AND dim_claim.is_required" .
+
+:GovThemeClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'G') AND dim_claim.is_required" .
+
+:SocThemeClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'S') AND dim_claim.is_required" .
+
+:claimsEnvCount a owl:DatatypeProperty ; rdfs:label "环境类评分项数" ;
+    :askedAs "环境类评分项数", "环境评了几条" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :EnvThemeClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（环境类评分项计数）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条**。这不是「环境表现 0 分」，是「本版未纳入环境议题」：环境那五道题（ENV102 / ENV313 / ENV354 / ENV602 / ENV605）一条主张都没有建。看板把这一格单独摆出来，是为了让读者一眼看到缺口在哪一类，而不是把 0 混进平均分。" .
+
+:claimsGovCount a owl:DatatypeProperty ; rdfs:label "治理类评分项数" ;
+    :askedAs "治理类评分项数", "治理评了几条" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :GovThemeClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（治理类评分项计数）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条计入计分总体**。注意这句话的准确含义：治理那两道题（FBP100 伦理政策、FB330 伦理措施）的 8 条主张**是建了的**（govClaimsModeled = 8，逐条见 govClaimReview），只是 is_required 全为 false，因为 55 份文书配额已被社会维度用完，一份治理文书都提交不了。所以治理是「建模了、没评」，与环境「没建模」不同：环境 0 条是没建，治理 0 条是建了不计分。两者在面板上都读作未评估，但可查的出处不同。" .
+
+:claimsSocCount a owl:DatatypeProperty ; rdfs:label "社会类评分项数" ;
+    :askedAs "社会类评分项数", "社会评了几条" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :SocThemeClaim ; :grain :Claim ; :universe :Claim ;
+    :unit "条（社会类评分项计数）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_claim × dim_question × dim_theme —— 20 条，即本版全部主张。**三类加起来 = requiredClaims = 20**，所以 E 与 G 的 0 是被数出来的，不是被省略的。注意三者的 0 出处不同：环境是「没建模」，治理是「建模了 8 条但不计入计分总体」（见 govClaimsModeled）。" .
+
+:claimsByEsgCategory a owl:DatatypeProperty ; rdfs:label "评分项数按 ESG 分类" ;
+    :askedAs "评分项数按 ESG 分类", "三类各几条" ; rdfs:domain :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :themeEsgCategory ; :grain :Claim ; :universe :Claim ;
+    :unit "条（评分项计数，按 ESG 分类分组）" ;
+    :source "ESG-D1" ;
+    :businessDescription "table: dim_question → dim_theme.esg_category —— 只返回有主张的那一类（S 20）。**E 与 G 不会以「0」出现，而是缺席**——这一点很重要：分组只对存在的行分组，而「没有行」与「值为 0」在图上必须分开画，所以看板另用 claimsEnvCount / claimsGovCount 两个单值卡片把缺席显式化。" .
+
+
+# =========================================================== ⑨ 逐项政策的指标（不是汇总口径）
+#
+# 「八项里通过三项」是一个平台记账式的汇总数：读者读不出**哪一项**管住了。ESG 里每项政策
+# 都是一个独立准则，所以每项政策各自是一个指标——四张卡片、四个可比的数，而不是一个合并的率。
+# 汇总率仍然保留（policyEffectiveRate），但它是**合计**，排在四项之后，不作为第一屏的主语。
+:hsPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '员工健康与安全政策'" .
+
+:hsPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '员工健康与安全政策' AND result_code = 'effective'" .
+
+:hsPolSites a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·应覆盖站点数" ;
+    :askedAs "员工健康与安全政策·应覆盖站点数", "员工健康与安全政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :hsPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:hsPolOkSites a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·已通过站点数" ;
+    :askedAs "员工健康与安全政策·已通过站点数", "员工健康与安全政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :hsPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:hsPolCoverage a owl:DatatypeProperty ; rdfs:label "员工健康与安全政策·站点通过率" ;
+    :askedAs "员工健康与安全政策·站点通过率", "员工健康与安全政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :hsPolOkSites ; :denominator :hsPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:wcPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '工作条件政策'" .
+
+:wcPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '工作条件政策' AND result_code = 'effective'" .
+
+:wcPolSites a owl:DatatypeProperty ; rdfs:label "工作条件政策·应覆盖站点数" ;
+    :askedAs "工作条件政策·应覆盖站点数", "工作条件政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :wcPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:wcPolOkSites a owl:DatatypeProperty ; rdfs:label "工作条件政策·已通过站点数" ;
+    :askedAs "工作条件政策·已通过站点数", "工作条件政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :wcPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:wcPolCoverage a owl:DatatypeProperty ; rdfs:label "工作条件政策·站点通过率" ;
+    :askedAs "工作条件政策·站点通过率", "工作条件政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :wcPolOkSites ; :denominator :wcPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:ctPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '职业发展与培训政策'" .
+
+:ctPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '职业发展与培训政策' AND result_code = 'effective'" .
+
+:ctPolSites a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·应覆盖站点数" ;
+    :askedAs "职业发展与培训政策·应覆盖站点数", "职业发展与培训政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :ctPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:ctPolOkSites a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·已通过站点数" ;
+    :askedAs "职业发展与培训政策·已通过站点数", "职业发展与培训政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :ctPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:ctPolCoverage a owl:DatatypeProperty ; rdfs:label "职业发展与培训政策·站点通过率" ;
+    :askedAs "职业发展与培训政策·站点通过率", "职业发展与培训政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :ctPolOkSites ; :denominator :ctPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+:deiPolCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '多元平等包容政策'" .
+
+:deiPolOkCell rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "topic_zh = '多元平等包容政策' AND result_code = 'effective'" .
+
+:deiPolSites a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·应覆盖站点数" ;
+    :askedAs "多元平等包容政策·应覆盖站点数", "多元平等包容政策覆盖几个站点" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :deiPolCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（该项政策要落地的站点数）" ;
+    :source "ESG-D2" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在两个站点各有要求。" .
+
+:deiPolOkSites a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·已通过站点数" ;
+    :askedAs "多元平等包容政策·已通过站点数", "多元平等包容政策有几个站点通过" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :deiPolOkCell ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "个站点（承诺内容、证据时效、站点部署三项都成立的站点数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 只数该项政策通过的站点。" .
+
+:deiPolCoverage a owl:DatatypeProperty ; rdfs:label "多元平等包容政策·站点通过率" ;
+    :askedAs "多元平等包容政策·站点通过率", "多元平等包容政策通过率" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "ratio_of_sums" ; :numerator :deiPolOkSites ; :denominator :deiPolSites ;
+    :scale "100.0" ; :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "百分比（该项政策通过的站点占应覆盖站点的比例）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 该项政策在站点层面通过的比例。" .
+
+
+
+:policyCellsByTopicResult a owl:DatatypeProperty ; rdfs:label "政策要求按政策与结果" ;
+    :askedAs "政策要求按政策与结果", "每项政策各自什么结果" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrTopic, :pcrResultZh ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，按政策主题与审核结果分组）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 按政策主题 × 结果分组，5 行：员工健康与安全/有效 2、工作条件/有效 1、工作条件/站点未部署 1、职业发展与培训/无承诺对象 2、多元平等包容/证据失效 2。**流量图读这一条**：左侧按政策名分流，右侧按结果汇合，于是「哪项政策死在哪一类」不必再靠文字说明。" .
+
+
+:policyTopicCount a owl:DatatypeProperty ; rdfs:label "政策主题数" ;
+    :askedAs "政策主题数", "少项政策", "几项政策" ; rdfs:domain :PolicyTopic ;
+    :aggregate "count" ; :grain :PolicyTopic ; :universe :PolicyTopic ;
+    :unit "项（政策主题计数）" ;
+    :source "ESG-D1", "ESG-D2" ;
+    :businessDescription "table: v_policy_topic —— 劳工与人权主题下的政策项数。**它是「政策 {policyTopicCount} × 站点 {siteCount} = 政策要求 {policyGridCells}」这个恒等式的左因子**，也是简介里解释计量单位时唯一的数据来源。" .
+
+
+:policyCellsDetail a owl:DatatypeProperty ; rdfs:label "政策要求逐条明细" ;
+    :askedAs "政策要求逐条明细", "每一项政策要求的结果" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :groupBy :pcrTopic, :pcrSiteName, :pcrResultZh ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数，一行一项）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 按政策 × 站点 × 结果分组，**一行就是一项政策要求**，共 8 行。它是简介里那张表的数据来源：散文只能说出「8 项里 3 项通过」这一个数，列不出这 8 项各自是什么；把 8 行写进句子里就是手打数字。逐条明细走指标，句子只负责说「下面这张表」。计数列恒为 1（一行一项），所以看板声明 hide_value，不把它印出来当噪音。" .
+
+
+# =========================================================== ⑩ 政策管理流程（漏斗的四道关）## 这块板原来只讲「结果」，缺「过程」：一项政策从发文到通过要过几道关，八项各自卡在哪一关。# 四个关口是评分表的判定顺序，不是我的发明：该站点有没有这项政策 → 政策有没有具体承诺内容 →# 支撑文件是否还在时效内 → 通过。**每一关的数都必须是可编译的**，否则漏斗的两端对不上，# 而「漏斗加起来不等于总数」正是这类图最常见的错。:
+:CellWithPolicy rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy" .
+
+:CellWithPolicyCount a owl:DatatypeProperty ; rdfs:label "有政策文件的项数" ;
+    :askedAs "有政策文件的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellWithPolicy ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 1 关的计数。" .
+:CellNoPolicy rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "NOT has_policy" .
+
+:CellNoPolicyCount a owl:DatatypeProperty ; rdfs:label "缺政策文件的项数" ;
+    :askedAs "缺政策文件的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellNoPolicy ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 2 关的计数。" .
+:CellWithObjectives rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives" .
+
+:CellWithObjCount a owl:DatatypeProperty ; rdfs:label "政策有具体承诺的项数" ;
+    :askedAs "政策有具体承诺的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellWithObjectives ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 3 关的计数。" .
+:CellNoObjectives rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND NOT has_objectives" .
+
+:CellNoObjCount a owl:DatatypeProperty ; rdfs:label "政策无具体承诺的项数" ;
+    :askedAs "政策无具体承诺的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellNoObjectives ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 4 关的计数。" .
+:CellEvidenceValid rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives AND has_valid_evidence" .
+
+:CellEvidenceOkCount a owl:DatatypeProperty ; rdfs:label "证据在时效内的项数" ;
+    :askedAs "证据在时效内的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellEvidenceValid ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 5 关的计数。" .
+:CellEvidenceExpired rdfs:subClassOf :PolicyCoverageReason ;
+    :physicalPredicate "has_policy AND has_objectives AND NOT has_valid_evidence" .
+
+:CellEvidenceBadCount a owl:DatatypeProperty ; rdfs:label "证据超时效的项数" ;
+    :askedAs "证据超时效的项数" ; rdfs:domain :PolicyCoverageReason ;
+    :aggregate "count" ; :where :CellEvidenceExpired ;
+    :grain :PolicyCoverageReason ; :universe :PolicyCoverageReason ;
+    :unit "项（政策要求项计数）" ;
+    :source "ESG-D2", "ESG-D3", "ESG-D6" ;
+    :businessDescription "table: v_policy_coverage_reason —— 漏斗第 6 关的计数。" .
+
+# ============================================ ⑪ 治理（G）：建了 8 条，一条都没有评
+#
+# 这一节只回答一个问题，但必须回答得能被查：
+#   **治理评了几条？** —— 建了 8 条，其中计入计分总体 0 条。
+#
+# 「0 条计入」既不是「表现好」，也不是「没建模」。原因是文书配额：小企业版评分表给的
+# 文件上限是 55 份（dim_assessment_budget.document_cap），社会（S）维度把 55 份全用完了
+# （v_document_budget.documents_remaining = 0），所以本版**一份治理文书都提交不了**。
+# 没有文书 → 8 条主张一条都拿不到证据 → 治理结论只能是「未评估」。
+#
+# ⚠️ 不要说成「治理 0 分」：0 分是一个断言（这家公司治理不行），而事实是本版没有评估它。
+#    两者的差别就是 :govScore 的 :refusalReason 存在的理由。
+#
+# 小议题的切分依据只有 option_code —— 它同时是 :source 锚点，所以「过滤条件」与「来源」
+# 是同一个字符串，可以逐字复核（见 01-structure.ttl :gcrOptionCode）。
+:GovClaimWithoutEvidence rdfs:subClassOf :GovClaimReview ;
+    :physicalPredicate "evidence_status_zh = '无证据'" .
+
+
+:govClaimsModeled a owl:DatatypeProperty ; rdfs:label "治理评分项建模数" ;
+    :askedAs "治理评分项建模数", "治理建了几条", "治理有几条主张" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数）" ;
+    :source "ESG-D1", "FBP100#opt-01", "FBP100#opt-02", "FB330#opt-01..06" ;
+    :businessDescription "table: v_gov_claim_review —— 8 条 = FBP100xs 2 条（反腐败政策、负责任信息管理政策）+ FB330xs 6 条（敏感交易审批、反腐败培训、腐败举报、第三方数据保护、信息安全培训、信息安全举报）。**这个数回答的是「治理建了几条」，不是「治理评了几条」**：后者是 claimsGovCount = 0。两题都混装反腐败与信息安全，所以另有一条按小议题分组的指标。" .
+
+:govClaimsWithoutEvidence a owl:DatatypeProperty ; rdfs:label "治理无证据评分项数" ;
+    :askedAs "治理无证据评分项数", "治理有几条没有证据", "治理缺多少证据" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :where :GovClaimWithoutEvidence ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数）" ;
+    :source "ESG-D1", "ESG-D8", "v_document_budget" ;
+    :businessDescription "table: v_gov_claim_review —— 8 条，全部无证据。**这个 8 就是「未评估」的证据**：不是我们忘了写治理，而是 55 份文书配额已被社会维度用完（v_document_budget.documents_remaining = 0），一份治理文书都提交不了。它与 govClaimsModeled 现在同为 8，但两者相等是**这一版的事实**，不是恒等式——配额一旦有余量，这个数就会下降而建模数不变。" .
+
+:govClaimsByIssue a owl:DatatypeProperty ; rdfs:label "治理评分项按小议题" ;
+    :askedAs "治理评分项按小议题", "反腐败几条信息安全几条", "治理小议题分布" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :groupBy :gcrIssueZh ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数，按小议题分组）" ;
+    :source "ESG-D1", "FBP100#opt-01", "FB330#opt-01..03", "FBP100#opt-02", "FB330#opt-04..06" ;
+    :businessDescription "table: v_gov_claim_review —— 反腐败 4 条（FBP100#opt-01 + FB330#opt-01/02/03）、信息安全 4 条（FBP100#opt-02 + FB330#opt-04/05/06）。**这张分组图是本板唯一能说清「治理问的是两件事」的地方**：题干把它们混装在同一道题里，按题号过滤只会得到 2 和 6 两个数，看不出反腐与信息安全各占一半。" .
+
+:govClaimReview a owl:DatatypeProperty ; rdfs:label "治理评分项逐条台账" ;
+    :askedAs "治理评分项逐条台账", "治理八条各自什么状态" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :groupBy :gcrIssueZh, :gcrClaimNameZh, :gcrEvidenceStatusZh ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数，一行一条）" ;
+    :source "ESG-D1", "ESG-D8" ;
+    :businessDescription "table: v_gov_claim_review —— 8 行，一行一条主张：反腐败 4 行、信息安全 4 行，证据状态全为「无证据」。**这 8 行必须逐条列出，不能只在句子里说「八条」**：中文数字与手写阿拉伯数字一样是手打数，而「哪 8 条」正是审计要问的第一句话。计数列恒为 1（一行一条），看板声明 hide_value，不把它印出来当噪音。" .
+
+:govScore a owl:DatatypeProperty ; rdfs:label "治理得分" ;
+    :askedAs "治理得分", "治理多少分", "G 得几分", "治理评分" ; rdfs:domain :Theme ;
+    :unit "分（0–100）" ;
+    :source "ESG-D8" ;
+    :refusalReason "治理得分按名拒绝（D8）。两层理由，任一层单独成立就够：①**没有评估**——本版治理 8 条主张的证据数为 0（55 份文书配额已全部用于社会维度，v_document_budget.documents_remaining = 0），拿不到证据的评分项无法换算成分数，能算出来的只有 0，而 0 会被读成「治理不行」，那是一个我们**没有**做过的断言；②**权重不在手上**——即使有证据，主题分需要三块权重（政策 25% / 行动 40% / 结果 35%）与 Coverage 乘数，二者只存在于 360° Watch 分册（2024 v2.3）的**图**里，Coverage 的 band 边界未公布。所以治理在本版的正确表述是「未评估」，并附上「8 条主张、0 条有证据」这组可查的数。" .

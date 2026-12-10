@@ -1,0 +1,155 @@
+# ESG 战略 OS · 项目经营 —— 含义层（S2）
+#
+# 这一层只回答四件事：**这个数是什么、算的是哪组行、什么粒度、单位是什么**，以及**出处**。
+# 可计算形式（:aggregate / :formula / :where / :universe / :groupBy / :numerator / :denominator
+# / :scale）属 S3（metrics_ext.ttl）。这一层不写它们。
+#
+# 出处只有一个权威，且必须是可逐字核对的那种：
+#   · `ESG-OS-flow#<node-id>` —— `cases/ESG Strategic OS-flow.html` 里 SVG 节点的 data-node-id，
+#     节点标签、副标题、阶段归属、连线标签全部逐字来自那张图。**没有这个锚的文字，就是编的。**
+#   · `ESG-OS-scope-<n>` / `ESG-OS-redline-<n>` / `ESG-OS-fee-<n>` —— 同一张图「要点与索引」里
+#     的四组清单（首期边界 / 退出红线 / 双口径 / 复制与付费），按出现顺序编号。
+#   · `mock-<date>` —— 数据是造的。凡带这个锚的量，都是「为了证明这张看板能算出东西」而造的
+#     状态、金额、阈值；它们不是任何人的真实经营数据。这一条不许省。
+#
+# 这一版刻意**不声明**的东西（点名，使任何人都不会以为它被覆盖）：
+#   · OC 分的组成与权重：流程图给了结果，没给算法 → 存判定，不造公式（同 esg_labor_v1 的 D8 精神）。
+#   · 阶段的时间排期与里程碑日期：图是流程不是甘特，排期是编的。
+#   · 行业包里其他企业的数据：首期只有三个样本。
+#   · 「已验证价值」的金额：**没有就是没有**。它出现在缺口表里（:ValueGap），不出现为 0。
+
+@prefix : <https://cube.local/ontology/esg_os_v1#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+
+# ================================================================ 本层自身
+
+:MeaningLayer a owl:Ontology ;
+    :businessDescription "esg_os_v1 的含义层（S2）。它声明项目经营层的粒度与业务含义：一个节点 = 一步可交付的动作或一道门；一个价值 = 某一层的某一笔钱；一条红线 = 一条阈值加一次实测。它**不决定**两件事：OC 分怎么算（流程图没给权重）、阶段怎么排期（图是流程不是甘特）。" ;
+    :source "ESG-OS-flow#opc", "ESG-OS-flow#decide" .
+
+
+# ================================================================ 单位口径（先说清，再写列）
+#
+# 比率一律是百分数，由 S3 的 :scale 100.0 放大（69.00 表示 69%）。库里存分子分母原值。
+# 计数类的单位写「是什么的计数」，不写裸的「个」：
+#   · 节点数 → 「个（流程节点计数，范围 13）」
+#   · 检查项 → 「项（DoD 检查项计数，「未执行」不算通过）」
+#   · 价值   → 「元（某一层的金额；三层不许加总）」
+#   · 红线   → 「条（退出红线计数，含阈值与实测）」
+#
+# **金额与比率都不做跨层加总**。价值三层的加总、双口径的平均、红线的「合格率」——
+# 这三个数都可以算出来，但每一个都在回答一个没人问的问题，而且都会把结论说反。
+
+
+# ================================================================ 对象类的业务含义
+
+:Opportunity :businessDescription "机会诊断的**判定**，不是它的算法。1 行 = 流程图开头那句「OC 69/100 · Red · 暂缓立项」。得分、满分、色带、结论四样都在，缺一样就有人会拿「69」当「69%」用。" ;
+    :source "ESG-OS-flow#opc", "mock-2027-09-30" .
+
+:Phase :businessDescription "流程图的 5 个阶段 + 治理与决策（EX）。EX 不是第五阶段之后的一段时间，而是横跨全程的两道门：质量门禁 DoD 拦试点，复盘决策门拦价值。" ;
+    :source "ESG-OS-flow#dod", "ESG-OS-flow#decide" .
+
+:OsNode :businessDescription "流程图的 13 个节点，逐字（含副标题）。一行 = 一个可交付的动作或一道门。**节点不是任务**：它有责任人角色、有「这一步交出什么」的副标题、属于一个阶段。" ;
+    :source "ESG-OS-flow#opc", "ESG-OS-flow#scope", "ESG-OS-flow#onto", "ESG-OS-flow#p0",
+            "ESG-OS-flow#metric", "ESG-OS-flow#agent", "ESG-OS-flow#pilot", "ESG-OS-flow#shadow",
+            "ESG-OS-flow#improve", "ESG-OS-flow#approve", "ESG-OS-flow#value",
+            "ESG-OS-flow#dod", "ESG-OS-flow#decide" .
+
+:OsEdge :businessDescription "15 条有向边，逐字（含连线标签）。边是**约束**不是装饰：`DoD 通过` 这条边说的是「门禁没过就不该进试点」。把它画成装饰线，等于把这条约束丢掉。" ;
+    :source "ESG-OS-flow#dod", "ESG-OS-flow#pilot" .
+
+:NodeState :businessDescription "13 行，as_of 的快照。**状态与进度分开**：状态说「能不能往下走」，进度说「走到几成」。100% 仍可「进行中」（还差确认），0% 也可「已完成」（不需要做）。" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" .
+
+:Precondition :businessDescription "立项门票：Sponsor / Owner / 涉密规则三项。三项没有全部确认就立项，后面所有的确认责任都会空转——这就是退出红线 R5 的分子。" ;
+    :source "ESG-OS-flow#pilot" .
+
+:Gate :businessDescription "两道门：质量门禁 DoD（拦试点）、复盘决策门（拦价值）。**一个永远通过的门禁等于没有门禁**，所以门禁旁边必须有「它拦住了什么」的证据。" ;
+    :source "ESG-OS-flow#dod", "ESG-OS-flow#decide" .
+
+:GateCheck :businessDescription "DoD 的四项：测试 / 审计 / 权限 / 版本。**四项是「与」不是「或」**：任何一项未过就是未过。算成四项平均分，等于允许用三项满分换一项不过。" ;
+    :source "ESG-OS-flow#dod", "mock-2027-09-30" .
+
+:Decision :businessDescription "复盘决策门的四个候选结论：继续 / 调整 / 暂停 / 退出。四选一，is_chosen 恰好一行 true；四行全 false = 门还没开（那时必须能说出理由）。" ;
+    :source "ESG-OS-flow#decide", "mock-2027-09-30" .
+
+:GpCaliber :businessDescription "财务口径 vs 管理口径毛利，一个样本一行。这是首期边界「财务口径 vs 管理口径毛利：分字段记录收入类型与规则版本」的落地——两个口径不是谁对谁错，是两套规则；混成一个数就是把差异藏起来。" ;
+    :source "ESG-OS-scope-1", "ESG-OS-scope-2", "mock-2027-09-30" .
+
+:LaborCost :businessDescription "实际人工成本 vs 标准工时成本，一个样本一行。「标准工时成本 ≠ 财务实际成本」是首期边界原话：前者是按工时折算应该花多少，后者是账上花了多少，差额本身是结论（效率差），不是误差。" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" .
+
+:ValueRecord :businessDescription "价值的三层：预测 / 确认 / 已验证。**三层绝不加总**：预测是推算，确认是财务签过字的，已验证是客户侧也认了。一列加总出来的「总价值」，是这份方法论最容易被误用的一条。" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" .
+
+:ValueGap :businessDescription "哪一层价值没有、为什么没有。**缺失数据不默认为零**（首期边界原话）：「这层还没成立」要派活，「这层是零」是结论，两者完全不同。" ;
+    :source "ESG-OS-scope-4", "mock-2027-09-30" .
+
+:P0Item :businessDescription "P0 切片 X01–X09：首期必须做出来的九个指标。带证据等级（L1 原始单据 / L2 系统留痕 / L3 估算折算）、有没有版本、追不追溯得回去。**P0 切片是范围承诺**：不在这九行里的指标，首期不做。" ;
+    :source "ESG-OS-flow#p0", "ESG-OS-flow#metric", "mock-2027-09-30" .
+
+:Redline :businessDescription "六条退出红线，逐字取自流程图。**阈值必须存在**（图原话「退出红线：试点前先定阈值」）：没有阈值的红线只是口号。`basis_zh` 把「文档声明的」与「mock 假设、试点前须 Sponsor 签字确认的」分开——阈值是谁给的这件事，必须写在数据里。" ;
+    :source "ESG-OS-redline-1", "ESG-OS-redline-2", "ESG-OS-redline-3", "ESG-OS-redline-4",
+            "ESG-OS-redline-5", "ESG-OS-redline-6", "mock-2027-09-30" .
+
+:Boundary :businessDescription "首期不做的五件事，逐字取自流程图 Out of Scope。**把边界写进库里而不是只写在方案里**：评审第一个问题就是「这个数你是不是顺手也做了」，边界不在数据里就没人能当场回答。" ;
+    :source "ESG-OS-scope-1", "ESG-OS-scope-2", "ESG-OS-scope-3", "ESG-OS-scope-4" .
+
+:FeePath :businessDescription "两条复制路径（样板 → 行业包 → 同类企业复制）与四项付费构成（诊断试点 / 平台许可 / 实施集成 / 年度运营）。这是这件事怎么变成生意的那部分：只讲方法论不讲付费构成，试点结束就没有下一步。" ;
+    :source "ESG-OS-fee-1", "ESG-OS-fee-2", "ESG-OS-fee-3", "ESG-OS-fee-4" .
+
+:AgentFinding :businessDescription "Agent 诊断的三分法：事实 / 假设 / 待核实。**三者不许混**：把假设写成事实是这份方法论最贵的错误，把待核实的写成事实是第二贵的。事实必须有来源。" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" .
+
+:Sample :businessDescription "首期收敛的三个样本（流程图：项目经营 × ESG 价值 · 2–3 样本）。一个样本 = 一家客户企业的一摊生意，所有金额与差异都以它为单位。" ;
+    :source "ESG-OS-flow#scope", "mock-2027-09-30" .
+
+# ── 视图类：它们只有一句话要说清——「看板那一格读的是它」
+:NodeProgress :businessDescription "13 行 = 节点 + 阶段 + 状态 + 进度 + 阻塞原因 + 责任人。看板「十三个节点走到哪一步」读这张；分组键是业务文字而不是码值。" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" .
+
+:PhaseStatus :businessDescription "8 行 = 有节点的「阶段 × 状态」。**空格不补 0**：补 0 会把「这一阶段没有这类节点」画成「这类节点为零」。" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" .
+
+:GateCheckView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:GpBridge :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:LaborView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:ValueTierView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:ValueGapView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:P0Chain :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:RedlineView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+:OpportunityView :businessDescription "报表颗粒度的视图类（一行 = 看板上的一个格）。它不引入新的判定，只把对应对象的列按看板需要的形状摊在同一行：显示名、派生差额、布尔折算。" ;
+    :source "mock-2027-09-30" .
+
+
+
+# ================================================================ 三个「不许」——写在这里，因为看板最容易犯
+
+:NoCrossTierTotal a owl:Ontology ;
+    :businessDescription "**价值三层不许加总。** 预测 + 确认 + 已验证 不是「总价值」，是同一笔钱在三个确认状态下的三种说法。加总等于把同一笔钱数三遍。看板上三层分列，每一层有自己的一句话说明它凭什么。" ;
+    :source "ESG-OS-scope-3" .
+
+:NoAverageOfCalibers a owl:Ontology ;
+    :businessDescription "**双口径不许取平均。** 「财务口径与管理口径的平均毛利」是一个没人问的数：两个口径是两套规则，不是一个连续量的两次测量。看板把两个数并排给出，并把差额与差额原因一起给出。" ;
+    :source "ESG-OS-scope-1" .
+
+:NoZeroForMissing a owl:Ontology ;
+    :businessDescription "**缺失不许填 0。** 没有的那一层价值进缺口表（带原因），不进数值列。这条是首期边界的原话，也是这张看板存在的前提：一张把「还没做」画成「结果为零」的图，会让管理层做出完全相反的决定。" ;
+    :source "ESG-OS-scope-4" .

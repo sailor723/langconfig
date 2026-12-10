@@ -1,0 +1,66 @@
+# cream_pilot / 02-meaning.ttl —— 含义层：每个概念 = 一条可执行的谓词 + 为什么这条谓词就是那个业务词
+#
+# 只有 6 个概念，因为试点的度量体系只认 6 个切口。每个概念都对应方案里的一句话，
+# 谓词是那句话唯一能落成的 SQL。
+@prefix : <https://cube.local/ontology/cream_pilot#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+:physicalPredicate   a owl:AnnotationProperty .
+:businessDescription a owl:AnnotationProperty .
+:askedAs             a owl:AnnotationProperty .
+:unit                a owl:AnnotationProperty .
+:aggregate           a owl:AnnotationProperty .
+:grain               a owl:AnnotationProperty .
+:universe            a owl:AnnotationProperty .
+:where               a owl:AnnotationProperty .
+:groupBy             a owl:AnnotationProperty .
+:formula             a owl:AnnotationProperty .
+:numerator           a owl:AnnotationProperty .
+:denominator         a owl:AnnotationProperty .
+:scale               a owl:AnnotationProperty .
+:refusalReason       a owl:AnnotationProperty .
+
+# ---------------------------------------------------------------- 结果层的吨位切口
+
+:CreamSellOut a owl:Class ;
+    rdfs:label "稀奶油动销行（结构层的分子）" ;
+    rdfs:subClassOf :SellOutRow ;
+    :physicalPredicate "category_id = 'cream'" ;
+    :businessDescription "方案 结果层与结构层都以稀奶油为主角：结构层第一句就是「稀奶油吨位 / 总吨位」。稀奶油在这里是 category_id='cream'，不是靠商品名前缀猜的——SKU 与品类是两张表，品类由 dim_sku.category_id 决定。" .
+
+:AllSellOut a owl:Class ;
+    rdfs:label "全部动销行（结构层的分母）" ;
+    rdfs:subClassOf :SellOutRow ;
+    :physicalPredicate "tonnage_mt >= 0" ;
+    :businessDescription "分母是「总吨位」，即三个品类加总。谓词写成 tonnage_mt >= 0 而不是 1=1，是为了让「零吨位行」与「没有这一行」仍然可分：0 是那天真的没卖，NULL 才是没有记录，本库的行是稀疏的（客户不进某个 SKU 就没有那一行）。" .
+
+# ---------------------------------------------------------------- 客户级单位贡献毛利
+
+:CreamGpRow a owl:Class ;
+    rdfs:label "稀奶油的客户级单位贡献毛利行" ;
+    rdfs:subClassOf :UnitGpRow ;
+    :physicalPredicate "category_id = 'cream'" ;
+    :businessDescription "方案 结果层的乘数是「客户级单位贡献毛利」，4.2 又要求「扣折扣返利、仓配、损耗；按客户」。这两条合起来只能落成 v_kpi_unit_gp：净收入 = 开票 − 折扣 − 返利 − 仓配 − 损耗，除吨位后再乘毛利率。用品类基准 13 860 代替它会虚高 4.1%。" .
+
+# ---------------------------------------------------------------- 过程层：提案
+
+:DeliveredProposalRow a owl:Class ;
+    rdfs:label "已交付提案（采纳率的分母）" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "delivered_date IS NOT NULL AND NOT is_shadow" ;
+    :businessDescription "方案 过程层：采纳率的分母是「已交付」，不是「全部提案」。未回的提案没有交付日——未回不是已交付，把它算进分母会把采纳率做低。is_shadow 排除影子期（M1）试跑的那两份。" .
+
+:AdoptedProposalRow a owl:Class ;
+    rdfs:label "已采纳提案（采纳率的分子）" ;
+    rdfs:subClassOf :Proposal ;
+    :physicalPredicate "status_zh = '已采纳' AND NOT is_shadow" ;
+    :businessDescription "方案 过程层：采纳率分子。已采纳必然已交付，所以它是上面那个概念的子集——两个概念的分母一致，比率才成立。" .
+
+# ---------------------------------------------------------------- 配方库治理
+
+:InForceRecipeLine a owl:Class ;
+    rdfs:label "在役配方的物料行" ;
+    rdfs:subClassOf :RecipeLine ;
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_bom b WHERE b.bom_id = fact_recipe_bom.bom_id AND b.version = fact_recipe_bom.version AND b.status = 'current')" ;
+    :businessDescription "方案 R6：退役配方不得被新提案默认调用。所以「配方库有多大」只能数在役版本的物料行，而不是 fact_recipe_bom 的全部 20 行——那 20 行里有 4 行属于 2024 年退役的 BOM-CREAM v1。谓词必须写在行上并回连版本头，因为 status 属于版本，不属于行。" .

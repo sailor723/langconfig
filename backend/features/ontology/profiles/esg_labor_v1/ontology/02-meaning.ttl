@@ -1,0 +1,174 @@
+# ESG · 劳工与人权（制造业）首版 —— 含义层（S2）
+#
+# 这一层只回答四件事：**这个数是什么、算的是哪组行、什么粒度、单位是什么**，以及**出处是哪一条
+# 已定的决定**（:source）。它**不写**可计算形式：:formula / :aggregate / :where / :universe /
+# :numerator / :denominator / :scale 属 S3（metrics_ext.ttl，别的票）；它也不改 guard 阈值。
+#
+# 出处有两个权威，必须双写（PLAN.md §2 实现约束 3）：
+#   · **外部权威** `LAB100#opt-03` / `LAB313#opt-07` / `LAB600#opt-02` —— 评分表上的选项编号，
+#     决定「这个格子存在」。它证明这个主张是问卷要的，不是我编的。
+#   · **内部权威** `ESG-D1`…`ESG-D9` —— PLAN.md 的决定编号，决定「这个格子怎么判」。
+#     漏掉后者，判定标准无主；漏掉前者，本体变成自己给自己出题。
+#
+# 已定的决定（PLAN.md D1–D9，本文件只引用不再展开）：
+#   D1 小企业版（xs）→ 20 个主张 = 4+12+4 ·                     → :source "ESG-D1"
+#   D2 2 个站点，至少一项政策只在总部 ·                          → :source "ESG-D2"
+#   D3 引证按「主张×文件×页码」计，55 上限按 distinct 文件计 ·    → :source "ESG-D3"
+#   D4 覆盖率分子 = 站点数；员工加权版另立但不发布 ·              → :source "ESG-D4"
+#   D5 分母含承包商 ·                                            → :source "ESG-D5"
+#   D6 时效是硬判定（政策 8 年 / 报告 2 年）·                     → :source "ESG-D6"
+#   D7 病理 8 处按设计植入 ·                                     → :source "ESG-D7"
+#   D8 主题分按名拒绝 ·                                          → :source "ESG-D8"
+#   D9 不做 KPI 历史序列与趋势 ·                                  → :source "ESG-D9"
+#
+# 事实来源：评分表（cases/Ecovadis assessment questionnaire.xlsx，小企业版 12 题）的逐题原文；
+#   其中「政策 8 年 / 报告 2 年 / 55 份上限 / 必须给页码」四条写在 `Before you start` 表里，
+#   逐选项的证据要求写在各题的 `Document guidelines` 列。
+
+@prefix : <https://cube.local/ontology/esg_labor_v1#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+
+# ================================================================ 本层自身：它是什么、不是什么
+
+:MeaningLayer a owl:Ontology ;
+    :businessDescription "esg_labor_v1 的含义层（S2）。它声明 13 个对象类的粒度与业务含义、关键属性的含义/单位/出处，不声明任何可计算形式（公式、聚合、行集合、分组属 S3 的 metrics_ext.ttl）。本层刻意**不决定**两件事：主题分怎么算（D8：档位到百分数的映射不在手上文档里，按名拒绝）、KPI 历史怎么趋势化（D9：只有单期，历史无法回溯补造）。" ;
+    :source "ESG-D1", "ESG-D8", "ESG-D9" .
+
+
+# ================================================================ 单位口径（先说清，再写列）
+#
+# **比率一律是百分数，且由 :scale 100.0 放大**（如 60.00 表示 60%）。库里存的是分子分母原值，
+# 放大发生在 S3 的 :scale 上。把 0.60 当 60 会全线错 100 倍；把 60 当 0.60 同样。
+#
+# **计数类的单位写成具体的「是什么的计数」**，不写裸的「个」：
+#   · 主张数 → 「条（可得分主张计数，范围 0–20）」
+#   · 文件数 → 「份（distinct document 计数，上限 55）」
+#   · 引证数 → 「条（(主张 × 文件 × 页码) 对的计数）」
+#   · 人数   → 「人（编制人数，含/不含承包商要在指标名下写清）」
+# 理由：56 条的实战教训是**一个数字的单位写不清，读者会把它当另一个数**。「引证 68 条」与
+# 「文件 55 份」都带「条/份」而不是「个」，就是为了让 68 vs 55 不可能被读成同一个量。
+
+
+# ================================================================ 13 个类：粒度 + 业务含义 + 出处
+
+:Company
+    :grain "一行 = 一家被评企业的快照。本库 1 行。" ;
+    :businessDescription "企业是评估的主体，也是**规模档位的持有者**：size_band='xs' 决定问卷版本（12 题、无 Sustainable Procurement），进而决定本切片只有 20 个可得分主张（D1）。employees_total=200 与 contractors_total=60 是站点表的合计，属**冗余对账列**——凡按人算的分母一律走 :Workforce 上卷，不走这两列，否则站点增删之后会出现两个不一致的总数。" ;
+    :source "ESG-D1", "ESG-D5" .
+
+:Site
+    :grain "一行 = 一个运营站点。本库 2 行（S1 总部 60 员工 / 10 承包商，S2 生产厂区 140 / 50）。" ;
+    :businessDescription "站点是 **Coverage 这个乘数的分母**（D2/D4）。EcoVadis 的覆盖率不是加分项而是乘数：一份政策在总部有、在厂区没有，拿不到全额分。所以「政策覆盖了几个站点」必须能被数出来，而 2 个站点是最小的能暴露这个失败模式的结构——单站点下覆盖率永远是 100%，这个失败模式在结构上不可能出现。表内无时间列。" ;
+    :source "ESG-D2", "ESG-D4" .
+
+:Workforce
+    :grain "一行 = 一个站点的一种员别的编制人数。本库 4 行（2 站点 × 2 员别）。" ;
+    :businessDescription "**所有按人算的分母的唯一来源**（D5）。两种员别是 employee 与 contractor：员工 200（总部 60 + 厂区 140），承包商 60（总部 10 + 厂区 50），合计 260。制造业的安装、调试、检修大量外包，承包商是真实劳动力而非边角料——所以「培训覆盖率」含承包商是 76.92%、只算员工是 100.00%，**同一批记录，两个答案**。这个差额（23.08 个百分点）是本切片最想让人看见的数：多数企业的 ESG 报告只报正式员工。" ;
+    :source "ESG-D5" .
+
+:Theme
+    :grain "一行 = 一个评分主题。本库 4 行（General / Labor & Human Rights / Environment / Ethics）。" ;
+    :businessDescription "主题携带评分表给的**权重档位**，不是百分数：General=Medium、**Labor & Human Rights=High**、Environment=Low、Ethics=Low。选 Labor 作首版切片的理由就是这条档位——同样工作量，边际分数最高（D1）。**档位到百分数的映射不在本层决定，也不在本版决定**：完整评分文档不在手上（只有 360° Watch 分册给出了「政策 25% / 行动 40% / 结果 35%」的读图结果），所以主题分按名拒绝（D8）。" ;
+    :source "ESG-D1", "ESG-D8" .
+
+:Question
+    :grain "一行 = 问卷上的一道题。本库 3 行（LAB100xs 政策 / LAB313xs 行动 / LAB600xs KPI 披露）。" ;
+    :businessDescription "题目携带两个**不同的**档位，极易混：`theme_weight_code` 是主题对总分的权重（High），`indicator_impact` 是这道题对该主题分的权重（High / High / Medium）。题号后缀 `xs` 不是缩写，是小企业版标识（D1）。`creditable_claims` 是问卷的既有事实（4/12/4），不是算出来的。" ;
+    :source "ESG-D1" .
+
+:Claim
+    :grain "一行 = 问卷上的一个勾选项，即一个可得分主张。本库 20 行 = LAB100 4 条政策主题 + LAB313 12 条命名行动 + LAB600 4 类 KPI 披露。" ;
+    :definition "**本层的核心对象。** 28 行（其中 20 行计入计分总体：社会 S 的 LAB100 / LAB313 / LAB600；8 行是治理 G 的 FBP100xs / FB330xs，建了但不计分，见 isRequired 的口径），每行是一个能被回答「是/否」并在「是」时必须给出证据的格子。它的得分状态**不是一列**：`dim_claim` 里没有 is_credited。状态由 `evidence_rule` 声明的规则 + 证据链 + 文件时效 + 程序完整性 + KPI 实测值共同判定（D3/D6），工具层的 `v_claim_status` 是那条判定的编译产物，不是事实来源。存一列 is_credited 等于把答案写进题目。" ;
+    :businessDescription "四种 evidence_rule 对应四类不同的举证责任：`page_locator`（有页码引证即可）、`complete_training_record`（还要课程名与课时）、`complete_risk_assessment`（还要定期复核与纠正计划）、`measured_kpi`（要实测值而非仅目标）。**规则是声明的，不是写死在 SQL 里**——改规则改声明，不改代码。20 条主张里 12 条应得分、8 条应不得分，8 条各有各的失败理由（P1–P8），没有一条是「随便扣分」。" ;
+    :source "ESG-D1", "ESG-D3", "ESG-D6", "ESG-D7" .
+
+:Document
+    :grain "一行 = 一份证据文件。本库 55 行 —— 恰好等于评分表规定的每次评估文件上限。" ;
+    :businessDescription "文件库有**硬上限**（55 份），所以文件预算是稀缺资源，不是想传多少传多少（D3）。`doc_type` 决定时效档位：policy 认 8 年、report 认 2 年（评分表明文）。`site_id` 可空表示集团级文件。**关键：55 是 distinct 文件数，不是引证数**——本库有 68 条引证（同一份文件可被多个回答引用），把两者混为一谈会让「还剩几份」算错：以为还剩 13 份，实际是 0。" ;
+    :source "ESG-D3", "ESG-D6" .
+
+:Program
+    :grain "一行 = 一个培训或评估程序（方案层）。本库 6 行。" ;
+    :businessDescription "**它与 :TrainingDelivery 是两种粒度，刻意分表**：程序的性质（课程名、课时、是否有定期复核、是否有纠正计划）在这一层；谁参加、多少人，在 :TrainingDelivery 那一层。合成一张表会让同一行里混两种粒度——而 P2/P3 两处病理能被判出来，前提正是「程序性质」有一个独立的、可空的位置：SKILL_TRAINING 的 course_name 与 hours 为 NULL、HS_RISK_ASSESSMENT 的 has_periodic_review 与 has_action_plan 为 false。" ;
+    :source "ESG-D7" .
+
+:PolicyDeployment
+    :grain "一行 = 一个政策主张在一个站点上的落地状态。本库 7 行。" ;
+    :definition "**注意：一行不是「一份政策」**，是「一份政策 × 一个站点」。这个粒度是覆盖率能被数出来的前提：工作条件政策只有 S1 一行，所以站点覆盖率是 3/4 而不是 4/4。`has_objectives` 决定该政策能不能被认：评分表要求政策 demonstrate commitments，而**定性目标或量化目标二者有其一即可**（原文 'either qualitative objectives or quantitatve targets or both'）——所以 has_quant_target=false 不构成缺陷，has_objectives=false 才是。" ;
+    :businessDescription "P1 的两行（career_training 在 S1 与 S2）scope_text 写的是「员工手册第 31 页一句话」：政策确实存在、也确实在文件里，但它没有承诺对象、没有覆盖范围，因此不构成可被认可的承诺。这是「有文件 ≠ 有政策」的活标本。" ;
+    :source "ESG-D2", "ESG-D4", "ESG-D7" .
+
+:EvidenceLink
+    :grain "一行 = 一个（主张 × 文件 × 页码）对。本库 68 行。" ;
+    :definition "**「可得分」的唯一来源**，也是本库最细的一层粒度（D3）。按这个粒度建表，是为了让三个口径都成为**指标**而不是**结构**：同一份《行为准则》挂进 6 个回答 = 6 行 / 1 份文件 / 6 个主张——「引证数」与「文件数」因此可以各自成立，而不需要改表。`page_no` **可空，且可空即不得分**：评分表要求指出分析师在哪一页找到证据，只说「有」不给页码不算。" ;
+    :businessDescription "68 = 20 条主体引证 + 6 条行为准则复用 + 42 条填充。填充引证只落在「加一条有效页码也不会翻面」的主张上，这是刻意的数据约束：任何**靠时效失败**的主张（如 DEI 政策）都不能收填充引证，否则一条有效页码会把 P5 整条病理抹掉。" ;
+    :source "ESG-D3", "ESG-D7" .
+
+:TrainingDelivery
+    :grain "一行 = 一个程序在一个站点对一种员别培训了多少人。本库 5 行。" ;
+    :businessDescription "**行的缺失本身是事实**：HS_TRAINING 只有 employee 两行（60 + 140 = 200），承包商 60 人一行都没有。这不是「数据没采到」，这是「承包商零培训」，而它恰好是 D5 那条口径的现实形态：分母 260 → 76.92%，分母 200 → 100.00%。" ;
+    :source "ESG-D5", "ESG-D7" .
+
+:HealthCheckup
+    :grain "一行 = 某站点某员别某年度的受检人数。本库 1 行（S1 employee 2026 年 40 人）。" ;
+    :businessDescription "S2 一行都没有，S1 只有 40 人 —— 覆盖率 15.38%（40 / 260）。该项**仍然可以得分**（有制度、有记录），但覆盖率极低，这正是「得分」与「做得好」是两件事的标本。评分表要求 periodical（定期），单年快照不足以证明周期性——这一点**本版按名拒绝**，不假装能从一年推出周期性。" ;
+    :source "ESG-D5", "ESG-D7" .
+
+:KpiRecord
+    :grain "一行 = 一个 KPI 主张在一个期间的目标值与实测值。本库 3 行，**只有单期**。" ;
+    :businessDescription "`is_measured=false` 与 `measured_value` 为空是同一件事的两种写法：只有目标、没有实测，不满足评分表的 'demonstrate KPIs'（P8）。`dei_kpi` 一行都没有，是另一种失败（完全没披露）。**只有单期**意味着任何趋势/同比/环比都是编的——D9 明确不做，而这不是排期问题：历史序列无法回溯补造。" ;
+    :source "ESG-D7", "ESG-D9" .
+
+
+# ================================================================ 关键属性的含义（只写会被人读错的那些）
+#
+# 一条规则：**一个属性名只能属于一个类**（S1d）。所以 site_id 在 6 张表上各有各的属性名
+# （:workforceSite / :documentSite / :policySite / :linkSite / :trainingSite / :checkupSite），
+# workforce_type 在 3 张表上各有各的（:workforceType / :trainingWorkforceType / :checkupWorkforceType）。
+# 这不是啰嗦，是让「同一个列名在两处指不同的事」不可能被误读。
+
+:optionCode
+    :businessDescription "评分表的选项编号（如 LAB313#opt-07）。它是**外部权威**：证明这个格子是问卷要的。本层每一条 :source 都引它。" ;
+    :source "ESG-D1" .
+
+:evidenceRule
+    :businessDescription "四条判定规则之一。它把「凭什么得分」写成数据而不是写成 SQL，所以改口径＝改一行值，不改代码。" ;
+    :source "ESG-D3", "ESG-D6" .
+
+:issuedOn
+    :businessDescription "时效判定的唯一来源。两份政策的签发日只差 80 天，一份在 8 年内（2018-12-20，7 年 11 个月）、一份超出（2018-10-01，8 年 2 个月）——这是全库唯一一处「差 80 天就翻面」的边界，用来说明时效是硬判定而不是提示（D6）。" ;
+    :source "ESG-D6" .
+
+:pageNo
+    :businessDescription "可空，且可空即不得分。family_friendly 有一条引证但 page_no 为 NULL：文件在、页码不在，等于没给证据。" ;
+    :source "ESG-D3" .
+
+:hasObjectives
+    :businessDescription "政策是否有承诺对象/覆盖范围。**只有定性目标也算**（评分表原文 either/or），所以 has_objectives=true + has_quant_target=false 仍然得分。把「没有量化目标」当缺陷是本层最容易犯的错。" ;
+    :source "ESG-D7" .
+
+:headcount
+    :businessDescription "编制人数。它是分母，不是结果。员工 200 + 承包商 60 = 260。" ;
+    :source "ESG-D5" .
+
+
+# ================================================================ 有意未定（本层明确不决定，且写明谁决定）
+
+:UndecidedThemeScore
+    :businessDescription "**主题分怎么算：不在本层决定，也不在本版实现（D8）。** 评分表的三块权重（政策 25% / 行动 40% / 结果 35%）与 Coverage 是乘数这两条，读自 360° Watch 分册（2024 v2.3）的**图**；Coverage 的 band 边界（Not Applicable / Low / Medium / High / Very High 各自的分界）**未公布**。完整评分文档不在 cases/ 里。因此主题分与总分按名拒绝，只出可编译数。" ;
+    :source "ESG-D8" .
+
+:UndecidedTrend
+    :businessDescription "**KPI 的历史与趋势：不做（D9）。** 本库只有单期（2026）。趋势需要历史序列，而历史无法回溯补造——做出来的是假数，不是薄弱数据。" ;
+    :source "ESG-D9" .
+
+:UndecidedPeriodicity
+    :businessDescription "**体检是否算「定期」：按名拒绝。** 评分表要求 periodical，而本库只有 2026 一年。从一年推周期性是猜测，本层不猜。" ;
+    :source "ESG-D7" .
+
+:UndecidedCoverageByHeadcount
+    :businessDescription "**员工加权覆盖率：另立但不发布（D4）。** 站点覆盖率按站点数算（3/4 = 75%）；按人数加权是另一个数，但加权必然落到 Coverage band 的边界上，而 band 未公布——所以加权版声明存在、数值不发布，附拒绝理由。" ;
+    :source "ESG-D4" .

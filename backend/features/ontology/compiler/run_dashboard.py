@@ -154,6 +154,14 @@ def run_metric(cur, g, name: str, *, since=None, until=None,
         estimated = guard.plan_rows(cur, guarded["sql"])
     except Exception as exc:                                    # noqa: BLE001  (budget is advisory)
         estimated = None
+        # A failed EXPLAIN leaves the transaction ABORTED, and then the REAL statement fails with
+        # "commands ignored until end of transaction block" — the budget check, which is explicitly
+        # advisory, was taking the metric down with it. Measured on meeting_v1: every KPI on the board
+        # reported that error, so one un-plannable statement looked like twelve broken metrics.
+        try:
+            cur.connection.rollback()
+        except Exception:                                       # noqa: BLE001
+            pass
         guarded["notes"].append(f"plan budget not checked ({type(exc).__name__})")
     try:
         cur.execute(guarded["sql"])
@@ -215,12 +223,23 @@ def panel_metric_refs(panel: dict) -> list[str]:
                 out.append(str(point["metric"]))
             elif isinstance(point, str):
                 out.append(point)
-    for key in ("size_by", "y", "size", "color"):
+    # `stacked_by` is a RENDER input: the bar heights come from `metric`, the segments from this
+    # second metric. It was not collected, so the client had no segment rows and the panel drew a
+    # flat bar; the gate saw the same missing result. A field a chart cannot draw without is a
+    # metric reference, whatever it is called.
+    for key in ("size_by", "stacked_by", "y", "size", "color"):
         if isinstance(panel.get(key), str):
             out.append(panel[key])
     # `x` is an AXIS name on a panel with `series`/a dimension object, and a METRIC on a bubble chart.
     if not series and isinstance(panel.get("x"), str):
         out.append(panel["x"])
+    # `details: [{metric, label}]` is the KPI/bar hover channel: the extra numbers a reader sees when
+    # they point at the block. They were never collected, so the client received no rows for them and
+    # the tooltip printed blanks — the same "block that renders nothing" failure the `stacked_by` fix
+    # below describes. A number the page shows is a metric reference, wherever it arrives from.
+    for item in panel.get("details") or []:
+        if isinstance(item, dict) and item.get("metric"):
+            out.append(str(item["metric"]))
     for link in panel.get("links") or []:
         if link.get("metric"):
             out.append(link["metric"])
@@ -269,6 +288,38 @@ def normalise_policy(dash: dict) -> list[dict]:
     return []
 
 
+
+
+def brief_refs_named(dash: dict) -> list[tuple[str, str]]:
+    """The briefing's metric citations, tagged so callers can tell prose from chart data."""
+    return [(m, f"briefing:{m}") for m, _key in briefing_refs(dash)]
+
+def text_refs(dash: dict) -> list[tuple[str, str]]:
+    """Every metric a USER-VISIBLE STRING cites, wherever that string lives.
+
+    Notes, titles, questions and hovertips reach the page as text, and `fill_placeholders` renders
+    `{metric}` inside them. But `collect_metrics` only walked cards, panels and the briefing — so a
+    note that cited a metric the board did not otherwise show got a `⟪…⟫` instead of a number, and
+    the cure was to add a card nobody asked for. Measured 2026-12-09 on esg_labor_v1: a KPI note
+    cited `contractorHeadcount`, the metric was declared and correct, and the note still printed a
+    refusal marker because nothing on the board referenced it.
+
+    A declaration may therefore cite ANY declared metric in any of its strings; this is what makes
+    that true.
+    """
+    out: list[tuple[str, str]] = []
+    for kpi in dash.get("kpis") or []:
+        for metric, _key, _echo in PLACEHOLDER.findall(kpi.get("note") or ""):
+            out.append((metric, f"kpi-note:{kpi.get('metric')}"))
+    for panel in dash.get("panels") or []:
+        pid = panel.get("id") or panel.get("kind")
+        # `legend` and a flow node's `label` both reach the page, so a metric cited in either must
+        # be compiled — otherwise the note prints ⟪…⟫ where a number belongs.
+        for field in ("title", "question", "hovertip", "note", "legend"):
+            for metric, _key, _echo in PLACEHOLDER.findall(panel.get(field) or ""):
+                out.append((metric, f"panel-{field}:{pid}"))
+    return out
+
 def collect_metrics(dash: dict) -> list[tuple[str, str]]:
     """(metric, why-it-is-here) in FIRST-SEEN order, deduped — stable output, readable errors."""
     out: list[tuple[str, str]] = []
@@ -291,6 +342,10 @@ def collect_metrics(dash: dict) -> list[tuple[str, str]]:
         add(pol.get("metric"), f"policy:{pol.get('id')}")
     for metric, _key in briefing_refs(dash):
         add(metric, "briefing")
+    # ANY string may cite a metric (notes, titles, questions, hovertips). Without this a note could
+    # reference a declared metric and still render ⟪not compiled⟫ — the fix used to be "add a card".
+    for metric, why in text_refs(dash):
+        add(metric, why)
     return out
 
 
@@ -356,6 +411,21 @@ def briefing_refs(dash: dict) -> list[tuple[str, str | None]]:
     """
     out: list[tuple[str, str | None]] = []
     names = set(metrics_by_name) if isinstance(metrics_by_name, dict) else set()
+    # a declared table cites a metric OUTSIDE the prose; without this the table would render empty.
+    # EVERY table, not just the first: a second table whose metric is never compiled renders empty,
+    # and an empty table is indistinguishable from "there were no rows".
+    for spec in resolve_briefing_specs(dash):
+        out.append((str(spec["metric"]), "briefing-table"))
+    flow = (dash.get("briefing") or {}).get("flow")
+    if isinstance(flow, dict):
+        for link in flow.get("links") or []:
+            if isinstance(link, dict) and link.get("metric"):
+                out.append((str(link["metric"]), "briefing-flow"))
+        for node in flow.get("nodes") or []:
+            if isinstance(node, dict):
+                for metric, _key, _echo in PLACEHOLDER.findall(
+                        ((node.get("detail") or {}).get("message") or "")):
+                    out.append((metric, "briefing-flow-detail"))
     for text in _documentation_shapes(dash.get("briefing")):
         for metric, key, _echo in PLACEHOLDER.findall(text):
             if (metric, key) not in out:
@@ -441,6 +511,134 @@ def _breached(value, op: str, threshold) -> bool:
     return {">": v > t, ">=": v >= t, "<": v < t, "<=": v <= t, "==": v == t}.get(op, False)
 
 
+
+def fill_placeholders(text, results: dict) -> tuple[str, list[str]]:
+    """Render `{metric}` / `{metric:key}` in ANY declaration text, notes included.
+
+    A note reached the page verbatim, so a count in a note could only be hand-typed — and therefore
+    could only drift from the number on the card above it. The fix is not "ban counts in notes" (a
+    note that explains a denominator NEEDS the count: "八项政策要求 = 四项政策 × 两个站点" is the
+    definition of the number); it is to give notes the same contract as the briefing: placeholders
+    are allowed and every one must resolve. Measured 2026-12-09 on esg_labor_v1.
+    """
+    problems: list[str] = []
+
+    def sub(m):
+        metric, key, echo = m.group(1), m.group(2), m.group(3)
+        value, unit, why = _lookup(results, metric, key)
+        if why:
+            problems.append(why)
+            return f"⟪{why}⟫"
+        if echo:
+            return "未判定" if key is None or key.lower() in ("null", "none") else str(key)
+        return _fmt(value, unit)
+
+    return PLACEHOLDER.sub(sub, text or ""), problems
+
+
+
+def resolve_briefing_specs(dash: dict) -> list[dict]:
+    """`briefing.tables[]` (list form) or a lone `briefing.table` (single-entry form), normalised."""
+    brief = dash.get("briefing") or {}
+    raw = brief.get("tables")
+    if raw is None:
+        raw = [brief["table"]] if isinstance(brief.get("table"), dict) else []
+    return [s for s in raw if isinstance(s, dict) and s.get("metric")]
+
+
+def resolve_briefing_tables(dash: dict, results: dict) -> list[dict]:
+    """EVERY declared `briefing.table` / `briefing.tables[]` → rows the page can print.
+
+    WHY THIS EXISTS. The opening assessment is prose, and prose cannot enumerate a set: a briefing
+    can say "8 项政策要求里 3 项通过" (one number), but not "which 8, and what happened to each"
+    (a list). Putting the list into the sentence by hand is exactly the hand-typed-number failure
+    D7 exists to stop. A `table` turns it into a declaration:
+
+        "table": {"metric": "policyCellsByTopicResult", "key_columns": 2,
+                  "columns": ["政策", "审核结果", "项数"], "caption": "…"}
+
+    ONE SLOT WAS AN ARBITRARY LIMIT. With only `table`, a board that has two sets to enumerate
+    (esg_labor_v1: the eight policy requirements AND the eight governance claims) had to drop one
+    or type the second set into prose. `tables` is a list; a lone `table` is its one-entry form,
+    so every already-declared board keeps working unchanged.
+
+    The rows ARE the metric's rows — no numbering, no sorting, no summary added here.
+    """
+    out: list[dict] = []
+    for spec in resolve_briefing_specs(dash):
+        name = spec["metric"]
+        res = results.get(name) or {}
+        rows = [[("—" if v is None else v) for v in r] for r in (res.get("rows") or [])]
+        out.append({"metric": name, "label": res.get("label") or name,
+                    "status": res.get("status"), "unit": res.get("unit"),
+                    "key_columns": spec.get("key_columns"),
+                    "columns": spec.get("columns") or [],
+                    # a caption is printed above the table — same rule as any other page string
+                    "caption": fill_placeholders(spec.get("caption") or "", results)[0],
+                    "hide_value": bool(spec.get("hide_value")),
+                    "rows": rows, "refused": res.get("refused")})
+    return out
+
+
+def resolve_briefing_table(dash: dict, results: dict) -> dict | None:
+    """The FIRST declared briefing table — kept for callers that still expect exactly one."""
+    tables = resolve_briefing_tables(dash, results)
+    return tables[0] if tables else None
+
+
+
+def resolve_briefing_flow(dash: dict, results: dict) -> dict | None:
+    """A declared `briefing.flow` → the same node/link shape a sankey panel uses, plus its results.
+
+    WHY IN THE BRIEFING. The funnel IS the opening argument — "8 requirements narrow to 3 passes,
+    and here is which gate ate the rest". Sending the reader to a panel below to see it means the
+    first thing they read is prose about a shape they have not seen. A briefing claim can state one
+    transition per sentence; only a flow shows all of them conserving at once.
+
+    Deliberately the SAME declaration shape as a panel (`nodes` / `links` / `conservation` /
+    `scalar_links`) so there is one renderer and one set of rules — not a second chart language.
+    """
+    spec = (dash.get("briefing") or {}).get("flow")
+    if not isinstance(spec, dict) or not spec.get("links"):
+        return None
+    refs = [l.get("metric") for l in spec.get("links") or [] if l.get("metric")]
+    # a node's `detail` may cite metrics of its own (the ones its explanation quotes); without them
+    # the placeholder renders as ⟪…⟫ and the click explains nothing.
+    for node in spec.get("nodes") or []:
+        if isinstance(node, dict):
+            refs.extend(m for m, _k, _e in PLACEHOLDER.findall(
+                ((node.get("detail") or {}).get("message") or "")))
+    uniq = {n: results[n] for n in dict.fromkeys(refs) if n in results}
+    # The renderer is a DECLARATION (`kind`), not a hardcoded choice: a funnel reads as a real
+    # flowchart (boxes + arrows) and only a volume-split reads as a Sankey. Defaults to `flow`
+    # because the briefing's flow is a gate funnel in every board that declares one.
+    spec = {**spec, "legend": fill_placeholders(spec.get("legend") or "", results)[0]}
+    return {**spec, "kind": spec.get("kind") or "flow", "id": "briefing_flow",
+            "nodes": resolve_node_details(spec, results), "results": uniq}
+
+
+
+def resolve_node_details(panel: dict, results: dict) -> list[dict]:
+    """`nodes[].detail.message` rendered from placeholders, plus the metrics it cites.
+
+    A clickable node explains itself, and that explanation must obey the same rule as every other
+    string on the board: no hand-typed numbers. Rendering it here (rather than in the browser) keeps
+    it on one side of the D7 family — the gate can see the declaration, and the page cannot invent
+    a number of its own.
+    """
+    out = []
+    for node in panel.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        detail = node.get("detail")
+        if not isinstance(detail, dict):
+            out.append(node)
+            continue
+        text, problems = fill_placeholders(detail.get("message") or "", results)
+        out.append({**node, "detail": {**detail, "message": text, "problems": problems}})
+    return out
+
+
 def resolve_briefing(dash: dict, results: dict) -> dict:
     """Fill the briefing's placeholders from the compiled numbers, then judge it against POLICY.
 
@@ -473,7 +671,11 @@ def resolve_briefing(dash: dict, results: dict) -> dict:
             threshold = float(threshold) * scale
         pol = {**pol, "value": threshold, "value_declared": pol.get("value")}
         hit = _breached(value, pol.get("op") or ">", pol.get("value"))
-        pol_out.append({**pol, "current": value, "unit": res.get("unit"),
+        # `why` is rendered as the chip's tooltip (OntologyDashboardPage: `title={pol.why}`), so it
+        # is a page string: a policy that explains itself with 「目标 {gpTargetAmount} 元」 must print
+        # the number. Measured 2026-12-10 on cream_pilot: the tooltip showed the placeholder itself.
+        why_text = fill_placeholders(pol.get("why") or "", results)[0]
+        pol_out.append({**pol, "why": why_text, "current": value, "unit": res.get("unit"),
                         "current_text": _fmt(value, res.get("unit")),
                         "breached": hit, "level": "red" if hit else "green",
                         "status": res.get("status") or "missing",
@@ -524,9 +726,15 @@ def resolve_briefing(dash: dict, results: dict) -> dict:
         if not isinstance(claim, dict):
             continue
         text, problems = fill(claim.get("text") or "")
+        # `note` is printed on the page too (OntologyDashboardPage renders `c.note`), so it gets the
+        # same treatment as `text`: a note that cites {contractorShare} must print the number, not
+        # the placeholder. Measured 2026-12-10: the G section's hint and the claim notes were the
+        # only strings the payload left raw.
+        note_text, note_problems = fill(claim.get("note") or "")
         by = claim.get("verdict_by")
         pol = next((x for x in pol_out if x["id"] == by), None) if by else None
         claims.append({**claim, "rendered": text, "problems": problems,
+                       "note": note_text, "note_problems": note_problems,
                        "resolvable": not problems,
                        "verdict": (pol["level"] if pol else None),
                        "verdict_from": pol["id"] if pol else None,
@@ -646,13 +854,24 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         })
 
     declared_holes = {h.get("metric") for h in dash.get("holes") or []}
+    # A metric cited ONLY by a note/title is not a board-level failure: the note renders ⟪reason⟫ in
+    # place and the rest of the board is unaffected. Without this split, one un-compilable metric
+    # mentioned in prose would flip `ok` to False and the page would replace the whole dashboard with
+    # an error card — the reader would lose eleven working panels to teach them about a footnote.
+    prose_only = {m for m, why in text_refs(dash)
+                  if str(why).startswith(("kpi-note:", "panel-note:", "panel-title:",
+                                          "panel-question:", "panel-hovertip:"))}
+    panel_shown = {m for pn in dash.get("panels") or [] for m in panel_metric_refs(pn)}
+    panel_shown |= {k.get("metric") for k in dash.get("kpis") or []}
+    panel_shown |= {m for m, why in brief_refs_named(dash)}
     live_refused = [{"metric": n, "label": results[n].get("label"),
                      "status": results[n].get("status"),
                      "refused": results[n].get("refused"), "why": results[n].get("why")}
                     for n, _ in wanted
                     if results.get(n, {}).get("status") in ("refused", "error", "missing_declaration")
                     and n not in declared_holes
-                    and not results[n].get("filter_unsupported")]
+                    and not results[n].get("filter_unsupported")
+                    and not (n in prose_only and n not in panel_shown)]
 
     value_sets: dict[str, list] = {}
     for panel in dash.get("panels") or []:
@@ -669,20 +888,65 @@ def _execute(profile, path, dash, g, wanted, dim_filters, *, since=None, until=N
         "ok": not live_refused,
         "profile": str(profile), "dashboard": str(path),
         "title": dash.get("title"), "subtitle": dash.get("subtitle"),
+        # HOW MANY CHARTS PER LINE. A board whose panels are named comparisons needs the full width
+        # for its labels, so the count is a DECLARATION (`columns`) rather than a CSS breakpoint.
+        # It rides at the top level because the page needs it before it can lay anything out —
+        # the `dashboard` key in this payload is the declaration's PATH, not its content.
+        "columns": max(1, min(2, int(dash.get("columns") or 2))),
+        # 风险登记册的图例：面板上只印编号（R1），名称在这里。声明一次，所有面板共用。
+        "risks": dash.get("risks") or {},
+        # A DECLARED POINTER TO THE COMPANION BOARD: `[{"key", "label", "why"}]`. It rides at the top
+        # level for the same reason `columns` does — the page draws it in the header, next to the
+        # title, and a reader who opened the wrong one of two sibling boards should be able to switch
+        # without going back to a list. Measured 2026-12-10: two ESG boards in the nav, and the only
+        # way across was the list.
+        "see_also": [x for x in (dash.get("see_also") or []) if isinstance(x, dict) and x.get("key")],
         "events": dash.get("events") or [],
-        "kpis": [{"metric": k.get("metric"), "note": k.get("note"),
+        # `group` (and any other display-only field) must survive to the page: the payload used to
+        # list its keys explicitly, so a card that declared `group` arrived without it and the strip
+        # rendered flat — the declaration looked correct and the page silently ignored it.
+        "kpis": [{"metric": k.get("metric"),
+                  "note": fill_placeholders(k.get("note") or "", results)[0],
+                  "note_problems": fill_placeholders(k.get("note") or "", results)[1],
+                  "group": fill_placeholders(k.get("group") or "", results)[0] or None,
                   "result": results.get(k.get("metric"))} for k in dash.get("kpis") or []],
         # `kind` is what every renderer keys off; `render` is the same field under another name.
         # Without this normalisation a board declared with `render: "slope"` arrived as
         # `kind: None` and the page drew six empty frames — the numbers were there, the chart was not.
+        # EVERY text field a panel shows goes through the same substitution as its note. Only `note`
+        # used to be rendered, so a title or a question written with a placeholder printed the braces
+        # verbatim on the page (`{policyGridCells} 项政策要求卡在哪一关？`) — the declaration was
+        # right, the string just never met the renderer.
         "panels": [{**p,
+                    # The section heading and its hint are page strings too. Measured 2026-12-10 on
+                    # esg_labor_v1: the G section's hint said `{govClaimsModeled} 条评分项` and the
+                    # browser printed the placeholder itself, because only title/question/hovertip/
+                    # labels/note were substituted — D7c checked that the placeholder RESOLVES, not
+                    # that the payload ever applied the substitution to this field.
+                    "section": fill_placeholders(p.get("section") or "", results)[0],
+                    "section_hint": fill_placeholders(p.get("section_hint") or "", results)[0],
+                    "title": fill_placeholders(p.get("title") or "", results)[0],
+                    "question": fill_placeholders(p.get("question") or "", results)[0],
+                    "hovertip": fill_placeholders(p.get("hovertip") or "", results)[0],
+                    "row_label": fill_placeholders(p.get("row_label") or "", results)[0],
+                    "col_label": fill_placeholders(p.get("col_label") or "", results)[0],
+                    "null_label": fill_placeholders(p.get("null_label") or "", results)[0],
+                    # `legend` is the one-line unit note under a flow chart. It is a page string
+                    # like any other: 「{policyTopicCount} × {siteCount}」 must print numbers.
+                    "legend": fill_placeholders(p.get("legend") or "", results)[0],
+                    "nodes": resolve_node_details(p, results),
+                    "note": fill_placeholders(p.get("note") or "", results)[0],
+                    "note_problems": fill_placeholders(p.get("note") or "", results)[1],
                     "resultset": None,
                     "kind": p.get("kind") or p.get("render"),
                     "render": p.get("render") or p.get("kind"),
                     "metrics": [n for n in panel_metric_refs(p)],
                     "results": {n: results[n] for n in panel_metric_refs(p) if n in results}}
                    for p in dash.get("panels") or []],
-        "briefing": resolve_briefing(dash, results),
+        "briefing": {**resolve_briefing(dash, results),
+                     "table": resolve_briefing_table(dash, results),
+                     "tables": resolve_briefing_tables(dash, results),
+                     "flow": resolve_briefing_flow(dash, results)},
         "filters": dim_filters,
         "value_sets": value_sets,
         "holes": holes,

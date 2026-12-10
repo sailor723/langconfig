@@ -121,6 +121,10 @@ SEEDABLE_TOOL_META = {
     "db_rename_column": ("DB - Rename a misnamed column (plan, then confirm)", "database", None),
     # 招聘流水线:交付前回检(只读,把 JD 的事实重算一遍并与报告对账)
     "talent_verify_jd_report": ("Talent - Verify JD Report (交付前回检)", "database", None),
+    # 招聘流水线:Curator 的眼睛——扫已清洗文本，报"还剩什么必须处理"（不返回原文）
+    "pii_scan": ("PII Scan (what a cleaner must still fix)", "database", None),
+    # 招聘流水线:确定性清洗本身（掩码/剥图/泛化 + 自带门禁结论），与 CLI 共用一份实现
+    "pii_curate": ("PII Curate (mask a corpus, then run the gate)", "database", None),
     "python_execute": ("Python Execute", "data", None),
     # Wrapped LangGraph agents (backend/langgraph/*.py) exposed as selectable
     # native tools. Invocation is delegated to langgraph.tool_adapters so the

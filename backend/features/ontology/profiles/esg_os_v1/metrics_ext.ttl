@@ -1,0 +1,682 @@
+# ESG 战略 OS · 项目经营 —— 指标层（S3）
+#
+# 每一条都回答三件事：**算什么行、怎么聚合、单位是什么**。三件事里缺一件，这个数就不该上墙。
+#
+# 只有三类形状（`features/ontology/compiler/sqlgen.py` 认这三种，其余按名拒绝）：
+#   ① 派生属性：`:aggregate "sum" ; :formula "<视图里的一列>"`
+#   ② 对象集合聚合：`:aggregate "count"` / `"sum" ; :formula "<列>"` + 可选 `:where`
+#   ③ 两数之比：`:aggregate "ratio_of_sums" ; :numerator … ; :denominator … ; :scale`
+#
+# 三条纪律（每条都来自一次实测的错，见 db-ontology-build/references/lessons.md）：
+#   · **对「率」求和是错的**（L17）。差额率、进度这类每格一行的率，只有在「一格一行」时才
+#     能和值相等——所以这类指标的名字里带 `PerSample` / `PerNode`，并在说明里写清一行一格。
+#   · **派生量按派生方式算**（L22）。差额直接从视图的派生列读，不在指标里再减一次。
+#   · **camel 名里不写 `by`**（L15）：中文「按」会别名成 `by`，凭空多出一个维度要求。
+
+@prefix : <https://cube.local/ontology/esg_os_v1#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+
+# ================================================================ 过滤类（`:where` 只能落在这些子类上）
+#
+# 基类没有 owl:equivalentClass，直接拿它做 `:where` 会被编译器按名拒绝（实测）。所以每个过滤
+# 条件都建成一个带 `:physicalPredicate` 的子类——**谓词是 SQL，写错会在编译时炸，不会静默算错**。
+
+:BlockedNode rdfs:subClassOf :NodeProgress ;
+    :physicalPredicate "blocked_reason IS NOT NULL" ;
+    rdfs:comment "有阻塞原因的节点。**「为什么停」比「停了多少」重要**：只有原因才能派活。" .
+
+:CompletedNode rdfs:subClassOf :NodeProgress ;
+    :physicalPredicate "status_zh = '已完成'" .
+
+:PassedCheck rdfs:subClassOf :GateCheckView ;
+    :physicalPredicate "result_zh = '通过'" ;
+    rdfs:comment "DoD 里通过的那几项。**「未执行」不在这个集合里**——它既不是通过也不是未过，但它一定不是通过。" .
+
+:ChosenDecision rdfs:subClassOf :Decision ;
+    :physicalPredicate "is_chosen" .
+
+:UnreconciledGp rdfs:subClassOf :GpBridge ;
+    :physicalPredicate "reconciled = false" ;
+    rdfs:comment "两个口径的毛利还没对上的样本。**未对账的样本不许进「确认价值」**——这是 R2 红线与价值分层的交点。" .
+
+:LaborOverrun rdfs:subClassOf :LaborView ;
+    :physicalPredicate "actual_cost > standard_hours_cost" .
+
+:TracedItem rdfs:subClassOf :P0Chain ;
+    :physicalPredicate "has_trace" .
+
+:VersionedItem rdfs:subClassOf :P0Chain ;
+    :physicalPredicate "has_version" .
+
+:TriggeredRedline rdfs:subClassOf :RedlineView ;
+    :physicalPredicate "status_zh = '已触发'" ;
+    rdfs:comment "已触发的红线。**触发不等于项目立刻停**：触发是「必须有人处理」，停不停是复盘决策门的事。" .
+
+:FactFinding rdfs:subClassOf :AgentFinding ;
+    :physicalPredicate "kind_zh = '事实'" .
+
+:AssumptionFinding rdfs:subClassOf :AgentFinding ;
+    :physicalPredicate "kind_zh = '假设'" .
+
+:PendingFinding rdfs:subClassOf :AgentFinding ;
+    :physicalPredicate "kind_zh = '待核实'" .
+
+
+# ================================================================ ① 判定：机会诊断
+
+:ocScore a owl:DatatypeProperty ; rdfs:label "机会诊断得分" ;
+    :askedAs "机会诊断得分", "OC 得分", "机会诊断多少分", "诊断得分" ;
+    :domain :OpportunityView ;
+    :aggregate "sum" ; :formula "score" ;
+    :grain :OpportunityView ; :universe :OpportunityView ;
+    :unit "分（0–100 的判定分，满分另有一列）" ;
+    :source "ESG-OS-flow#opc", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_opportunity.score —— 69。**这不是一个公式算出来的数，是流程图给的判定**：OC 的组成权重不在手上文档里，所以只存结果、不造算法（同 esg_labor_v1 的 D8：宁可按名说不知道，不编权重）。" .
+
+:ocMaxScore a owl:DatatypeProperty ; rdfs:label "机会诊断满分" ;
+    :askedAs "机会诊断满分", "OC 满分" ;
+    :domain :OpportunityView ;
+    :aggregate "sum" ; :formula "max_score" ;
+    :grain :OpportunityView ; :universe :OpportunityView ;
+    :unit "分（判定满分）" ;
+    :source "ESG-OS-flow#opc", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_opportunity.max_score —— 100。**分数与满分必须分开存**：「69 分」在满分 100 与满分 200 下的含义完全不同，只存一个数就没法判断。" .
+
+:ocScorePct a owl:DatatypeProperty ; rdfs:label "机会诊断得分率" ;
+    :askedAs "机会诊断得分率", "OC 是多少百分比", "诊断得分率" ;
+    :domain :OpportunityView ;
+    :aggregate "ratio_of_sums" ; :numerator :ocScore ; :denominator :ocMaxScore ; :scale "100.0" ;
+    :grain :OpportunityView ; :universe :OpportunityView ;
+    :unit "百分比（已按 :scale 100.0 放大；未放大时是 0–1 小数）" ;
+    :source "ESG-OS-flow#opc", "mock-2027-09-30" ;
+    :businessDescription "69 ÷ 100 = 69.00%。**它是得分率，不是色带**：色带（Red）是判定，边界不在这份文档里，所以色带是一列文本，不是一个插值出来的区间。" .
+
+
+# ================================================================ ② 范围：样本与首期边界
+
+:sampleCount a owl:DatatypeProperty ; rdfs:label "试点样本数" ;
+    :askedAs "试点样本数", "几个样本", "首期几个样本" ;
+    :domain :Sample ;
+    :aggregate "count" ; :grain :Sample ; :universe :Sample ;
+    :unit "个（样本计数）" ;
+    :source "ESG-OS-flow#scope", "mock-2027-09-30" ;
+    :businessDescription "table: os_sample —— 3。流程图写「2–3 样本」，本库取 3。**样本数是首期边界的一部分**：样本越多越像横向排名，而首期明确不做跨项目排名。" .
+
+:boundaryCount a owl:DatatypeProperty ; rdfs:label "首期边界条数" ;
+    :askedAs "首期边界条数", "首期不做什么", "边界几条" ;
+    :domain :Boundary ;
+    :aggregate "count" ; :grain :Boundary ; :universe :Boundary ;
+    :unit "条（首期边界的条数）" ;
+    :source "ESG-OS-scope-1", "ESG-OS-scope-2", "ESG-OS-scope-3", "ESG-OS-scope-4" ;
+    :businessDescription "table: os_boundary —— 5 条，逐字取自流程图 Out of Scope。**边界要能被数出来**，否则「这版不做什么」永远是一句口头承诺。" .
+
+:boundaryLedger a owl:DatatypeProperty ; rdfs:label "首期边界逐条" ;
+    :askedAs "首期边界逐条", "每条边界是什么" ;
+    :domain :Boundary ;
+    :aggregate "count" ; :groupBy :boundaryLabel ; :orderBy "boundary_id" ;
+    :grain :Boundary ; :universe :Boundary ;
+    :unit "条（按边界内容分组，一行一条）" ;
+    :source "ESG-OS-scope-1", "ESG-OS-scope-2" ;
+    :businessDescription "table: os_boundary —— 一行一条边界。看板把它排成清单：评审时逐条对照「这个数是不是顺手也做了」。" .
+
+
+# ================================================================ ③ 进度：13 个节点走到哪一步
+
+:nodeCount a owl:DatatypeProperty ; rdfs:label "流程节点数" ;
+    :askedAs "流程节点数", "几个节点", "一共几步", "流程节点", "一共有几个流程节点" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（流程节点计数，范围 13）" ;
+    :source "ESG-OS-flow#opc", "ESG-OS-flow#decide" ;
+    :businessDescription "table: v_os_node_progress —— 13 个节点，逐字取自流程图。它是所有「走到哪一步」的分母：分组之和必须等于它。" .
+
+:nodeStatusSplit a owl:DatatypeProperty ; rdfs:label "节点按状态分布" ;
+    :askedAs "节点按状态分布", "完成几个进行几个", "各状态几个节点" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :groupBy :stateStatus ;
+    :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（节点计数，按状态分组）" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_node_progress.status_zh —— 已完成 / 进行中 / 未开始 / 阻塞。**这是全板第一句话的依据**：项目走到哪儿了，看的是这条分布，不是进度条的平均值。" .
+
+:nodePhaseSplit a owl:DatatypeProperty ; rdfs:label "节点按阶段分布" ;
+    :askedAs "节点按阶段分布", "每个阶段几个节点", "阶段分布" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :groupBy :phaseDisplay ; :orderBy "phase_order" ;
+    :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（节点计数，按阶段分组）" ;
+    :source "ESG-OS-flow#opc", "ESG-OS-flow#decide" ;
+    :businessDescription "table: v_os_node_progress.phase_display —— 战略与商业 2 / 产品与研发 2 / 数据与 AI 2 / 试点执行 3 / 确认与价值 2 / 治理与决策 2，合计 13。**这条就是流程图的骨架**：阶段名是业务文字，不是 01/02 这样的码值。" .
+
+:nodePhaseStatusSplit a owl:DatatypeProperty ; rdfs:label "节点按阶段与状态分布" ;
+    :askedAs "节点按阶段与状态分布", "每个阶段各状态几个节点" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :groupBy :phaseDisplay, :stateStatus ; :orderBy "phase_order" ;
+    :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（节点计数，阶段 × 状态分组）" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_node_progress —— 阶段 × 状态两个键，8 个真实存在的组合。**堆叠柱的高度是阶段节点数，段是状态**：读者一眼看到「试点执行两个进行中一个已完成」这种形状，而一张状态饼图会把这些信息压平。" .
+
+:nodeProgressPerNode a owl:DatatypeProperty ; rdfs:label "各节点进度" ;
+    :askedAs "各节点进度", "每个节点做到几成", "节点进度" ;
+    :domain :NodeProgress ;
+    :aggregate "sum" ; :formula "progress_pct" ; :groupBy :nodeDisplay ;
+    :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "百分比（每节点一行，所以和即该节点的进度）" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_node_progress.progress_pct —— 每节点恰好一行，所以分组求和即该节点的进度。**进度是说明不是证据**：真正决定能不能往下走的是门禁与红线（见门禁段与红线段）。" .
+
+:completedNodeCount a owl:DatatypeProperty ; rdfs:label "已完成节点数" ;
+    :askedAs "已完成节点数", "完成了几步" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :where :CompletedNode ; :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（已完成节点计数）" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_node_progress —— 状态为「已完成」的节点数。与「进行中」「未开始」之和必须等于 nodeCount，门禁复算这条恒等式。" .
+
+:blockedNodeCount a owl:DatatypeProperty ; rdfs:label "有阻塞原因的节点数" ;
+    :askedAs "有阻塞原因的节点数", "几个节点卡住了", "卡点几个" ;
+    :domain :NodeProgress ;
+    :aggregate "count" ; :where :BlockedNode ; :grain :NodeProgress ; :universe :NodeProgress ;
+    :unit "个（带阻塞原因的节点计数）" ;
+    :source "ESG-OS-flow#shadow", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_node_progress —— blocked_reason 非空的节点。**一个「进行中」不带原因的节点，多半是没人认领**：这张数就是为了把那种节点与「有明确卡点」的节点分开。" .
+
+
+# ================================================================ ④ 立项前置
+
+:preconditionCount a owl:DatatypeProperty ; rdfs:label "立项前置项数" ;
+    :askedAs "立项前置项数", "立项要几件事", "前置几项" ;
+    :domain :Precondition ;
+    :aggregate "count" ; :grain :Precondition ; :universe :Precondition ;
+    :unit "项（立项前置条件计数）" ;
+    :source "ESG-OS-flow#pilot", "mock-2027-09-30" ;
+    :businessDescription "table: os_precondition —— 3 项：Sponsor / Owner / 涉密规则，逐字来自流程图「试点立项 + Baseline」的副标题。**三项是门票不是愿望**：没全确认就立项，后面所有确认责任都会空转。" .
+
+:preconditionStatusSplit a owl:DatatypeProperty ; rdfs:label "立项前置按确认状态" ;
+    :askedAs "立项前置按确认状态", "前置确认了几项", "前置状态" ;
+    :domain :Precondition ;
+    :aggregate "count" ; :groupBy :preconditionStatus ;
+    :grain :Precondition ; :universe :Precondition ;
+    :unit "项（前置条件计数，按确认状态分组）" ;
+    :source "ESG-OS-flow#pilot", "mock-2027-09-30" ;
+    :businessDescription "table: os_precondition.status_zh —— 已确认 / 待确认。**「待确认」不是「大概没问题」**：这一格直接连着退出红线 R5（无人承担确认责任）。" .
+
+
+# ================================================================ ⑤ 门禁：DoD 与决策门
+
+:dodCheckCount a owl:DatatypeProperty ; rdfs:label "门禁检查项数" ;
+    :askedAs "门禁检查项数", "DoD 几项", "门禁几项检查" ;
+    :domain :GateCheckView ;
+    :aggregate "count" ; :grain :GateCheckView ; :universe :GateCheckView ;
+    :unit "项（门禁检查项计数）" ;
+    :source "ESG-OS-flow#dod", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gate_check —— 4 项：测试 / 审计 / 权限 / 版本，逐字来自流程图「质量门禁 DoD」的副标题。**四项是「与」不是「或」**。" .
+
+:dodCheckResultSplit a owl:DatatypeProperty ; rdfs:label "门禁检查按结果" ;
+    :askedAs "门禁检查按结果", "门禁过没过", "DoD 结果" ;
+    :domain :GateCheckView ;
+    :aggregate "count" ; :groupBy :gateCheckResult ;
+    :grain :GateCheckView ; :universe :GateCheckView ;
+    :unit "项（检查项计数，按结果分组）" ;
+    :source "ESG-OS-flow#dod", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gate_check.result_zh —— 通过 / 未过 / 未执行。**「未执行」必须能与「通过」并列出现**：一张只画通过项的图，等于把门禁画成了仪式。" .
+
+:dodPassedCount a owl:DatatypeProperty ; rdfs:label "门禁通过项数" ;
+    :askedAs "门禁通过项数", "过了几项", "DoD 通过几项", "门禁过了几项", "检查项过了几项" ;
+    :domain :GateCheckView ;
+    :aggregate "count" ; :where :PassedCheck ; :grain :GateCheckView ; :universe :GateCheckView ;
+    :unit "项（结果为「通过」的检查项计数）" ;
+    :source "ESG-OS-flow#dod", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gate_check —— 4 项全部通过。**全部通过本身要在看板上说出来**：否则读者无法区分「门禁很严」与「门禁没在看」，能区分的只有「以前拦下过什么」。" .
+
+:gateCheckLedger a owl:DatatypeProperty ; rdfs:label "门禁检查逐项" ;
+    :askedAs "门禁检查逐项", "每项检查是什么" ;
+    :domain :GateCheckView ;
+    :aggregate "count" ; :groupBy :gateCheckLabel ;
+    :grain :GateCheckView ; :universe :GateCheckView ;
+    :unit "项（按检查项名称分组，一行一项）" ;
+    :source "ESG-OS-flow#dod", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gate_check —— 一行一项检查。看板的门禁清单读它：读者要看到「测试 / 审计 / 权限 / 版本」四项各自的结论，而不是一个 100%。" .
+
+:decisionOutcomeSplit a owl:DatatypeProperty ; rdfs:label "复盘决策候选结论" ;
+    :askedAs "复盘决策候选结论", "决策门有几个结论", "复盘门选项" ;
+    :domain :Decision ;
+    :aggregate "count" ; :groupBy :decisionOutcome ;
+    :grain :Decision ; :universe :Decision ;
+    :unit "个（候选结论计数，四选一）" ;
+    :source "ESG-OS-flow#decide", "mock-2027-09-30" ;
+    :businessDescription "table: os_decision —— 继续 / 调整 / 暂停 / 退出，逐字取自流程图。**四行永远都在**（候选结论是方法的一部分），选中哪个看下一条。" .
+
+:decisionChosenSplit a owl:DatatypeProperty ; rdfs:label "复盘决策已选结论" ;
+    :askedAs "复盘决策已选结论", "决策结论选了哪个", "复盘结论" ;
+    :domain :Decision ;
+    :aggregate "sum" ; :formula "CASE WHEN is_chosen THEN 1 ELSE 0 END" ; :groupBy :decisionOutcome ;
+    :grain :Decision ; :universe :Decision ;
+    :unit "个（每个候选结论的选中标记，0 或 1）" ;
+    :source "ESG-OS-flow#decide", "mock-2027-09-30" ;
+    :businessDescription "table: os_decision.is_chosen —— 恰好一行是 1。**四行全 0 是合法状态**（门还没开），但那时必须能说出为什么还没开；全 0 不等于「一切正常」。" .
+
+:decisionChosenCount a owl:DatatypeProperty ; rdfs:label "已开决策门次数" ;
+    :askedAs "已开决策门次数", "决策门开过几次" ;
+    :domain :Decision ;
+    :aggregate "count" ; :where :ChosenDecision ; :grain :Decision ; :universe :Decision ;
+    :unit "次（已作出结论的决策计数）" ;
+    :source "ESG-OS-flow#decide", "mock-2027-09-30" ;
+    :businessDescription "table: os_decision —— 1（中期复盘，结论「调整」）。**这个数存在，是为了让「还没开过门」与「开过但没留结论」区分得开**。" .
+
+
+# ================================================================ ⑥ 双口径：毛利与人工
+
+:financeGpPerSample a owl:DatatypeProperty ; rdfs:label "财务口径毛利" ;
+    :askedAs "财务口径毛利", "财务毛利多少", "按财务口径算的毛利" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "finance_gp" ; :groupBy :gpBridgeSample ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（每样本一行，按财务口径）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.finance_gp —— 财务确认过的毛利。它是「确认价值」的算术基础：财务没签字之前，管理口径的数再好看也不进确认层。" .
+
+:mgmtGpPerSample a owl:DatatypeProperty ; rdfs:label "管理口径毛利" ;
+    :askedAs "管理口径毛利", "管理毛利多少", "按管理口径算的毛利" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "mgmt_gp" ; :groupBy :gpBridgeSample ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（每样本一行，按管理口径）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.mgmt_gp —— 管理会计口径的毛利。**两个口径不是谁对谁错**：质保金递延、备件归类这些差异都是规则差异，两套规则各有各的用途。" .
+
+:gpDiffPerSample a owl:DatatypeProperty ; rdfs:label "两口径毛利差额" ;
+    :askedAs "两口径毛利差额", "两个口径差多少", "毛利差额" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "diff_amount" ; :groupBy :gpBridgeSample ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（管理口径 − 财务口径，每样本一行）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.diff_amount —— **派生列，在视图里减、不在指标里减**（L22）：两个数各自取整再相减会漏出几分钱，而图上注记写着「两者之差」。" .
+
+:gpDiffPctPerSample a owl:DatatypeProperty ; rdfs:label "两口径毛利差额率" ;
+    :askedAs "两口径毛利差额率", "毛利差百分之几", "差额率" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "diff_pct" ; :groupBy :gpBridgeSample ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "百分比（差额 ÷ 财务口径；每样本一行，和即该样本的差额率）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.diff_pct —— 差额率。**它只有在「一行一样本」时才能用求和取到**（L17）：对多行的率求和是错的，所以这条指标的分组粒度就是样本。" .
+
+:unreconciledSampleCount a owl:DatatypeProperty ; rdfs:label "未对账样本数" ;
+    :askedAs "未对账样本数", "几个样本没对上", "未对账几个", "样本没对上几个", "差异没解释的样本" ;
+    :domain :GpBridge ;
+    :aggregate "count" ; :where :UnreconciledGp ; :grain :GpBridge ; :universe :GpBridge ;
+    :unit "个（两口径未对上的样本计数）" ;
+    :source "ESG-OS-scope-1", "ESG-OS-redline-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge —— reconciled = false 的样本数。**它就是退出红线 R2 的实测值**：「差异不可解释」不是形容词，是这个计数大于零。" .
+
+:laborActualPerSample a owl:DatatypeProperty ; rdfs:label "实际人工成本" ;
+    :askedAs "实际人工成本", "人工花了多少", "账上人工成本" ;
+    :domain :LaborView ;
+    :aggregate "sum" ; :formula "actual_cost" ; :groupBy :laborViewSample ;
+    :grain :LaborView ; :universe :LaborView ;
+    :unit "元（每样本一行）" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_labor.actual_cost —— 账上口径。**它是「事实」，标准工时成本是「应该」**：两者不分，效率问题就被读成记账问题。" .
+
+:laborStandardPerSample a owl:DatatypeProperty ; rdfs:label "标准工时成本" ;
+    :askedAs "标准工时成本", "按工时该花多少", "标准成本" ;
+    :domain :LaborView ;
+    :aggregate "sum" ; :formula "standard_hours_cost" ; :groupBy :laborViewSample ;
+    :grain :LaborView ; :universe :LaborView ;
+    :unit "元（每样本一行，绑定费率版本）" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_labor.standard_hours_cost —— 按标准工时 × 费率折算。**历史计算绑定费率版本**（首期边界原话）：不绑版本，跨期对比会把调价读成效率变化。" .
+
+:laborDiffPerSample a owl:DatatypeProperty ; rdfs:label "人工成本差额" ;
+    :askedAs "人工成本差额", "人工超支多少", "实际和标准差多少" ;
+    :domain :LaborView ;
+    :aggregate "sum" ; :formula "diff_amount" ; :groupBy :laborViewSample ;
+    :grain :LaborView ; :universe :LaborView ;
+    :unit "元（实际 − 标准，每样本一行；正数=超支）" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_labor.diff_amount —— **差额是结论不是误差**：正数说明按工时算应该更便宜（效率差），负数说明实际比标准还省。两个方向都指向具体动作。" .
+
+
+# ================================================================ ⑦ 价值三层
+
+:valueAmountTotal a owl:DatatypeProperty ; rdfs:label "价值金额合计" ;
+    :askedAs "价值金额合计", "价值一共多少", "价值总额" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（三层全部记录之和，**只用于对账，不用于汇报**）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier.amount_rmb —— 三层全部相加。**这个数不许出现在「我们的价值是多少」这句话后面**：它把同一笔钱的三种确认状态加在一起数了三遍。它存在的唯一用途是与分层之和核对，门禁复算这条恒等式。" .
+
+:valueTierSplit a owl:DatatypeProperty ; rdfs:label "价值按层分布" ;
+    :askedAs "价值按层分布", "预测确认已验证各多少", "三层价值" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ; :groupBy :valueTierTier ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（按价值层分组）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier —— 预测 / 确认 / 已验证三层各自之和。**没有的那层不出现在这条指标里**（它进 valueGapCount）：把缺失画成 0，等于宣布「已验证价值为零」，而事实是「还没到能验证的时候」。" .
+
+:valueSampleTierSplit a owl:DatatypeProperty ; rdfs:label "价值按样本与层分布" ;
+    :askedAs "价值按样本与层分布", "每个样本三层价值" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ; :groupBy :valueTierSample, :valueTierTier ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（样本 × 价值层分组）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier —— 样本 × 层两个键。**堆叠柱的高度 = 该样本已成立的各层之和**，段 = 是预测还是确认。柱子缺一截不是画错了，是那一层还没成立（见缺口表）。" .
+
+:valueRecordCount a owl:DatatypeProperty ; rdfs:label "价值记录数" ;
+    :askedAs "价值记录数", "几条价值记录" ;
+    :domain :ValueRecord ;
+    :aggregate "count" ; :grain :ValueRecord ; :universe :ValueRecord ;
+    :unit "条（价值记录计数）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: os_value —— 4 条：三个样本的预测价值 + 样本 A 的确认价值。**记录数少不等于价值少**：它是「有几笔钱被确认过」的计数。" .
+
+:valueGapCount a owl:DatatypeProperty ; rdfs:label "价值缺口条数" ;
+    :askedAs "价值缺口条数", "缺几层价值", "哪些价值还没有" ;
+    :domain :ValueGapView ;
+    :aggregate "count" ; :grain :ValueGapView ; :universe :ValueGapView ;
+    :unit "条（缺失价值层计数）" ;
+    :source "ESG-OS-scope-4", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_gap —— 5 条：三个样本的「已验证」+ 两个样本的「确认」。**缺失数据不默认为零**（首期边界原话）：这一条数存在，就是为了让「还没有」不能悄悄变成「是零」。" .
+
+:valueGapLedger a owl:DatatypeProperty ; rdfs:label "价值缺口逐条" ;
+    :askedAs "价值缺口逐条", "每个缺口什么原因" ;
+    :domain :ValueGapView ;
+    :aggregate "count" ; :groupBy :valueGapDisplay ;
+    :grain :ValueGapView ; :universe :ValueGapView ;
+    :unit "条（按缺口类型分组）" ;
+    :source "ESG-OS-scope-4", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_gap —— 按「层 · 无此层」分组，每行带原因。**原因必须能指向下一步动作**：谁、做什么、什么时候能看到。写不出动作的缺口，多半是没人认领。" .
+
+
+# ================================================================ ⑧ 证据链：P0 切片
+
+:p0ItemCount a owl:DatatypeProperty ; rdfs:label "P0 切片指标数" ;
+    :askedAs "P0 切片指标数", "P0 几项", "首期做几个指标" ;
+    :domain :P0Chain ;
+    :aggregate "count" ; :grain :P0Chain ; :universe :P0Chain ;
+    :unit "个（P0 指标计数，范围 9）" ;
+    :source "ESG-OS-flow#p0", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_p0_chain —— 9 个（X01–X09），逐字取自流程图「P0 切片」的副标题。**它是范围承诺**：不在这九行里的指标，首期不做。" .
+
+:p0LevelSplit a owl:DatatypeProperty ; rdfs:label "P0 指标按证据等级" ;
+    :askedAs "P0 指标按证据等级", "L1L2L3 各几个", "证据等级分布" ;
+    :domain :P0Chain ;
+    :aggregate "count" ; :groupBy :p0ChainLevel ; :orderBy "level_zh" ;
+    :grain :P0Chain ; :universe :P0Chain ;
+    :unit "个（P0 指标计数，按证据等级分组）" ;
+    :source "ESG-OS-flow#metric", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_p0_chain.level_zh —— L1 原始单据 2 / L2 系统留痕 5 / L3 估算折算 2。**等级不是分数**：L3 的指标也能用，但必须标明它是折算来的，否则一个估算值会以「事实」的身份进决策。" .
+
+:p0TracedCount a owl:DatatypeProperty ; rdfs:label "可追溯指标数" ;
+    :askedAs "可追溯指标数", "几个指标追得回去", "追溯齐了几个" ;
+    :domain :P0Chain ;
+    :aggregate "count" ; :where :TracedItem ; :grain :P0Chain ; :universe :P0Chain ;
+    :unit "个（has_trace = true 的指标计数）" ;
+    :source "ESG-OS-flow#metric", "ESG-OS-redline-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_p0_chain.has_trace —— 8 / 9。**缺的那一个是退出红线 R3 的实测值**：追不回去的指标不是「差一点」，是不能用。" .
+
+:p0VersionedCount a owl:DatatypeProperty ; rdfs:label "有版本指标数" ;
+    :askedAs "有版本指标数", "几个指标有版本" ;
+    :domain :P0Chain ;
+    :aggregate "count" ; :where :VersionedItem ; :grain :P0Chain ; :universe :P0Chain ;
+    :unit "个（has_version = true 的指标计数）" ;
+    :source "ESG-OS-flow#metric", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_p0_chain.has_version —— 9 / 9。**有版本不等于可追溯**：版本说的是「改过几次、改了什么」，追溯说的是「这个数能不能回到那一行原始单据」。两个布尔分开，才能分别盯。" .
+
+:p0LevelItemSplit a owl:DatatypeProperty ; rdfs:label "P0 指标按等级与条目" ;
+    :askedAs "P0 指标按等级与条目", "每个指标什么等级" ;
+    :domain :P0Chain ;
+    :aggregate "count" ; :groupBy :p0ChainLevel, :p0ChainDisplay ; :orderBy "item_code" ;
+    :grain :P0Chain ; :universe :P0Chain ;
+    :unit "个（指标计数，等级 × 条目分组）" ;
+    :source "ESG-OS-flow#p0", "ESG-OS-flow#metric", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_p0_chain —— 等级 × 条目两个键，9 个格子。**矩阵读这一条**：哪些条目是 L3（估算）一眼可见，而一个清单读不出这件事。" .
+
+
+# ================================================================ ⑨ 退出红线
+
+:redlineCount a owl:DatatypeProperty ; rdfs:label "退出红线条数" ;
+    :askedAs "退出红线条数", "几条红线", "红线几条" ;
+    :domain :RedlineView ;
+    :aggregate "count" ; :grain :RedlineView ; :universe :RedlineView ;
+    :unit "条（退出红线计数，范围 6）" ;
+    :source "ESG-OS-redline-1", "ESG-OS-redline-6", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_redline —— 6 条，逐字取自流程图。**每一条都带阈值**（图原话「退出红线：试点前先定阈值」）：没有阈值的红线只是口号，谁都可以说「还没到那一步」。" .
+
+:redlineStatusSplit a owl:DatatypeProperty ; rdfs:label "红线按状态分布" ;
+    :askedAs "红线按状态分布", "几条触发了几条没触发", "红线状态" ;
+    :domain :RedlineView ;
+    :aggregate "count" ; :groupBy :redlineViewStatus ;
+    :grain :RedlineView ; :universe :RedlineView ;
+    :unit "条（红线计数，按状态分组）" ;
+    :source "ESG-OS-redline-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_redline.status_zh —— 已触发 / 未触发，之和 = redlineCount。**已触发不等于项目立刻停**：触发是「必须有人处理」，停不停是复盘决策门的事。所以这张图旁边必须有责任人与动作。" .
+
+:redlineTriggeredCount a owl:DatatypeProperty ; rdfs:label "已触发红线数" ;
+    :askedAs "已触发红线数", "触发了几个红线", "红线触发几个" ;
+    :domain :RedlineView ;
+    :aggregate "count" ; :where :TriggeredRedline ; :grain :RedlineView ; :universe :RedlineView ;
+    :unit "条（status = 已触发的红线计数）" ;
+    :source "ESG-OS-redline-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_redline —— 3 条（R2 差异不可解释 / R3 未追溯 / R6 已验证价值低于投入）。**这个数是这张看板最重要的一句话**：如果它是 0，看板就要能证明「以前拦下过什么」，否则 0 只说明红线没在看。" .
+
+:redlineObservedSplit a owl:DatatypeProperty ; rdfs:label "红线实测值" ;
+    :askedAs "红线实测值", "每条红线实测多少" ;
+    :domain :RedlineView ;
+    :aggregate "sum" ; :formula "observed_value" ; :groupBy :redlineViewDisplay ; :orderBy "redline_id" ;
+    :grain :RedlineView ; :universe :RedlineView ;
+    :unit "按红线各自单位（每线一行，和即该线实测值）" ;
+    :source "ESG-OS-redline-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_redline.observed_value —— 六条红线单位不同（占比 / 计数 / 倍数），所以这一条**只用于逐线读，不可跨线比较**：把六个数画成一根柱状图会诱导比较，而它们没有共同的单位。" .
+
+:redlineThresholdSplit a owl:DatatypeProperty ; rdfs:label "红线阈值" ;
+    :askedAs "红线阈值", "每条红线阈值多少" ;
+    :domain :RedlineView ;
+    :aggregate "sum" ; :formula "threshold_value" ; :groupBy :redlineViewDisplay ; :orderBy "redline_id" ;
+    :grain :RedlineView ; :universe :RedlineView ;
+    :unit "按红线各自单位（每线一行）" ;
+    :source "ESG-OS-redline-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_redline.threshold_value —— 与实测值成对读。**方向上有一列 threshold_kind**：max 是越小越好，min 是越大越好；方向搞反，红线的判断整个反。" .
+
+
+# ================================================================ ⑩ 复制与付费、Agent 诊断
+
+:feeKindSplit a owl:DatatypeProperty ; rdfs:label "复制与付费按类别" ;
+    :askedAs "复制与付费按类别", "付费构成几项", "复制路径几层" ;
+    :domain :FeePath ;
+    :aggregate "count" ; :groupBy :feeKind ; :orderBy "kind_zh" ;
+    :grain :FeePath ; :universe :FeePath ;
+    :unit "项（复制路径 / 付费构成计数）" ;
+    :source "ESG-OS-fee-1", "ESG-OS-fee-4", "mock-2027-09-30" ;
+    :businessDescription "table: os_fee —— 复制路径 3 层（样板 → 行业包 → 同类企业复制）、付费构成 4 项（诊断试点 / 平台许可 / 实施集成 / 年度运营）。**只讲方法论不讲付费构成，试点结束就没有下一步**。" .
+
+:feeLedger a owl:DatatypeProperty ; rdfs:label "复制与付费逐项" ;
+    :askedAs "复制与付费逐项", "每项付费是什么" ;
+    :domain :FeePath ;
+    :aggregate "count" ; :groupBy :feeLabel ; :orderBy "fee_id" ;
+    :grain :FeePath ; :universe :FeePath ;
+    :unit "项（按名称分组，一行一项）" ;
+    :source "ESG-OS-fee-1", "ESG-OS-fee-4" ;
+    :businessDescription "table: os_fee —— 一行一项。复制路径有先后（样板 → 行业包 → 复制），付费构成没有先后：把两者排成一条时间线是编的。" .
+
+:findingKindSplit a owl:DatatypeProperty ; rdfs:label "Agent 诊断按类别" ;
+    :askedAs "Agent 诊断按类别", "事实假设待核实各几条", "诊断三分" ;
+    :domain :AgentFinding ;
+    :aggregate "count" ; :groupBy :findingKind ;
+    :grain :AgentFinding ; :universe :AgentFinding ;
+    :unit "条（诊断条目计数，按类别分组）" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" ;
+    :businessDescription "table: os_agent_finding —— 事实 / 假设 / 待核实。**三者不许混**：把假设写成事实是这份方法论最贵的错误，把待核实的写成事实是第二贵的。" .
+
+:factFindingCount a owl:DatatypeProperty ; rdfs:label "事实条目数" ;
+    :askedAs "事实条目数", "几条是事实" ;
+    :domain :AgentFinding ;
+    :aggregate "count" ; :where :FactFinding ; :grain :AgentFinding ; :universe :AgentFinding ;
+    :unit "条（类别为「事实」的条目计数）" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" ;
+    :businessDescription "table: os_agent_finding —— 类别为「事实」的条目。**事实必须有来源**：来源为空的那条，要么补来源，要么降到「待核实」。" .
+
+:assumptionFindingCount a owl:DatatypeProperty ; rdfs:label "假设条目数" ;
+    :askedAs "假设条目数", "几条是假设" ;
+    :domain :AgentFinding ;
+    :aggregate "count" ; :where :AssumptionFinding ; :grain :AgentFinding ; :universe :AgentFinding ;
+    :unit "条（类别为「假设」的条目计数）" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" ;
+    :businessDescription "table: os_agent_finding —— 类别为「假设」的条目。**假设不是错误**，假设是没有被验证的判断；它进看板是为了被验证，不是为了被隐藏。" .
+
+:pendingFindingCount a owl:DatatypeProperty ; rdfs:label "待核实条目数" ;
+    :askedAs "待核实条目数", "几条待核实" ;
+    :domain :AgentFinding ;
+    :aggregate "count" ; :where :PendingFinding ; :grain :AgentFinding ; :universe :AgentFinding ;
+    :unit "条（类别为「待核实」的条目计数）" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" ;
+    :businessDescription "table: os_agent_finding —— 类别为「待核实」的条目。**它是最诚实的一类**：说「我不知道，但我知道该问谁」比一个猜出来的数有用。" .
+
+
+# ================================================================ ⑪ 标量：散文里只许引用这些
+#
+# 分组指标（`PerSample` / `Split`）在散文里**不能直接用**——一句话引用一个分组数会缺一个键
+# （门禁 D7 会拒绝：「is grouped (1 key(s)) — the sentence needs a :key」）。所以凡是要被散文
+# 引用的量，都必须有一个不带分组键的标量版本；两者是同一份声明的两种切法，不是两个口径。
+
+:valuePredictedTotal a owl:DatatypeProperty ; rdfs:label "预测价值合计" ;
+    :askedAs "预测价值合计", "预测价值多少", "三层的预测层" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ; :where :PredictedTier ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（「预测」这一层的合计）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier —— 只取价值层为「预测」的行。**层名是过滤条件，不是分组**：散文引用它时说「预测价值合计多少」，不会漏掉某一层。" .
+
+:valueConfirmedTotal a owl:DatatypeProperty ; rdfs:label "确认价值合计" ;
+    :askedAs "确认价值合计", "确认价值多少", "财务确认过的价值" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ; :where :ConfirmedTier ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（「确认」这一层的合计）" ;
+    :source "ESG-OS-scope-3", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier —— 只取「确认」层：财务 BP 审核通过的那部分。**它一定小于或等于预测**：确认是预测的子集，多于预测就说明有一笔钱被数重了。" .
+
+:valueVerifiedTotal a owl:DatatypeProperty ; rdfs:label "已验证价值合计" ;
+    :askedAs "已验证价值合计", "已验证价值多少", "客户也认了的价值" ;
+    :domain :ValueTierView ;
+    :aggregate "sum" ; :formula "amount_rmb" ; :where :VerifiedTier ;
+    :grain :ValueTierView ; :universe :ValueTierView ;
+    :unit "元（「已验证」这一层的合计；本库该层尚未成立）" ;
+    :source "ESG-OS-scope-3", "ESG-OS-scope-4", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_value_tier —— 只取「已验证」层。**本库没有这一层的行，所以这个指标返回 NULL，不是零**：NULL 的意思是「没有这样的记录」，0 的意思是「有这样的记录且金额为零」。把 NULL 显示成 0 就是把缺口画成结论。" .
+
+:gpDiffTotal a owl:DatatypeProperty ; rdfs:label "两口径毛利差额合计" ;
+    :askedAs "两口径毛利差额合计", "毛利一共差多少", "差额合计" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "diff_amount" ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（管理口径 − 财务口径，全部样本合计）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.diff_amount —— 全部样本的差额之和。**只作对账与一句话引用**：跨样本把差额加总可以看出「管理口径整体比财务口径高还是低」，但看不出是谁造成的，所以看板上并排给的是逐样本的图。" .
+
+:financeGpTotal a owl:DatatypeProperty ; rdfs:label "财务口径毛利合计" ;
+    :askedAs "财务口径毛利合计", "财务毛利一共多少" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "finance_gp" ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（全部样本，财务口径）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.finance_gp —— 全部样本之和。与 mgmt 版本的合计一起读：差额 = 两者之差，这条恒等式由门禁复算。" .
+
+:mgmtGpTotal a owl:DatatypeProperty ; rdfs:label "管理口径毛利合计" ;
+    :askedAs "管理口径毛利合计", "管理毛利一共多少" ;
+    :domain :GpBridge ;
+    :aggregate "sum" ; :formula "mgmt_gp" ;
+    :grain :GpBridge ; :universe :GpBridge ;
+    :unit "元（全部样本，管理口径）" ;
+    :source "ESG-OS-scope-1", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_gp_bridge.mgmt_gp —— 全部样本之和。**它与财务口径合计的差，必须等于 gpDiffTotal**：三个数各自取整会漏出几分钱，所以差额走视图的派生列（见 lessons L22）。" .
+
+
+# ── 价值层的过滤类：层名是分类，不是阈值
+:PredictedTier rdfs:subClassOf :ValueTierView ;
+    :physicalPredicate "value_tier = '预测'" .
+
+:ConfirmedTier rdfs:subClassOf :ValueTierView ;
+    :physicalPredicate "value_tier = '确认'" .
+
+:VerifiedTier rdfs:subClassOf :ValueTierView ;
+    :physicalPredicate "value_tier = '已验证'" ;
+    rdfs:comment "本库这一层**没有行**。所以它的指标返回 NULL——那是「没有记录」，不是「金额为零」。" .
+
+:phaseCount a owl:DatatypeProperty ; rdfs:label "阶段数" ;
+    :askedAs "阶段数", "几个阶段", "流程图分几段" ;
+    :domain :Phase ;
+    :aggregate "count" ; :grain :Phase ; :universe :Phase ;
+    :unit "个（阶段计数：业务阶段 + 治理与决策）" ;
+    :source "ESG-OS-flow#opc", "ESG-OS-flow#decide" ;
+    :businessDescription "table: os_phase —— 阶段计数。治理与决策也在内：它不是第五阶段之后的一段时间，而是横跨全程的门。" .
+
+
+# ================================================================ ⑫ 按名拒绝：教一次，比拦十次便宜
+#
+# `:refusalReason` 是**声明出来的拒绝**，不是编译器算不出来。它比「返回一个数」更有用：
+# 那个数一定有人会拿去用，而拒绝会把「为什么不能这么算」写在读者脸上。
+
+:totalValueAcrossTiers a owl:DatatypeProperty ; rdfs:label "三层价值加总" ;
+    :askedAs "三层价值加总", "价值一共多少", "总价值是多少", "把三层加起来", "三层价值加总一共多少" ;
+    :domain :ValueTierView ;
+    :refusalReason
+        "三层价值不能加总。预测包含确认、确认包含已验证——它们是同一笔钱的三种确认状态，不是三笔钱。" ;
+    :source "ESG-OS-scope-3" ;
+    :businessDescription "按名拒绝：`价值一共多少` 这个问题本身是错的。样本 A 的确认价值本来就是它预测价值里已经被财务签字的那部分，把两层相加等于把那部分数了两遍。要看规模就分层读（预测 / 确认 / 已验证各自多少），要看进度就看缺口。" .
+
+:ocBreakdown a owl:DatatypeProperty ; rdfs:label "机会诊断分项得分" ;
+    :askedAs "机会诊断分项得分", "OC 的分项得分是多少", "OC 各维度得分", "机会诊断各维度得分" ;
+    :domain :OpportunityView ;
+    :refusalReason
+        "流程图只给了判定结果（得分 / 满分 / 色带 / 结论），没有给组成维度与权重，所以分项得分无法给出。" ;
+    :source "ESG-OS-flow#opc" ;
+    :businessDescription "按名拒绝：**编一套权重去解释一个已经给出的判定，是这份方法论里最像样的错误**。想要分项，下一步是把评估维度与方法加进来，那是评估设计，不是猜。" .
+
+# ── 报告体裁要用的标量：一句话引用一个数时，分组指标缺键（渲染器会拒绝）
+:laborActualTotal a owl:DatatypeProperty ; rdfs:label "实际人工成本合计" ;
+    :askedAs "实际人工成本合计", "人工一共花了多少", "实际人工合计" ;
+    :domain :LaborView ;
+    :aggregate "sum" ; :formula "actual_cost" ;
+    :grain :LaborView ; :universe :LaborView ;
+    :unit "元（全部样本合计）" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_labor.actual_cost —— 全部样本之和。与 laborStandardTotal 成对读：两者的差就是效率差，不是误差。" .
+
+:laborStandardTotal a owl:DatatypeProperty ; rdfs:label "标准工时成本合计" ;
+    :askedAs "标准工时成本合计", "按工时该花多少合计", "标准成本合计" ;
+    :domain :LaborView ;
+    :aggregate "sum" ; :formula "standard_hours_cost" ;
+    :grain :LaborView ; :universe :LaborView ;
+    :unit "元（全部样本合计，绑定费率版本）" ;
+    :source "ESG-OS-scope-2", "mock-2027-09-30" ;
+    :businessDescription "table: v_os_labor.standard_hours_cost —— 全部样本之和。**标准工时成本不等于财务实际成本**（首期边界原话），所以两个合计必须并排给。" .
+
+:feeCount a owl:DatatypeProperty ; rdfs:label "复制与付费项数" ;
+    :askedAs "复制与付费项数", "复制和付费一共几项", "付费项数" ;
+    :domain :FeePath ;
+    :aggregate "count" ; :grain :FeePath ; :universe :FeePath ;
+    :unit "项（复制路径 + 付费构成的项数）" ;
+    :source "ESG-OS-fee-1", "ESG-OS-fee-4" ;
+    :businessDescription "table: os_fee —— 复制路径与付费构成的项数合计。**它只是一个规模数**：路径有先后、付费没有先后，所以这个数不能按顺序读。" .
+
+:findingCount a owl:DatatypeProperty ; rdfs:label "Agent 诊断条目数" ;
+    :askedAs "Agent 诊断条目数", "诊断一共几条", "诊断条目数" ;
+    :domain :AgentFinding ;
+    :aggregate "count" ; :grain :AgentFinding ; :universe :AgentFinding ;
+    :unit "条（诊断条目计数）" ;
+    :source "ESG-OS-flow#agent", "mock-2027-09-30" ;
+    :businessDescription "table: os_agent_finding —— 诊断条目总数。**分类计数之和必须等于它**：三分法漏一类，说明有条目没被归到事实 / 假设 / 待核实里。" .
+

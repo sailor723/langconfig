@@ -439,11 +439,31 @@ export const ontology = {
       // the remembered KEY wins (a reload keeps which ontology was open), then the declared default,
       // then the first row — and never `profiles[0]` on its own, which is how a reload landed on
       // whichever ontology sorted first instead of the one that was open.
-      const first = state.profiles.find(p => p.key === storedKey)
-        ?? state.profiles.find(p => p.key === state.defaultKey)
-        ?? state.profiles[0];
+      // The declared default can itself be DOWN. `new_coldchain_v6` was the default on a machine
+      // without that database, so every student landed on an error card about an ontology they never
+      // chose — and the "probe and forget" logic above only ever applied to the REMEMBERED key.
+      // Probe the candidates in order and take the first that answers; bounded, because each probe
+      // is a round trip and a board of twelve dead rows must not become twelve sequential timeouts.
+      const ordered: typeof state.profiles = [];
+      for (const cand of [
+        state.profiles.find(p => p.key === storedKey),
+        state.profiles.find(p => p.key === state.defaultKey),
+        ...state.profiles,
+      ]) {
+        if (cand && !ordered.some(x => x.key === cand.key)) ordered.push(cand);
+      }
+      const PROBE_LIMIT = 5;
+      for (const cand of ordered.slice(0, PROBE_LIMIT)) {
+        try {
+          await ontology.select(cand.url, cand.key);
+        } catch { continue; }
+        if (state.status !== 'down') return cand.url;
+      }
+      const first = ordered[0];
       if (first) {
-        await ontology.select(first.url, first.key);
+        // nothing answered: still open the best candidate, so the page shows ITS refusal rather
+        // than an empty shell with no explanation of why.
+        await ontology.select(first.url, first.key).catch(() => undefined);
         return first.url;
       }
       return '';

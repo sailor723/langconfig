@@ -198,8 +198,21 @@ def _installed_facts(key: str) -> dict:
         settings = _json.loads((d / f"{key}_settings.json").read_text(encoding="utf-8"))
     except Exception:                                            # noqa: BLE001
         settings = {}
+    # SAMPLES LIVE IN THEIR OWN FILE, next to the profile — not inside the settings JSON.
+    # Reading `settings["samples"]` therefore reported 0 for every real ontology, and an agent
+    # opening cream_pilot was told "samples: 0" while `check_samples` was green on 41 of them
+    # (measured 2026-12-10). Two counts of the same thing that disagree is worse than one wrong
+    # count: the agent stops trusting BOTH numbers.
+    samples = settings.get("samples")
+    if not isinstance(samples, list) or not samples:
+        try:
+            import json as _json2
+            spec = _json2.loads((d / "samples.json").read_text(encoding="utf-8"))
+            samples = spec.get("samples") if isinstance(spec, dict) else spec
+        except Exception:                                        # noqa: BLE001
+            samples = []
     return {"objects": objects, "metrics": metrics,
-            "samples": len(settings.get("samples") or []),
+            "samples": len(samples or []),
             "guard": settings.get("guard") or {}}
 
 

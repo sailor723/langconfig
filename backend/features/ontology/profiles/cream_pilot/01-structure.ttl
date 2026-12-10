@@ -1,0 +1,1408 @@
+# cream_pilot / 01-structure.ttl —— 结构层：只写库里为真的事
+#
+# 11 个对象 = 试点方案点名的 11 样东西：客户、客户月度动销、月度出货、品类权重、配方版本、
+# 配方物料行、提案、抽签、上线、月份、客户级单位贡献毛利。
+#
+# 关于时间：dim_month.month_id 是**月首日**（date），所以每张带时间的表 :timeColumn 都指向它，
+# 语义是「月粒度」。这是固定的历史窗口（2025-01 → 2027-12），不是相对 now() 的窗口，
+# 因此 guard.default_window_days 必须是 0（见 settings）。
+#
+# 关于外键：本库 pg_constraint 里真实存在 11 条 FK（不是「假装有外键」），
+# 因此下面的对象属性可以照实声明 :physicalColumn + :references。
+#
+# 关于视图：v_kpi_unit_gp 是**声明出来的口径**（客户级净额单位贡献毛利 = 净收入/吨位 × 毛利率），
+# 它被声明成对象而不在指标里重写，因为方案 4.2 要求这个口径只有一处。
+
+@prefix : <https://cube.local/ontology/cream_pilot#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ================================================================ 对象
+
+:Customer a owl:Class ;
+    rdfs:label "客户（80 家池子）" ;
+    :physicalTable "dim_customer" ;
+    :primaryKey "customer_id" .
+# 一行 = 一家烘焙客户。抽样池 80 家，其中 20 家中签（见 :PilotDraw）。客户池是固定的，
+# 系统不生成、不调整名单（方案三 Q5）——这条在数据上就是「dim_customer 有 80 行，抽取不新增行」。
+
+:SellOutRow a owl:Class ;
+    rdfs:label "客户月度动销（sell-out，月×客户×SKU）" ;
+    :physicalTable "fact_sellout_monthly" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" .
+# 一行 = 某客户某月某 SKU 的终端动销吨位。这是结果层唯一的吨位来源：
+# DID 的「本期 sell-out 吨位」只从这里取，不从 sell-in 取（后者含压货）。
+
+:SellInRow a owl:Class ;
+    rdfs:label "客户月度出货（sell-in，月×客户×SKU）" ;
+    :physicalTable "fact_sellin_monthly" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" .
+# 与 :SellOutRow 同粒度但不同源：金额组件（开票/折扣/返利/仓配/损耗）只在这里，
+# 三源对账的另一半也在这里。
+
+:CategoryWeight a owl:Class ;
+    rdfs:label "品类权重（年度锁定）" ;
+    :physicalTable "dim_category_weight" ;
+    :primaryKey "category_id" .
+# 一行 = 某品类在某一年的权重。3 品类 × 3 年 = 9 行。
+# :physicalColumn 里的 valid_from/valid_to 必须参与过滤，否则同一品类读到 3 行 → 权重被算重。
+
+:BomVersion a owl:Class ;
+    rdfs:label "配方版本头（3 个 BOM）" ;
+    :physicalTable "dim_bom" ;
+    :primaryKey "bom_id" .
+# 一行 = 一个配方版本。status ∈ {current, retired}；退役版本 valid_to 非空。
+# 方案 R6：退役配方不得被新提案默认调用。
+
+:RecipeLine a owl:Class ;
+    rdfs:label "配方物料行（每 100kg 成品）" ;
+    :physicalTable "fact_recipe_bom" ;
+    :primaryKey "bom_id" .
+# 一行 = 一个配方版本里的一种物料。20 行 / 4 个版本头。
+# 稀奶油同时出现在 3 个在役 BOM 里 —— 这就是「扩品卖进」的杠杆所在。
+
+:Proposal a owl:Class ;
+    rdfs:label "客户提案" ;
+    :physicalTable "fact_proposal" ;
+    :primaryKey "proposal_id" .
+# 一行 = 一份提案。未回的提案 delivered_date 为 NULL —— 未回不是已交付。
+
+:PilotDraw a owl:Class ;
+    rdfs:label "抽签记录（20 家中签）" ;
+    :physicalTable "dim_pilot_draw" ;
+    :primaryKey "customer_id" .
+# 一行 = 一家中签客户。draw_seed = 20261208（方案三：抽签留记录、可复现）。
+
+:PilotLaunch a owl:Class ;
+    rdfs:label "批次上线" ;
+    :physicalTable "dim_pilot_launch" ;
+    :primaryKey "customer_id" .
+# 一行 = 一家中签客户的上线时间。4 批 × 5 家，每 2 周一批。
+# exit_flag=true 的那一家：不得用同层客户替换（transfer_to 为空）。
+
+:Month a owl:Class ;
+    rdfs:label "月份（月粒度日历）" ;
+    :physicalTable "dim_month" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" .
+# 一行 = 一个月，2025-01…2027-12 共 36 行。is_pilot_period 圈出 2027 的 12 个月。
+
+:UnitGpRow a owl:Class ;
+    rdfs:label "客户级单位贡献毛利（净额口径，月×客户×品类）" ;
+    :physicalTable "v_kpi_unit_gp" ;
+    :primaryKey "customer_id" .
+# 一行 = 某客户某月某品类的「净收入/吨位 × 毛利率」。净额 = 开票 − 折扣 − 返利 − 仓配 − 损耗（方案 4.2 U10）。
+# 它是结果层那个乘数的唯一来源；用品类基准 13 860 代替它会虚高 4.1%。
+
+# ================================================================ 属性：Customer
+
+:customerId a owl:DatatypeProperty ; rdfs:label "客户号" ;
+    rdfs:domain :Customer ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:customerName a owl:DatatypeProperty ; rdfs:label "客户名称（合成）" ;
+    rdfs:domain :Customer ; :physicalColumn "customer_name_zh" ; :valueType xsd:string .
+
+:customerChainType a owl:DatatypeProperty ; rdfs:label "业态（全国连锁/区域连锁/工厂/独立饼房）" ;
+    rdfs:domain :Customer ; :physicalColumn "chain_type_zh" ; :valueType xsd:string .
+
+:customerCityTier a owl:DatatypeProperty ; rdfs:label "城市级别（1/2/3）" ;
+    rdfs:domain :Customer ; :physicalColumn "city_tier" ; :valueType xsd:integer .
+
+:customerStratum a owl:DatatypeProperty ; rdfs:label "分层（A_已用竞品 / B_未用）" ;
+    rdfs:domain :Customer ; :physicalColumn "stratum" ; :valueType xsd:string .
+
+:customerCompPenetration a owl:DatatypeProperty ; rdfs:label "竞品渗透率（%）" ;
+    rdfs:domain :Customer ; :physicalColumn "comp_penetration_pct" ; :valueType xsd:decimal .
+
+:customerAnnualPurchase a owl:DatatypeProperty ; rdfs:label "年采购额（元，2026 基准）" ;
+    rdfs:domain :Customer ; :physicalColumn "annual_purchase_amt" ; :valueType xsd:decimal .
+
+:customerMonthlyBasket a owl:DatatypeProperty ; rdfs:label "三品类合计月销（MT）" ;
+    rdfs:domain :Customer ; :physicalColumn "monthly_basket_mt" ; :valueType xsd:decimal .
+
+:customerSizeBand a owl:DatatypeProperty ; rdfs:label "规模档（S/M/L/XL）" ;
+    rdfs:domain :Customer ; :physicalColumn "size_band" ; :valueType xsd:string .
+
+# ================================================================ 属性：SellOutRow
+
+:sellOutCustomer a owl:ObjectProperty ; rdfs:label "动销行的客户" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "customer_id" ; :references :Customer .
+
+:sellOutMonth a owl:ObjectProperty ; rdfs:label "动销行的月份" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "month_id" ; :references :Month .
+
+:sellOutTonnage a owl:DatatypeProperty ; rdfs:label "动销吨位（MT）" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+
+:sellOutSkuId a owl:DatatypeProperty ; rdfs:label "SKU 号" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "sku_id" ; :valueType xsd:string .
+
+:sellOutCategoryId a owl:DatatypeProperty ; rdfs:label "品类（cream/cheese/butter）" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+# ================================================================ 属性：SellInRow
+
+:sellInCustomer a owl:ObjectProperty ; rdfs:label "出货行的客户" ;
+    rdfs:domain :SellInRow ; :physicalColumn "customer_id" ; :references :Customer .
+
+:sellInMonth a owl:ObjectProperty ; rdfs:label "出货行的月份" ;
+    rdfs:domain :SellInRow ; :physicalColumn "month_id" ; :references :Month .
+
+:sellInTonnage a owl:DatatypeProperty ; rdfs:label "出货吨位（MT）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+
+:sellInInvoice a owl:DatatypeProperty ; rdfs:label "开票金额（元）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "invoice_amount" ; :valueType xsd:decimal .
+
+:sellInDiscount a owl:DatatypeProperty ; rdfs:label "折扣（元，减项）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "discount_amount" ; :valueType xsd:decimal .
+
+:sellInRebate a owl:DatatypeProperty ; rdfs:label "返利（元，减项）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "rebate_amount" ; :valueType xsd:decimal .
+
+:sellInFreight a owl:DatatypeProperty ; rdfs:label "仓配（元，减项）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "freight_amount" ; :valueType xsd:decimal .
+
+:sellInLoss a owl:DatatypeProperty ; rdfs:label "损耗（元，减项）" ;
+    rdfs:domain :SellInRow ; :physicalColumn "loss_amount" ; :valueType xsd:decimal .
+
+# ================================================================ 属性：CategoryWeight
+
+:weightCategory a owl:DatatypeProperty ; rdfs:label "品类" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:weightValue a owl:DatatypeProperty ; rdfs:label "权重（稀奶油 1.5 / 芝士 1.0 / 黄油 0.8）" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "weight" ; :valueType xsd:decimal .
+
+:weightGmRate a owl:DatatypeProperty ; rdfs:label "毛利率（0–1，权重由它推出）" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+
+:weightUnitPrice a owl:DatatypeProperty ; rdfs:label "含税吨价（元/MT）" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "unit_price_per_mt" ; :valueType xsd:decimal .
+
+:weightValidFrom a owl:DatatypeProperty ; rdfs:label "生效日（年度锁定）" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "valid_from" ; :valueType xsd:date .
+
+:weightValidTo a owl:DatatypeProperty ; rdfs:label "失效日" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "valid_to" ; :valueType xsd:date .
+
+# ================================================================ 属性：BomVersion / RecipeLine
+
+:bomId a owl:DatatypeProperty ; rdfs:label "配方号（BOM-CREAM/CHEESE/BUTTER）" ;
+    rdfs:domain :BomVersion ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:bomVersionTag a owl:DatatypeProperty ; rdfs:label "版本（v1/v2）" ;
+    rdfs:domain :BomVersion ; :physicalColumn "version" ; :valueType xsd:string .
+
+:bomStatus a owl:DatatypeProperty ; rdfs:label "状态（current/retired）" ;
+    rdfs:domain :BomVersion ; :physicalColumn "status" ; :valueType xsd:string .
+
+:bomLabel a owl:DatatypeProperty ; rdfs:label "配方名称" ;
+    rdfs:domain :BomVersion ; :physicalColumn "bom_label_zh" ; :valueType xsd:string .
+
+:recipeBomId a owl:DatatypeProperty ; rdfs:label "配方号" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:recipeVersion a owl:DatatypeProperty ; rdfs:label "配方版本" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "version" ; :valueType xsd:string .
+
+:recipeMaterial a owl:DatatypeProperty ; rdfs:label "物料名称" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "material_label_zh" ; :valueType xsd:string .
+
+:recipeQty a owl:DatatypeProperty ; rdfs:label "用量（每 100kg 成品；盐那行单位是 g）" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "qty_per_100kg" ; :valueType xsd:decimal .
+
+:recipeUnit a owl:DatatypeProperty ; rdfs:label "单位（kg/g）" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "unit" ; :valueType xsd:string .
+
+:recipeLoss a owl:DatatypeProperty ; rdfs:label "损耗（%；NULL = 未记录，不是 0）" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "loss_pct" ; :valueType xsd:decimal .
+
+# ================================================================ 属性：Proposal
+
+:proposalId a owl:DatatypeProperty ; rdfs:label "提案号" ;
+    rdfs:domain :Proposal ; :physicalColumn "proposal_id" ; :valueType xsd:string .
+
+:proposalCustomer a owl:ObjectProperty ; rdfs:label "提案的客户" ;
+    rdfs:domain :Proposal ; :physicalColumn "customer_id" ; :references :Customer .
+
+:proposalStatus a owl:DatatypeProperty ; rdfs:label "状态（草稿/已交付/已采纳/已拒绝/未回）" ;
+    rdfs:domain :Proposal ; :physicalColumn "status_zh" ; :valueType xsd:string .
+
+:proposalBomId a owl:DatatypeProperty ; rdfs:label "引用的配方号" ;
+    rdfs:domain :Proposal ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:proposalCreated a owl:DatatypeProperty ; rdfs:label "发起日" ;
+    rdfs:domain :Proposal ; :physicalColumn "created_date" ; :valueType xsd:date .
+
+:proposalDelivered a owl:DatatypeProperty ; rdfs:label "交付日（NULL = 未回）" ;
+    rdfs:domain :Proposal ; :physicalColumn "delivered_date" ; :valueType xsd:date .
+
+# ================================================================ 属性：PilotDraw / PilotLaunch / Month / UnitGpRow
+
+:drawSeed a owl:DatatypeProperty ; rdfs:label "抽签种子" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "draw_seed" ; :valueType xsd:integer .
+
+:drawBatch a owl:DatatypeProperty ; rdfs:label "批次（1–4）" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:drawCell a owl:DatatypeProperty ; rdfs:label "分格（城市级别×规模档）" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "draw_cell" ; :valueType xsd:string .
+
+:drawCustomer a owl:ObjectProperty ; rdfs:label "中签客户" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "customer_id" ; :references :Customer .
+
+:launchBatch a owl:DatatypeProperty ; rdfs:label "批次" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:launchDate a owl:DatatypeProperty ; rdfs:label "实际上线日" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "actual_launch_date" ; :valueType xsd:date .
+
+:launchExitFlag a owl:DatatypeProperty ; rdfs:label "是否退出" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "exit_flag" ; :valueType xsd:boolean .
+
+:launchCustomer a owl:ObjectProperty ; rdfs:label "上线客户" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "customer_id" ; :references :Customer .
+
+:monthId a owl:DatatypeProperty ; rdfs:label "月首日" ;
+    rdfs:domain :Month ; :physicalColumn "month_id" ; :valueType xsd:date .
+
+:monthNo a owl:DatatypeProperty ; rdfs:label "月份（1–12）" ;
+    rdfs:domain :Month ; :physicalColumn "month_no" ; :valueType xsd:integer .
+
+:monthIsPilot a owl:DatatypeProperty ; rdfs:label "是否试点观察期" ;
+    rdfs:domain :Month ; :physicalColumn "is_pilot_period" ; :valueType xsd:boolean .
+
+:unitGpCustomer a owl:ObjectProperty ; rdfs:label "毛利的客户" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "customer_id" ; :references :Customer .
+
+:unitGpMonth a owl:ObjectProperty ; rdfs:label "毛利的月份" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "month_id" ; :references :Month .
+
+:unitGpGmRate a owl:DatatypeProperty ; rdfs:label "毛利率" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+
+:unitGpNetRevenue a owl:DatatypeProperty ; rdfs:label "净收入（元，扣折扣返利仓配损耗）" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "net_revenue" ; :valueType xsd:decimal .
+
+:unitGpPerMt a owl:DatatypeProperty ; rdfs:label "单位贡献毛利（元/MT）" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "unit_gp_per_mt" ; :valueType xsd:decimal .
+
+
+# ================================================================ 属性：其余列（由 information_schema 生成，保证 S1b2 无遗漏）
+
+:bomVersionBomid a owl:DatatypeProperty ; rdfs:label "BomVersion.bom_id" ;
+    rdfs:domain :BomVersion ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:bomVersionVersion a owl:DatatypeProperty ; rdfs:label "BomVersion.version" ;
+    rdfs:domain :BomVersion ; :physicalColumn "version" ; :valueType xsd:string .
+
+:bomVersionStatus a owl:DatatypeProperty ; rdfs:label "BomVersion.status" ;
+    rdfs:domain :BomVersion ; :physicalColumn "status" ; :valueType xsd:string .
+
+:bomVersionBomlabelzh a owl:DatatypeProperty ; rdfs:label "BomVersion.bom_label_zh" ;
+    rdfs:domain :BomVersion ; :physicalColumn "bom_label_zh" ; :valueType xsd:string .
+
+:bomVersionRevisionnote a owl:DatatypeProperty ; rdfs:label "BomVersion.revision_note" ;
+    rdfs:domain :BomVersion ; :physicalColumn "revision_note" ; :valueType xsd:string .
+
+:bomVersionOwnerzh a owl:DatatypeProperty ; rdfs:label "BomVersion.owner_zh" ;
+    rdfs:domain :BomVersion ; :physicalColumn "owner_zh" ; :valueType xsd:string .
+
+:bomVersionValidfrom a owl:DatatypeProperty ; rdfs:label "BomVersion.valid_from" ;
+    rdfs:domain :BomVersion ; :physicalColumn "valid_from" ; :valueType xsd:date .
+
+:bomVersionValidto a owl:DatatypeProperty ; rdfs:label "BomVersion.valid_to" ;
+    rdfs:domain :BomVersion ; :physicalColumn "valid_to" ; :valueType xsd:date .
+
+:categoryWeightCategoryid a owl:DatatypeProperty ; rdfs:label "CategoryWeight.category_id" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:categoryWeightValidfrom a owl:DatatypeProperty ; rdfs:label "CategoryWeight.valid_from" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "valid_from" ; :valueType xsd:date .
+
+:categoryWeightValidto a owl:DatatypeProperty ; rdfs:label "CategoryWeight.valid_to" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "valid_to" ; :valueType xsd:date .
+
+:categoryWeightWeight a owl:DatatypeProperty ; rdfs:label "CategoryWeight.weight" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "weight" ; :valueType xsd:decimal .
+
+:categoryWeightGmrate a owl:DatatypeProperty ; rdfs:label "CategoryWeight.gm_rate" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+
+:categoryWeightUnitpricepermt a owl:DatatypeProperty ; rdfs:label "CategoryWeight.unit_price_per_mt" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "unit_price_per_mt" ; :valueType xsd:decimal .
+
+:categoryWeightWeightrule a owl:DatatypeProperty ; rdfs:label "CategoryWeight.weight_rule" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "weight_rule" ; :valueType xsd:string .
+
+:categoryWeightPublishdoc a owl:DatatypeProperty ; rdfs:label "CategoryWeight.publish_doc" ;
+    rdfs:domain :CategoryWeight ; :physicalColumn "publish_doc" ; :valueType xsd:string .
+
+:customerCustomerid a owl:DatatypeProperty ; rdfs:label "Customer.customer_id" ;
+    rdfs:domain :Customer ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:customerCustomernamezh a owl:DatatypeProperty ; rdfs:label "Customer.customer_name_zh" ;
+    rdfs:domain :Customer ; :physicalColumn "customer_name_zh" ; :valueType xsd:string .
+
+:customerChaintypezh a owl:DatatypeProperty ; rdfs:label "Customer.chain_type_zh" ;
+    rdfs:domain :Customer ; :physicalColumn "chain_type_zh" ; :valueType xsd:string .
+
+:customerCity a owl:DatatypeProperty ; rdfs:label "Customer.city" ;
+    rdfs:domain :Customer ; :physicalColumn "city" ; :valueType xsd:string .
+
+:customerCitytier a owl:DatatypeProperty ; rdfs:label "Customer.city_tier" ;
+    rdfs:domain :Customer ; :physicalColumn "city_tier" ; :valueType xsd:integer .
+
+:customerRegion a owl:DatatypeProperty ; rdfs:label "Customer.region" ;
+    rdfs:domain :Customer ; :physicalColumn "region" ; :valueType xsd:string .
+
+:customerStratumDisplay a owl:DatatypeProperty ; rdfs:label "客户分层（含类别与竞品使用）" ;
+    rdfs:domain :Customer ; :physicalColumn "stratum_display" ; :valueType xsd:string .
+:customerStratum a owl:DatatypeProperty ; rdfs:label "Customer.stratum" ;
+    rdfs:domain :Customer ; :physicalColumn "stratum" ; :valueType xsd:string .
+
+:customerComppenetrationpct a owl:DatatypeProperty ; rdfs:label "Customer.comp_penetration_pct" ;
+    rdfs:domain :Customer ; :physicalColumn "comp_penetration_pct" ; :valueType xsd:decimal .
+
+:customerAnnualpurchaseamt a owl:DatatypeProperty ; rdfs:label "Customer.annual_purchase_amt" ;
+    rdfs:domain :Customer ; :physicalColumn "annual_purchase_amt" ; :valueType xsd:decimal .
+
+:customerSizeband a owl:DatatypeProperty ; rdfs:label "Customer.size_band" ;
+    rdfs:domain :Customer ; :physicalColumn "size_band" ; :valueType xsd:string .
+
+:customerMonthlybasketmt a owl:DatatypeProperty ; rdfs:label "Customer.monthly_basket_mt" ;
+    rdfs:domain :Customer ; :physicalColumn "monthly_basket_mt" ; :valueType xsd:decimal .
+
+:customerFirstorderdate a owl:DatatypeProperty ; rdfs:label "Customer.first_order_date" ;
+    rdfs:domain :Customer ; :physicalColumn "first_order_date" ; :valueType xsd:date .
+
+:customerCreditterms a owl:DatatypeProperty ; rdfs:label "Customer.credit_terms" ;
+    rdfs:domain :Customer ; :physicalColumn "credit_terms" ; :valueType xsd:string .
+
+:customerRepid a owl:DatatypeProperty ; rdfs:label "Customer.rep_id" ;
+    rdfs:domain :Customer ; :physicalColumn "rep_id" ; :valueType xsd:string .
+
+:monthMonthid a owl:DatatypeProperty ; rdfs:label "Month.month_id" ;
+    rdfs:domain :Month ; :physicalColumn "month_id" ; :valueType xsd:date .
+
+:monthYear a owl:DatatypeProperty ; rdfs:label "Month.year" ;
+    rdfs:domain :Month ; :physicalColumn "year" ; :valueType xsd:integer .
+
+:monthMonthno a owl:DatatypeProperty ; rdfs:label "Month.month_no" ;
+    rdfs:domain :Month ; :physicalColumn "month_no" ; :valueType xsd:integer .
+
+:monthQuarter a owl:DatatypeProperty ; rdfs:label "Month.quarter" ;
+    rdfs:domain :Month ; :physicalColumn "quarter" ; :valueType xsd:integer .
+
+:monthPhaselabelzh a owl:DatatypeProperty ; rdfs:label "Month.phase_label_zh" ;
+    rdfs:domain :Month ; :physicalColumn "phase_label_zh" ; :valueType xsd:string .
+
+:monthIspilotperiod a owl:DatatypeProperty ; rdfs:label "Month.is_pilot_period" ;
+    rdfs:domain :Month ; :physicalColumn "is_pilot_period" ; :valueType xsd:boolean .
+
+:pilotDrawDrawseed a owl:DatatypeProperty ; rdfs:label "PilotDraw.draw_seed" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "draw_seed" ; :valueType xsd:integer .
+
+:pilotDrawDrawcell a owl:DatatypeProperty ; rdfs:label "PilotDraw.draw_cell" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "draw_cell" ; :valueType xsd:string .
+
+:pilotDrawDrawrank a owl:DatatypeProperty ; rdfs:label "PilotDraw.draw_rank" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "draw_rank" ; :valueType xsd:integer .
+
+:pilotDrawBatchno a owl:DatatypeProperty ; rdfs:label "PilotDraw.batch_no" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:pilotDrawDrawnat a owl:DatatypeProperty ; rdfs:label "PilotDraw.drawn_at" ;
+    rdfs:domain :PilotDraw ; :physicalColumn "drawn_at" ; :valueType xsd:date .
+
+:pilotLaunchBatchno a owl:DatatypeProperty ; rdfs:label "PilotLaunch.batch_no" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:pilotLaunchPlannedlaunchdate a owl:DatatypeProperty ; rdfs:label "PilotLaunch.planned_launch_date" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "planned_launch_date" ; :valueType xsd:date .
+
+:pilotLaunchActuallaunchdate a owl:DatatypeProperty ; rdfs:label "PilotLaunch.actual_launch_date" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "actual_launch_date" ; :valueType xsd:date .
+
+:pilotLaunchConfirmdoc a owl:DatatypeProperty ; rdfs:label "PilotLaunch.confirm_doc" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "confirm_doc" ; :valueType xsd:string .
+
+:pilotLaunchExitflag a owl:DatatypeProperty ; rdfs:label "PilotLaunch.exit_flag" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "exit_flag" ; :valueType xsd:boolean .
+
+:pilotLaunchExitdate a owl:DatatypeProperty ; rdfs:label "PilotLaunch.exit_date" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "exit_date" ; :valueType xsd:date .
+
+:pilotLaunchExitmemo a owl:DatatypeProperty ; rdfs:label "PilotLaunch.exit_memo" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "exit_memo" ; :valueType xsd:string .
+
+:pilotLaunchTransferto a owl:DatatypeProperty ; rdfs:label "PilotLaunch.transfer_to" ;
+    rdfs:domain :PilotLaunch ; :physicalColumn "transfer_to" ; :valueType xsd:string .
+
+:proposalProposalid a owl:DatatypeProperty ; rdfs:label "Proposal.proposal_id" ;
+    rdfs:domain :Proposal ; :physicalColumn "proposal_id" ; :valueType xsd:string .
+
+:proposalRepid a owl:DatatypeProperty ; rdfs:label "Proposal.rep_id" ;
+    rdfs:domain :Proposal ; :physicalColumn "rep_id" ; :valueType xsd:string .
+
+:proposalBomid a owl:DatatypeProperty ; rdfs:label "Proposal.bom_id" ;
+    rdfs:domain :Proposal ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:proposalBomversion a owl:DatatypeProperty ; rdfs:label "Proposal.bom_version" ;
+    rdfs:domain :Proposal ; :physicalColumn "bom_version" ; :valueType xsd:string .
+
+:proposalDepthzh a owl:DatatypeProperty ; rdfs:label "提案深度" ;
+    rdfs:domain :Proposal ; :physicalColumn "depth_zh" ; :valueType xsd:string .
+
+:proposalCreateddate a owl:DatatypeProperty ; rdfs:label "Proposal.created_date" ;
+    rdfs:domain :Proposal ; :physicalColumn "created_date" ; :valueType xsd:date .
+
+:proposalDelivereddate a owl:DatatypeProperty ; rdfs:label "Proposal.delivered_date" ;
+    rdfs:domain :Proposal ; :physicalColumn "delivered_date" ; :valueType xsd:date .
+
+:proposalApproveddate a owl:DatatypeProperty ; rdfs:label "Proposal.approved_date" ;
+    rdfs:domain :Proposal ; :physicalColumn "approved_date" ; :valueType xsd:date .
+
+:proposalStatuszh a owl:DatatypeProperty ; rdfs:label "Proposal.status_zh" ;
+    rdfs:domain :Proposal ; :physicalColumn "status_zh" ; :valueType xsd:string .
+
+:proposalIsshadow a owl:DatatypeProperty ; rdfs:label "Proposal.is_shadow" ;
+    rdfs:domain :Proposal ; :physicalColumn "is_shadow" ; :valueType xsd:boolean .
+
+:recipeLineBomid a owl:DatatypeProperty ; rdfs:label "RecipeLine.bom_id" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:recipeLineVersion a owl:DatatypeProperty ; rdfs:label "RecipeLine.version" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "version" ; :valueType xsd:string .
+
+:recipeLineLineno a owl:DatatypeProperty ; rdfs:label "RecipeLine.line_no" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "line_no" ; :valueType xsd:integer .
+
+:recipeLineMaterialid a owl:DatatypeProperty ; rdfs:label "RecipeLine.material_id" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "material_id" ; :valueType xsd:string .
+
+:recipeLineMateriallabelzh a owl:DatatypeProperty ; rdfs:label "RecipeLine.material_label_zh" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "material_label_zh" ; :valueType xsd:string .
+
+:recipeLineQtyper100kg a owl:DatatypeProperty ; rdfs:label "RecipeLine.qty_per_100kg" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "qty_per_100kg" ; :valueType xsd:decimal .
+
+:recipeLineUnit a owl:DatatypeProperty ; rdfs:label "RecipeLine.unit" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "unit" ; :valueType xsd:string .
+
+:recipeLineLosspct a owl:DatatypeProperty ; rdfs:label "RecipeLine.loss_pct" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "loss_pct" ; :valueType xsd:decimal .
+
+:recipeLineYieldnote a owl:DatatypeProperty ; rdfs:label "RecipeLine.yield_note" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "yield_note" ; :valueType xsd:string .
+
+:recipeLineConditiontext a owl:DatatypeProperty ; rdfs:label "RecipeLine.condition_text" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "condition_text" ; :valueType xsd:string .
+
+:recipeLineFailurecase a owl:DatatypeProperty ; rdfs:label "RecipeLine.failure_case" ;
+    rdfs:domain :RecipeLine ; :physicalColumn "failure_case" ; :valueType xsd:string .
+
+:sellInRowSkuid a owl:DatatypeProperty ; rdfs:label "SellInRow.sku_id" ;
+    rdfs:domain :SellInRow ; :physicalColumn "sku_id" ; :valueType xsd:string .
+
+:sellInRowTonnagemt a owl:DatatypeProperty ; rdfs:label "SellInRow.tonnage_mt" ;
+    rdfs:domain :SellInRow ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+
+:sellInRowInvoiceamount a owl:DatatypeProperty ; rdfs:label "SellInRow.invoice_amount" ;
+    rdfs:domain :SellInRow ; :physicalColumn "invoice_amount" ; :valueType xsd:decimal .
+
+:sellInRowDiscountamount a owl:DatatypeProperty ; rdfs:label "SellInRow.discount_amount" ;
+    rdfs:domain :SellInRow ; :physicalColumn "discount_amount" ; :valueType xsd:decimal .
+
+:sellInRowRebateamount a owl:DatatypeProperty ; rdfs:label "SellInRow.rebate_amount" ;
+    rdfs:domain :SellInRow ; :physicalColumn "rebate_amount" ; :valueType xsd:decimal .
+
+:sellInRowFreightamount a owl:DatatypeProperty ; rdfs:label "SellInRow.freight_amount" ;
+    rdfs:domain :SellInRow ; :physicalColumn "freight_amount" ; :valueType xsd:decimal .
+
+:sellInRowLossamount a owl:DatatypeProperty ; rdfs:label "SellInRow.loss_amount" ;
+    rdfs:domain :SellInRow ; :physicalColumn "loss_amount" ; :valueType xsd:decimal .
+
+:sellInRowSourcesystem a owl:DatatypeProperty ; rdfs:label "SellInRow.source_system" ;
+    rdfs:domain :SellInRow ; :physicalColumn "source_system" ; :valueType xsd:string .
+
+:sellInRowLoadedat a owl:DatatypeProperty ; rdfs:label "SellInRow.loaded_at" ;
+    rdfs:domain :SellInRow ; :physicalColumn "loaded_at" ; :valueType xsd:dateTime .
+
+:sellOutRowSkuid a owl:DatatypeProperty ; rdfs:label "SellOutRow.sku_id" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "sku_id" ; :valueType xsd:string .
+
+:sellOutRowCategoryid a owl:DatatypeProperty ; rdfs:label "品类" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:sellOutRowTonnagemt a owl:DatatypeProperty ; rdfs:label "SellOutRow.tonnage_mt" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+
+:sellOutRowSourcesystem a owl:DatatypeProperty ; rdfs:label "SellOutRow.source_system" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "source_system" ; :valueType xsd:string .
+
+:sellOutRowLoadedat a owl:DatatypeProperty ; rdfs:label "SellOutRow.loaded_at" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "loaded_at" ; :valueType xsd:dateTime .
+
+:unitGpRowCategoryid a owl:DatatypeProperty ; rdfs:label "UnitGpRow.category_id" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:unitGpRowNetrevenue a owl:DatatypeProperty ; rdfs:label "UnitGpRow.net_revenue" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "net_revenue" ; :valueType xsd:decimal .
+
+:unitGpRowMtin a owl:DatatypeProperty ; rdfs:label "UnitGpRow.mt_in" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "mt_in" ; :valueType xsd:decimal .
+
+:unitGpRowNetrevenuepermt a owl:DatatypeProperty ; rdfs:label "UnitGpRow.net_revenue_per_mt" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "net_revenue_per_mt" ; :valueType xsd:decimal .
+
+:unitGpRowGmrate a owl:DatatypeProperty ; rdfs:label "UnitGpRow.gm_rate" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+
+:unitGpRowUnitgppermt a owl:DatatypeProperty ; rdfs:label "UnitGpRow.unit_gp_per_mt" ;
+    rdfs:domain :UnitGpRow ; :physicalColumn "unit_gp_per_mt" ; :valueType xsd:decimal .
+
+
+# ================================================================ 其余业务表（第二批：过程层/数据层/治理维度）
+
+
+:Category a owl:Class ;
+    rdfs:label "品类（稀奶油/芝士/黄油）" ;
+    :physicalTable "dim_category" ;
+    :primaryKey "category_id" ; .
+
+:Sku a owl:Class ;
+    rdfs:label "SKU（品类内 ±30% 权重带）" ;
+    :physicalTable "dim_sku" ;
+    :primaryKey "sku_id" ; .
+
+:Material a owl:Class ;
+    rdfs:label "物料（配方原料与成品）" ;
+    :physicalTable "dim_material" ;
+    :primaryKey "material_id" ; .
+
+:Rep a owl:Class ;
+    rdfs:label "销售与应用角色（三层归集用）" ;
+    :physicalTable "dim_rep" ;
+    :primaryKey "rep_id" ; .
+
+:CustomerClass a owl:Class ;
+    rdfs:label "客户分层决定记录（A/B/C，含强制升 A）" ;
+    :physicalTable "dim_customer_class" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "valid_from" .
+
+:PlanTarget a owl:Class ;
+    rdfs:label "财务分解目标（70/30 的分母）" ;
+    :physicalTable "dim_plan_target" ;
+    :primaryKey "plan_version" ; .
+
+:Visit a owl:Class ;
+    rdfs:label "客户拜访（过程层）" ;
+    :physicalTable "fact_visit" ;
+    :primaryKey "visit_id" ;
+    :timeColumn "visit_date" .
+
+:Promotion a owl:Class ;
+    rdfs:label "登记促销（未登记的视为污染）" ;
+    :physicalTable "fact_promotion" ;
+    :primaryKey "promo_id" ;
+    :timeColumn "start_date" .
+
+:Reconciliation a owl:Class ;
+    rdfs:label "三源对账（数据层）" ;
+    :physicalTable "fact_reconciliation" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" .
+
+:RecipeConversion a owl:Class ;
+    rdfs:label "食谱转化四信号判定（U17）" ;
+    :physicalTable "fact_recipe_conversion" ;
+    :primaryKey "proposal_id" ;
+    :timeColumn "judged_month" .
+
+:CustomerState a owl:Class ;
+    rdfs:label "客户月度四色状态（蓝灯排除）" ;
+    :physicalTable "fact_customer_state" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" .
+
+
+
+:categoryCategoryid a owl:DatatypeProperty ; rdfs:label "Category.category_id" ;
+    rdfs:domain :Category ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:categoryCategorylabelzh a owl:DatatypeProperty ; rdfs:label "Category.category_label_zh" ;
+    rdfs:domain :Category ; :physicalColumn "category_label_zh" ; :valueType xsd:string .
+
+:categoryMtuom a owl:DatatypeProperty ; rdfs:label "Category.mt_uom" ;
+    rdfs:domain :Category ; :physicalColumn "mt_uom" ; :valueType xsd:string .
+
+:categoryCategoryorder a owl:DatatypeProperty ; rdfs:label "Category.category_order" ;
+    rdfs:domain :Category ; :physicalColumn "category_order" ; :valueType xsd:integer .
+
+:customerClassCustomerid a owl:DatatypeProperty ; rdfs:label "CustomerClass.customer_id" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:customerClassValidfrom a owl:DatatypeProperty ; rdfs:label "CustomerClass.valid_from" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "valid_from" ; :valueType xsd:date .
+
+:customerClassValidto a owl:DatatypeProperty ; rdfs:label "CustomerClass.valid_to" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "valid_to" ; :valueType xsd:date .
+
+:customerClassCustomerclass a owl:DatatypeProperty ; rdfs:label "CustomerClass.customer_class" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "customer_class" ; :valueType xsd:string .
+
+:customerClassAnnualpurchaseband a owl:DatatypeProperty ; rdfs:label "CustomerClass.annual_purchase_band" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "annual_purchase_band" ; :valueType xsd:string .
+
+:customerClassComppenetrationband a owl:DatatypeProperty ; rdfs:label "CustomerClass.comp_penetration_band" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "comp_penetration_band" ; :valueType xsd:string .
+
+:customerClassForcedupgrade a owl:DatatypeProperty ; rdfs:label "CustomerClass.forced_upgrade" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "forced_upgrade" ; :valueType xsd:boolean .
+
+:customerClassProposaldepthzh a owl:DatatypeProperty ; rdfs:label "CustomerClass.proposal_depth_zh" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "proposal_depth_zh" ; :valueType xsd:string .
+
+:customerClassDecidedby a owl:DatatypeProperty ; rdfs:label "CustomerClass.decided_by" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "decided_by" ; :valueType xsd:string .
+
+:customerClassDecidedat a owl:DatatypeProperty ; rdfs:label "CustomerClass.decided_at" ;
+    rdfs:domain :CustomerClass ; :physicalColumn "decided_at" ; :valueType xsd:date .
+
+:materialMaterialid a owl:DatatypeProperty ; rdfs:label "Material.material_id" ;
+    rdfs:domain :Material ; :physicalColumn "material_id" ; :valueType xsd:string .
+
+:materialMateriallabelzh a owl:DatatypeProperty ; rdfs:label "Material.material_label_zh" ;
+    rdfs:domain :Material ; :physicalColumn "material_label_zh" ; :valueType xsd:string .
+
+:materialCategoryid a owl:DatatypeProperty ; rdfs:label "Material.category_id" ;
+    rdfs:domain :Material ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:planTargetPlanversion a owl:DatatypeProperty ; rdfs:label "PlanTarget.plan_version" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "plan_version" ; :valueType xsd:string .
+
+:planTargetTargetkey a owl:DatatypeProperty ; rdfs:label "PlanTarget.target_key" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "target_key" ; :valueType xsd:string .
+
+:planTargetTargetlabelzh a owl:DatatypeProperty ; rdfs:label "PlanTarget.target_label_zh" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "target_label_zh" ; :valueType xsd:string .
+
+:planTargetAmount a owl:DatatypeProperty ; rdfs:label "PlanTarget.amount" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "amount" ; :valueType xsd:decimal .
+
+:planTargetUnit a owl:DatatypeProperty ; rdfs:label "PlanTarget.unit" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "unit" ; :valueType xsd:string .
+
+:planTargetOwner a owl:DatatypeProperty ; rdfs:label "PlanTarget.owner" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "owner" ; :valueType xsd:string .
+
+:planTargetApprovedby a owl:DatatypeProperty ; rdfs:label "PlanTarget.approved_by" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "approved_by" ; :valueType xsd:string .
+
+:planTargetApprovedat a owl:DatatypeProperty ; rdfs:label "PlanTarget.approved_at" ;
+    rdfs:domain :PlanTarget ; :physicalColumn "approved_at" ; :valueType xsd:date .
+
+:repRepid a owl:DatatypeProperty ; rdfs:label "Rep.rep_id" ;
+    rdfs:domain :Rep ; :physicalColumn "rep_id" ; :valueType xsd:string .
+
+:repReplabelzh a owl:DatatypeProperty ; rdfs:label "Rep.rep_label_zh" ;
+    rdfs:domain :Rep ; :physicalColumn "rep_label_zh" ; :valueType xsd:string .
+
+:repRolezh a owl:DatatypeProperty ; rdfs:label "Rep.role_zh" ;
+    rdfs:domain :Rep ; :physicalColumn "role_zh" ; :valueType xsd:string .
+
+:repRegion a owl:DatatypeProperty ; rdfs:label "Rep.region" ;
+    rdfs:domain :Rep ; :physicalColumn "region" ; :valueType xsd:string .
+
+:repManagerid a owl:DatatypeProperty ; rdfs:label "Rep.manager_id" ;
+    rdfs:domain :Rep ; :physicalColumn "manager_id" ; :valueType xsd:string .
+
+:skuSkuid a owl:DatatypeProperty ; rdfs:label "Sku.sku_id" ;
+    rdfs:domain :Sku ; :physicalColumn "sku_id" ; :valueType xsd:string .
+
+:skuCategoryid a owl:DatatypeProperty ; rdfs:label "Sku.category_id" ;
+    rdfs:domain :Sku ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:skuSkulabelzh a owl:DatatypeProperty ; rdfs:label "Sku.sku_label_zh" ;
+    rdfs:domain :Sku ; :physicalColumn "sku_label_zh" ; :valueType xsd:string .
+
+:skuPackspec a owl:DatatypeProperty ; rdfs:label "Sku.pack_spec" ;
+    rdfs:domain :Sku ; :physicalColumn "pack_spec" ; :valueType xsd:string .
+
+:skuWeightmultiplier a owl:DatatypeProperty ; rdfs:label "Sku.weight_multiplier" ;
+    rdfs:domain :Sku ; :physicalColumn "weight_multiplier" ; :valueType xsd:decimal .
+
+:skuPricepermt a owl:DatatypeProperty ; rdfs:label "Sku.price_per_mt" ;
+    rdfs:domain :Sku ; :physicalColumn "price_per_mt" ; :valueType xsd:decimal .
+
+:skuIsactive a owl:DatatypeProperty ; rdfs:label "Sku.is_active" ;
+    rdfs:domain :Sku ; :physicalColumn "is_active" ; :valueType xsd:boolean .
+
+:customerStateCustomerid a owl:DatatypeProperty ; rdfs:label "CustomerState.customer_id" ;
+    rdfs:domain :CustomerState ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:customerStateMonthid a owl:DatatypeProperty ; rdfs:label "CustomerState.month_id" ;
+    rdfs:domain :CustomerState ; :physicalColumn "month_id" ; :valueType xsd:date .
+
+:customerStateColorzh a owl:DatatypeProperty ; rdfs:label "CustomerState.color_zh" ;
+    rdfs:domain :CustomerState ; :physicalColumn "color_zh" ; :valueType xsd:string .
+
+:customerStateReasonclasszh a owl:DatatypeProperty ; rdfs:label "CustomerState.reason_class_zh" ;
+    rdfs:domain :CustomerState ; :physicalColumn "reason_class_zh" ; :valueType xsd:string .
+
+:customerStateNote a owl:DatatypeProperty ; rdfs:label "CustomerState.note" ;
+    rdfs:domain :CustomerState ; :physicalColumn "note" ; :valueType xsd:string .
+
+:promotionPromoid a owl:DatatypeProperty ; rdfs:label "Promotion.promo_id" ;
+    rdfs:domain :Promotion ; :physicalColumn "promo_id" ; :valueType xsd:string .
+
+:promotionCustomerid a owl:DatatypeProperty ; rdfs:label "Promotion.customer_id" ;
+    rdfs:domain :Promotion ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:promotionCategoryid a owl:DatatypeProperty ; rdfs:label "Promotion.category_id" ;
+    rdfs:domain :Promotion ; :physicalColumn "category_id" ; :valueType xsd:string .
+
+:promotionStartdate a owl:DatatypeProperty ; rdfs:label "Promotion.start_date" ;
+    rdfs:domain :Promotion ; :physicalColumn "start_date" ; :valueType xsd:date .
+
+:promotionEnddate a owl:DatatypeProperty ; rdfs:label "Promotion.end_date" ;
+    rdfs:domain :Promotion ; :physicalColumn "end_date" ; :valueType xsd:date .
+
+:promotionPromotypezh a owl:DatatypeProperty ; rdfs:label "Promotion.promo_type_zh" ;
+    rdfs:domain :Promotion ; :physicalColumn "promo_type_zh" ; :valueType xsd:string .
+
+:promotionDiscountpct a owl:DatatypeProperty ; rdfs:label "Promotion.discount_pct" ;
+    rdfs:domain :Promotion ; :physicalColumn "discount_pct" ; :valueType xsd:decimal .
+
+:promotionRegisteredby a owl:DatatypeProperty ; rdfs:label "Promotion.registered_by" ;
+    rdfs:domain :Promotion ; :physicalColumn "registered_by" ; :valueType xsd:string .
+
+:promotionRegisteredat a owl:DatatypeProperty ; rdfs:label "Promotion.registered_at" ;
+    rdfs:domain :Promotion ; :physicalColumn "registered_at" ; :valueType xsd:date .
+
+:recipeConversionProposalid a owl:DatatypeProperty ; rdfs:label "RecipeConversion.proposal_id" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "proposal_id" ; :valueType xsd:string .
+
+:recipeConversionCustomerid a owl:DatatypeProperty ; rdfs:label "RecipeConversion.customer_id" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:recipeConversionBomid a owl:DatatypeProperty ; rdfs:label "RecipeConversion.bom_id" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "bom_id" ; :valueType xsd:string .
+
+:recipeConversionBomversion a owl:DatatypeProperty ; rdfs:label "RecipeConversion.bom_version" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "bom_version" ; :valueType xsd:string .
+
+:recipeConversionJudgedmonth a owl:DatatypeProperty ; rdfs:label "RecipeConversion.judged_month" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "judged_month" ; :valueType xsd:date .
+
+:recipeConversionSignallisted a owl:DatatypeProperty ; rdfs:label "RecipeConversion.signal_listed" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "signal_listed" ; :valueType xsd:boolean .
+
+:recipeConversionSignaltrial a owl:DatatypeProperty ; rdfs:label "RecipeConversion.signal_trial" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "signal_trial" ; :valueType xsd:boolean .
+
+:recipeConversionSignalsellthrough a owl:DatatypeProperty ; rdfs:label "RecipeConversion.signal_sellthrough" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "signal_sellthrough" ; :valueType xsd:boolean .
+
+:recipeConversionSignalfeedback a owl:DatatypeProperty ; rdfs:label "RecipeConversion.signal_feedback" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "signal_feedback" ; :valueType xsd:boolean .
+
+:recipeConversionConverted a owl:DatatypeProperty ; rdfs:label "RecipeConversion.converted" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "converted" ; :valueType xsd:boolean .
+
+:recipeConversionJudgedby a owl:DatatypeProperty ; rdfs:label "RecipeConversion.judged_by" ;
+    rdfs:domain :RecipeConversion ; :physicalColumn "judged_by" ; :valueType xsd:string .
+
+:reconciliationMonthid a owl:DatatypeProperty ; rdfs:label "Reconciliation.month_id" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "month_id" ; :valueType xsd:date .
+
+:reconciliationSourcepair a owl:DatatypeProperty ; rdfs:label "Reconciliation.source_pair" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "source_pair" ; :valueType xsd:string .
+
+:reconciliationDeviationpct a owl:DatatypeProperty ; rdfs:label "Reconciliation.deviation_pct" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "deviation_pct" ; :valueType xsd:decimal .
+
+:reconciliationFlagged a owl:DatatypeProperty ; rdfs:label "Reconciliation.flagged" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "flagged" ; :valueType xsd:boolean .
+
+:reconciliationOwner a owl:DatatypeProperty ; rdfs:label "Reconciliation.owner" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "owner" ; :valueType xsd:string .
+
+:reconciliationNote a owl:DatatypeProperty ; rdfs:label "Reconciliation.note" ;
+    rdfs:domain :Reconciliation ; :physicalColumn "note" ; :valueType xsd:string .
+
+:visitVisitid a owl:DatatypeProperty ; rdfs:label "Visit.visit_id" ;
+    rdfs:domain :Visit ; :physicalColumn "visit_id" ; :valueType xsd:string .
+
+:visitCustomerid a owl:DatatypeProperty ; rdfs:label "Visit.customer_id" ;
+    rdfs:domain :Visit ; :physicalColumn "customer_id" ; :valueType xsd:string .
+
+:visitRepid a owl:DatatypeProperty ; rdfs:label "Visit.rep_id" ;
+    rdfs:domain :Visit ; :physicalColumn "rep_id" ; :valueType xsd:string .
+
+:visitVisitdate a owl:DatatypeProperty ; rdfs:label "Visit.visit_date" ;
+    rdfs:domain :Visit ; :physicalColumn "visit_date" ; :valueType xsd:date .
+
+:visitPurposezh a owl:DatatypeProperty ; rdfs:label "Visit.purpose_zh" ;
+    rdfs:domain :Visit ; :physicalColumn "purpose_zh" ; :valueType xsd:string .
+
+:visitIseffective a owl:DatatypeProperty ; rdfs:label "Visit.is_effective" ;
+    rdfs:domain :Visit ; :physicalColumn "is_effective" ; :valueType xsd:boolean .
+
+:visitFormsource a owl:DatatypeProperty ; rdfs:label "Visit.form_source" ;
+    rdfs:domain :Visit ; :physicalColumn "form_source" ; :valueType xsd:string .
+
+:visitDupof a owl:DatatypeProperty ; rdfs:label "Visit.dup_of" ;
+    rdfs:domain :Visit ; :physicalColumn "dup_of" ; :valueType xsd:string .
+
+
+# ================================================================ 视图：KPI 派生口径（12 个）
+#
+# 这些视图是指标的唯一落脚处：派生量在视图里算好，指标只做「对一列求和」或「对同粒度的两列相除」。
+# 声明成对象而不是在指标里重写 SQL，理由与 v_kpi_unit_gp 相同 —— 口径只允许有一处出处。
+
+:ControlIndex a owl:Class ;
+    rdfs:label "对照组月度指数（60 家未参与客户的吨位 / 其 2026 年均值）" ;
+    :physicalTable "v_control_index" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 一个月。它是 DID 反事实基线的一部分，本身也是一次聚合（分母是 60 家客户各自的年均值）。被声明成对象而不是塞进指标，因为方案要求基线口径只有一处出处。" .
+
+:controlIndexMonthId a owl:ObjectProperty ; rdfs:label "ControlIndex.month_id" ;
+    rdfs:domain :ControlIndex ; :physicalColumn "month_id" ; :references :Month .
+
+:controlIndexGM a owl:DatatypeProperty ; rdfs:label "ControlIndex.g_m" ;
+    rdfs:domain :ControlIndex ; :physicalColumn "g_m" ; :valueType xsd:decimal .
+
+:CategoryWeightEffective a owl:Class ;
+    rdfs:label "按有效期解析后的当月品类权重" ;
+    :physicalTable "v_kpi_category_weight_effective" ;
+    :primaryKey "category_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 某月某品类唯一有效的权重行。dim_category_weight 是 3 品类 × 3 年 = 9 行，直接连表会读到 3 行、把权重算成 3.0/2.0/1.6（病理 1）。这个视图用 valid_from/valid_to 把它压成一行。" .
+
+:categoryWeightEffectiveMonthId a owl:ObjectProperty ; rdfs:label "CategoryWeightEffective.month_id" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "month_id" ; :references :Month .
+
+:categoryWeightEffectiveCategoryId a owl:ObjectProperty ; rdfs:label "CategoryWeightEffective.category_id" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "category_id" ; :references :Category .
+
+:categoryWeightEffectiveCategoryLabelZh a owl:DatatypeProperty ; rdfs:label "CategoryWeightEffective.category_label_zh" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "category_label_zh" ; :valueType xsd:string .
+
+:categoryWeightEffectiveWeight a owl:DatatypeProperty ; rdfs:label "CategoryWeightEffective.weight" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "weight" ; :valueType xsd:decimal .
+
+:categoryWeightEffectiveGmRate a owl:DatatypeProperty ; rdfs:label "CategoryWeightEffective.gm_rate" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+
+:categoryWeightEffectiveUnitPricePerMt a owl:DatatypeProperty ; rdfs:label "CategoryWeightEffective.unit_price_per_mt" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "unit_price_per_mt" ; :valueType xsd:decimal .
+
+:categoryWeightEffectiveUnitGpPerMt a owl:DatatypeProperty ; rdfs:label "CategoryWeightEffective.unit_gp_per_mt" ;
+    rdfs:domain :CategoryWeightEffective ; :physicalColumn "unit_gp_per_mt" ; :valueType xsd:decimal .
+
+:DataTrust a owl:Class ;
+    rdfs:label "三源对账与两类污染计数（按月 × 源对）" ;
+    :physicalTable "v_kpi_data_trust" ;
+    :primaryKey "source_pair" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 某月某组源的偏差，外加该月的压货客户月数与未登记促销客户月数。数据可信度的唯一出处：偏差超阈值的月份被标 flagged，随后该月客户状态转蓝、不进 DID 分母。" .
+
+:dataTrustMonthId a owl:ObjectProperty ; rdfs:label "DataTrust.month_id" ;
+    rdfs:domain :DataTrust ; :physicalColumn "month_id" ; :references :Month .
+
+:dataTrustSourcePair a owl:DatatypeProperty ; rdfs:label "DataTrust.source_pair" ;
+    rdfs:domain :DataTrust ; :physicalColumn "source_pair" ; :valueType xsd:string .
+
+:dataTrustDeviationPct a owl:DatatypeProperty ; rdfs:label "DataTrust.deviation_pct" ;
+    rdfs:domain :DataTrust ; :physicalColumn "deviation_pct" ; :valueType xsd:decimal .
+
+:dataTrustFlagged a owl:DatatypeProperty ; rdfs:label "DataTrust.flagged" ;
+    rdfs:domain :DataTrust ; :physicalColumn "flagged" ; :valueType xsd:string .
+
+:dataTrustNStuffedCustomerMonths a owl:DatatypeProperty ; rdfs:label "DataTrust.n_stuffed_customer_months" ;
+    rdfs:domain :DataTrust ; :physicalColumn "n_stuffed_customer_months" ; :valueType xsd:integer .
+
+:dataTrustNUnregisteredPromoCustomerMonths a owl:DatatypeProperty ; rdfs:label "DataTrust.n_unregistered_promo_customer_months" ;
+    rdfs:domain :DataTrust ; :physicalColumn "n_unregistered_promo_customer_months" ; :valueType xsd:integer .
+
+:DidByBatch a owl:Class ;
+    rdfs:label "按批次的月度 DID（吨位与贡献毛利）" ;
+    :physicalTable "v_kpi_did_by_batch" ;
+    :primaryKey "batch_no" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 某批次某月的双重差分结果。n_customers 是该月仍有对照可用的客户数——批次 4 上线后再无未上线批次，2027-04 起只能取 60 家未参与客户做对照（病理 8）。" .
+
+:didBatchNo a owl:DatatypeProperty ; rdfs:label "批次" ;
+    rdfs:domain :DidByBatch ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:didBatchMonth a owl:ObjectProperty ; rdfs:label "DidByBatch.month_id" ;
+    rdfs:domain :DidByBatch ; :physicalColumn "month_id" ; :references :Month .
+
+:didBatchCustomers a owl:DatatypeProperty ; rdfs:label "DidByBatch.n_customers" ;
+    rdfs:domain :DidByBatch ; :physicalColumn "n_customers" ; :valueType xsd:integer .
+
+:didBatchDidMt a owl:DatatypeProperty ; rdfs:label "DidByBatch.did_mt" ;
+    rdfs:domain :DidByBatch ; :physicalColumn "did_mt" ; :valueType xsd:decimal .
+
+:didBatchDidGp a owl:DatatypeProperty ; rdfs:label "DidByBatch.did_gp" ;
+    rdfs:domain :DidByBatch ; :physicalColumn "did_gp" ; :valueType xsd:decimal .
+
+:IncrementalGp a owl:Class ;
+    rdfs:label "全期增量（DID 汇总，单行）" ;
+    :physicalTable "v_kpi_incremental_gp" ;
+    :primaryKey "did_mt" ;
+    rdfs:comment "只有一行：全期 DID 吨位、增量贡献毛利，以及每个批次月的平均贡献毛利。方案结果层的唯一验收口径落在这一行；库内可查可复算，但不能由本本体编译（见 :didIncrementalGp 的 :refusalReason）。" .
+
+:incrementalGpDidMt a owl:DatatypeProperty ; rdfs:label "IncrementalGp.did_mt" ;
+    rdfs:domain :IncrementalGp ; :physicalColumn "did_mt" ; :valueType xsd:decimal .
+
+:incrementalGpDidGp a owl:DatatypeProperty ; rdfs:label "IncrementalGp.did_gp" ;
+    rdfs:domain :IncrementalGp ; :physicalColumn "did_gp" ; :valueType xsd:decimal .
+
+:incrementalGpAvgBatchMonthGp a owl:DatatypeProperty ; rdfs:label "IncrementalGp.avg_batch_month_gp" ;
+    rdfs:domain :IncrementalGp ; :physicalColumn "avg_batch_month_gp" ; :valueType xsd:decimal .
+
+:ProcessMonth a owl:Class ;
+    rdfs:label "过程层月度指标（提案 / 拜访 / 转化）" ;
+    :physicalTable "v_kpi_process" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 一个月的过程层七个计数与比率。方案明确过程层不进验收，所以它的用途是解释结果层为什么没动，不是替结果层说话。" .
+
+:processMonthMonthId a owl:ObjectProperty ; rdfs:label "ProcessMonth.month_id" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "month_id" ; :references :Month .
+
+:processMonthNProposal a owl:DatatypeProperty ; rdfs:label "ProcessMonth.n_proposal" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "n_proposal" ; :valueType xsd:integer .
+
+:processMonthAdoptionRate a owl:DatatypeProperty ; rdfs:label "ProcessMonth.adoption_rate" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "adoption_rate" ; :valueType xsd:decimal .
+
+:processMonthCycleDays a owl:DatatypeProperty ; rdfs:label "ProcessMonth.cycle_days" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "cycle_days" ; :valueType xsd:decimal .
+
+:processMonthNVisit a owl:DatatypeProperty ; rdfs:label "ProcessMonth.n_visit" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "n_visit" ; :valueType xsd:integer .
+
+:processMonthEffectiveVisitRate a owl:DatatypeProperty ; rdfs:label "ProcessMonth.effective_visit_rate" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "effective_visit_rate" ; :valueType xsd:decimal .
+
+:processMonthNDuplicateVisit a owl:DatatypeProperty ; rdfs:label "ProcessMonth.n_duplicate_visit" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "n_duplicate_visit" ; :valueType xsd:integer .
+
+:processMonthRecipeConversionRate a owl:DatatypeProperty ; rdfs:label "ProcessMonth.recipe_conversion_rate" ;
+    rdfs:domain :ProcessMonth ; :physicalColumn "recipe_conversion_rate" ; :valueType xsd:decimal .
+
+:ProgressWeighted a owl:Class ;
+    rdfs:label "月度加权进度（方案 4.1 的偏差率与档位）" ;
+    :physicalTable "v_kpi_progress_weighted" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 一个月的目标、实际、偏差率与档位。偏差率依赖 DID 口径的实际值，所以也只能在库里算，不能由本体编译（见 :weightedProgress）。" .
+
+:progressWeightedMonthId a owl:ObjectProperty ; rdfs:label "ProgressWeighted.month_id" ;
+    rdfs:domain :ProgressWeighted ; :physicalColumn "month_id" ; :references :Month .
+
+:progressWeightedTM a owl:DatatypeProperty ; rdfs:label "ProgressWeighted.t_m" ;
+    rdfs:domain :ProgressWeighted ; :physicalColumn "t_m" ; :valueType xsd:decimal .
+
+:progressWeightedAM a owl:DatatypeProperty ; rdfs:label "ProgressWeighted.a_m" ;
+    rdfs:domain :ProgressWeighted ; :physicalColumn "a_m" ; :valueType xsd:decimal .
+
+:progressWeightedDevPct a owl:DatatypeProperty ; rdfs:label "ProgressWeighted.dev_pct" ;
+    rdfs:domain :ProgressWeighted ; :physicalColumn "dev_pct" ; :valueType xsd:decimal .
+
+:progressWeightedBandZh a owl:DatatypeProperty ; rdfs:label "ProgressWeighted.band_zh" ;
+    rdfs:domain :ProgressWeighted ; :physicalColumn "band_zh" ; :valueType xsd:string .
+
+:ScoreWeighted a owl:Class ;
+    rdfs:label "70/30 加权总分（方案 4.2）" ;
+    :physicalTable "v_kpi_score_weighted" ;
+    :primaryKey "scope_zh" ;
+    rdfs:comment "一行 = 一个口径的总分（全期 / 各批次）。两个分项各自依赖被拒绝的指标，所以总分同样不能由本体编译（见 :scoreWeighted）。它是「被拒绝的数在这里可查」的证据。" .
+
+:scoreWeightedScopeZh a owl:DatatypeProperty ; rdfs:label "ScoreWeighted.scope_zh" ;
+    rdfs:domain :ScoreWeighted ; :physicalColumn "scope_zh" ; :valueType xsd:string .
+
+:scoreWeightedGpComponent a owl:DatatypeProperty ; rdfs:label "ScoreWeighted.gp_component" ;
+    rdfs:domain :ScoreWeighted ; :physicalColumn "gp_component" ; :valueType xsd:decimal .
+
+:scoreWeightedMtComponent a owl:DatatypeProperty ; rdfs:label "ScoreWeighted.mt_component" ;
+    rdfs:domain :ScoreWeighted ; :physicalColumn "mt_component" ; :valueType xsd:decimal .
+
+:scoreWeightedScore a owl:DatatypeProperty ; rdfs:label "ScoreWeighted.score" ;
+    rdfs:domain :ScoreWeighted ; :physicalColumn "score" ; :valueType xsd:decimal .
+
+:StructureRow a owl:Class ;
+    rdfs:label "客户月度结构层（吨位占比）" ;
+    :physicalTable "v_kpi_structure" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 某客户某月的总吨位、稀奶油吨位、稀奶油占比与每吨收入。结构层是领先信号：结果层的增量还没动时，这里已经在动。" .
+
+:structureRowCustomerId a owl:ObjectProperty ; rdfs:label "StructureRow.customer_id" ;
+    rdfs:domain :StructureRow ; :physicalColumn "customer_id" ; :references :Customer .
+
+:structureRowMonthId a owl:ObjectProperty ; rdfs:label "StructureRow.month_id" ;
+    rdfs:domain :StructureRow ; :physicalColumn "month_id" ; :references :Month .
+
+:structureRowMtTotal a owl:DatatypeProperty ; rdfs:label "StructureRow.mt_total" ;
+    rdfs:domain :StructureRow ; :physicalColumn "mt_total" ; :valueType xsd:decimal .
+
+:structureRowMtCream a owl:DatatypeProperty ; rdfs:label "StructureRow.mt_cream" ;
+    rdfs:domain :StructureRow ; :physicalColumn "mt_cream" ; :valueType xsd:decimal .
+
+:structureRowCreamShare a owl:DatatypeProperty ; rdfs:label "StructureRow.cream_share" ;
+    rdfs:domain :StructureRow ; :physicalColumn "cream_share" ; :valueType xsd:decimal .
+
+:structureRowRevenuePerMt a owl:DatatypeProperty ; rdfs:label "StructureRow.revenue_per_mt" ;
+    rdfs:domain :StructureRow ; :physicalColumn "revenue_per_mt" ; :valueType xsd:decimal .
+
+:WeightedMtRow a owl:Class ;
+    rdfs:label "客户月度加权吨位（原始 vs 加权）" ;
+    :physicalTable "v_kpi_weighted_mt" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" ;
+    rdfs:comment "一行 = 某客户某月的原始吨位与按「年度品类权重 × SKU 系数」加权后的吨位。两列之差就是 30% 那一项的来源；按原始吨位算等于默认平权，30% 项直接缩水 12.5%。" .
+
+:weightedMtRowCustomerId a owl:ObjectProperty ; rdfs:label "WeightedMtRow.customer_id" ;
+    rdfs:domain :WeightedMtRow ; :physicalColumn "customer_id" ; :references :Customer .
+
+:weightedMtRowMonthId a owl:ObjectProperty ; rdfs:label "WeightedMtRow.month_id" ;
+    rdfs:domain :WeightedMtRow ; :physicalColumn "month_id" ; :references :Month .
+
+:weightedMtRowMtRaw a owl:DatatypeProperty ; rdfs:label "WeightedMtRow.mt_raw" ;
+    rdfs:domain :WeightedMtRow ; :physicalColumn "mt_raw" ; :valueType xsd:decimal .
+
+:weightedMtRowMtWeighted a owl:DatatypeProperty ; rdfs:label "WeightedMtRow.mt_weighted" ;
+    rdfs:domain :WeightedMtRow ; :physicalColumn "mt_weighted" ; :valueType xsd:decimal .
+
+:PilotEnrolled a owl:Class ;
+    rdfs:label "中签并上线客户（20 家）" ;
+    :physicalTable "v_pilot_enrolled" ;
+    :primaryKey "customer_id" ;
+    rdfs:comment "一行 = 一家中签客户及其上线信息、退出标记、上线前稀奶油吨位。exit_flag 的那一家不得用同层客户替换（病理 11）：替换会让对照组同时变成处理组。" .
+
+:pilotEnrolledCustomerId a owl:ObjectProperty ; rdfs:label "PilotEnrolled.customer_id" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "customer_id" ; :references :Customer .
+
+:pilotEnrolledCustomerNameZh a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.customer_name_zh" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "customer_name_zh" ; :valueType xsd:string .
+
+:pilotEnrolledStratum a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.stratum" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "stratum" ; :valueType xsd:string .
+
+:pilotEnrolledCityTier a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.city_tier" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "city_tier" ; :valueType xsd:integer .
+
+:pilotEnrolledSizeBand a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.size_band" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "size_band" ; :valueType xsd:string .
+
+:pilotEnrolledBatchNo a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.batch_no" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+
+:pilotEnrolledDrawCell a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.draw_cell" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "draw_cell" ; :valueType xsd:string .
+
+:pilotEnrolledDrawRank a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.draw_rank" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "draw_rank" ; :valueType xsd:integer .
+
+:pilotEnrolledActualLaunchDate a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.actual_launch_date" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "actual_launch_date" ; :valueType xsd:date .
+
+:pilotEnrolledExitFlag a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.exit_flag" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "exit_flag" ; :valueType xsd:string .
+
+:pilotEnrolledExitDate a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.exit_date" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "exit_date" ; :valueType xsd:date .
+
+:pilotEnrolledPreCreamMt a owl:DatatypeProperty ; rdfs:label "PilotEnrolled.pre_cream_mt" ;
+    rdfs:domain :PilotEnrolled ; :physicalColumn "pre_cream_mt" ; :valueType xsd:decimal .
+
+:SeasonFactor a owl:Class ;
+    rdfs:label "季节系数 s_m（从 2026 基准年实测）" ;
+    :physicalTable "v_season_factor" ;
+    :primaryKey "category_id" ;
+    rdfs:comment "一行 = 某品类某月的季节系数。12 个月均值必须为 1（门禁之一）；它由 fact_sellout_monthly 算出，dim_month 上没有这一列——手填一列等于把答案写进题目。" .
+
+:seasonFactorCategoryId a owl:ObjectProperty ; rdfs:label "SeasonFactor.category_id" ;
+    rdfs:domain :SeasonFactor ; :physicalColumn "category_id" ; :references :Category .
+
+:seasonFactorMonthNo a owl:DatatypeProperty ; rdfs:label "SeasonFactor.month_no" ;
+    rdfs:domain :SeasonFactor ; :physicalColumn "month_no" ; :valueType xsd:integer .
+
+:seasonFactorSM a owl:DatatypeProperty ; rdfs:label "SeasonFactor.s_m" ;
+    rdfs:domain :SeasonFactor ; :physicalColumn "s_m" ; :valueType xsd:decimal .
+
+# ============================================================ 对象属性：三条链（库里有真 FK）
+#
+# 标准经营分析要按「区域 / 销售负责人 / SKU」切，而这三个维度都不是事实表自己的列：
+# 区域在 dim_customer 与 dim_rep 上，负责人在 dim_rep 上，SKU 名称在 dim_sku 上。
+# 编译器只会沿**已声明的对象属性**找维度（它不会按列名猜连接），所以这三条链必须照实声明。
+#
+# 下面每条都对应 pg_constraint 里一个真实存在的 FK（见 fixtures 的 check_dataset 断言）：
+#   dim_customer.rep_id → dim_rep      fact_proposal.rep_id → dim_rep
+#   fact_visit.rep_id   → dim_rep      fact_sellout_monthly.sku_id → dim_sku
+#
+# 同一列上既有 DatatypeProperty 又有 ObjectProperty 是刻意的：前者是「这个值是这一行的属性」，
+# 后者是「这一行指向另一个对象」。读值用前者，跨表要用后者——一个属性名同时承担两件事，
+# 结构层 S1d 会判「一个属性名属于两个类」。
+:sellOutSku a owl:ObjectProperty ; rdfs:label "动销行的 SKU" ;
+    rdfs:domain :SellOutRow ; :physicalColumn "sku_id" ; :references :Sku ;
+    rdfs:comment "→ Sku.sku_id。库里是真 FK（fact_sellout_monthly_sku_id_fkey）。" .
+
+:customerRep a owl:ObjectProperty ; rdfs:label "客户的负责销售" ;
+    rdfs:domain :Customer ; :physicalColumn "rep_id" ; :references :Rep ;
+    rdfs:comment "→ Rep.rep_id。库里是真 FK（dim_customer_rep_id_fkey）。有了这条链，动销才能按负责人汇总：SellOutRow → Customer → Rep。" .
+
+:proposalRep a owl:ObjectProperty ; rdfs:label "提案的负责销售" ;
+    rdfs:domain :Proposal ; :physicalColumn "rep_id" ; :references :Rep ;
+    rdfs:comment "→ Rep.rep_id。提案上的负责人可能是发起人，未必等于客户归属人——两者是不同的问题，所以两条链都声明。" .
+
+:visitRep a owl:ObjectProperty ; rdfs:label "拜访的执行销售" ;
+    rdfs:domain :Visit ; :physicalColumn "rep_id" ; :references :Rep ;
+    rdfs:comment "→ Rep.rep_id。拜访归属看它，不看客户归属。" .
+
+
+:repDisplay a owl:DatatypeProperty ; rdfs:label "负责人（含区域）" ;
+    rdfs:domain :Rep ; :physicalColumn "rep_display" ; :valueType xsd:string ;
+    rdfs:comment "「陈立群 · 华东」。放在维表上而不是前端拼接：三条链（提案 / 拜访 / 动销）都要用它分组，口径只能有一处。" .
+:repLabelzh a owl:DatatypeProperty ; rdfs:label "负责人姓名" ;
+    rdfs:domain :Rep ; :physicalColumn "rep_label_zh" ; :valueType xsd:string .
+:skuLabelzh a owl:DatatypeProperty ; rdfs:label "SKU 名称" ;
+    rdfs:domain :Sku ; :physicalColumn "sku_label_zh" ; :valueType xsd:string .
+
+:DidByRep a owl:Class ;
+    rdfs:label "增量按销售负责人（与按批次同源的反事实基线，换一个归集维度）" ;
+    :physicalTable "v_kpi_did_by_rep" ;
+    :primaryKey "rep_id" .
+:didRepId a owl:DatatypeProperty ; rdfs:label "销售负责人编号" ;
+    rdfs:domain :DidByRep ; :physicalColumn "rep_id" ; :valueType xsd:string .
+:didRepLabel a owl:DatatypeProperty ; rdfs:label "销售负责人" ;
+    rdfs:domain :DidByRep ; :physicalColumn "rep_label_zh" ; :valueType xsd:string .
+:didRepDisplay a owl:DatatypeProperty ; rdfs:label "销售负责人（含区域）" ;
+    rdfs:domain :DidByRep ; :physicalColumn "rep_display" ; :valueType xsd:string .
+:didRepRegion a owl:DatatypeProperty ; rdfs:label "所属区域" ;
+    rdfs:domain :DidByRep ; :physicalColumn "region" ; :valueType xsd:string .
+:didRepBatchno a owl:DatatypeProperty ; rdfs:label "批次号" ;
+    rdfs:domain :DidByRep ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+:didRepBatchdisplay a owl:DatatypeProperty ; rdfs:label "批次（含上线日）" ;
+    rdfs:domain :DidByRep ; :physicalColumn "batch_display" ; :valueType xsd:string .
+:didRepBatchlabel a owl:DatatypeProperty ; rdfs:label "批次" ;
+    rdfs:domain :DidByRep ; :physicalColumn "batch_label" ; :valueType xsd:string .
+:didRepCustomers a owl:DatatypeProperty ; rdfs:label "参与客户数" ;
+    rdfs:domain :DidByRep ; :physicalColumn "n_customers" ; :valueType xsd:integer .
+:didRepCustomerMonths a owl:DatatypeProperty ; rdfs:label "客户月数" ;
+    rdfs:domain :DidByRep ; :physicalColumn "n_customer_months" ; :valueType xsd:integer .
+:didRepDidMt a owl:DatatypeProperty ; rdfs:label "增量吨位" ;
+    rdfs:domain :DidByRep ; :physicalColumn "did_mt" ; :valueType xsd:decimal .
+:didRepDidGp a owl:DatatypeProperty ; rdfs:label "增量贡献毛利" ;
+    rdfs:domain :DidByRep ; :physicalColumn "did_gp" ; :valueType xsd:decimal .
+
+:DidReconcile a owl:Class ;
+    rdfs:label "增量拆分的对账（按销售求和 vs 按批次求和 vs 全期）" ;
+    :physicalTable "v_kpi_did_reconcile" ;
+    :primaryKey "total_gp" .
+:didReconRePgp a owl:DatatypeProperty ; rdfs:label "按销售求和" ;
+    rdfs:domain :DidReconcile ; :physicalColumn "rep_gp" ; :valueType xsd:decimal .
+:didReconBatchgp a owl:DatatypeProperty ; rdfs:label "按批次求和" ;
+    rdfs:domain :DidReconcile ; :physicalColumn "batch_gp" ; :valueType xsd:decimal .
+:didReconTotalgp a owl:DatatypeProperty ; rdfs:label "全期合计" ;
+    rdfs:domain :DidReconcile ; :physicalColumn "total_gp" ; :valueType xsd:decimal .
+:didReconGapgp a owl:DatatypeProperty ; rdfs:label "差额（元）" ;
+    rdfs:domain :DidReconcile ; :physicalColumn "gap_gp" ; :valueType xsd:decimal .
+:didReconGapmt a owl:DatatypeProperty ; rdfs:label "差额（MT）" ;
+    rdfs:domain :DidReconcile ; :physicalColumn "gap_mt" ; :valueType xsd:decimal .
+
+:SelloutDim a owl:Class ;
+    rdfs:label "动销的维度合流（客户 / 销售 / SKU 的显示键）" ;
+    :physicalTable "v_sellout_dims" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" .
+:selloutDimCustomer a owl:ObjectProperty ; rdfs:label "客户" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "customer_id" ; :references :Customer .
+:selloutDimMonth a owl:ObjectProperty ; rdfs:label "月份" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "month_id" ; :references :Month .
+:selloutDimSkuid a owl:DatatypeProperty ; rdfs:label "SKU 编号" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "sku_id" ; :valueType xsd:string .
+:selloutDimCategoryid a owl:DatatypeProperty ; rdfs:label "品类编号" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "category_id" ; :valueType xsd:string .
+:selloutDimTonnagemt a owl:DatatypeProperty ; rdfs:label "动销吨位" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+:selloutDimCustomerdisplay a owl:DatatypeProperty ; rdfs:label "客户（含区域）" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "customer_display" ; :valueType xsd:string .
+:selloutDimCustomerregion a owl:DatatypeProperty ; rdfs:label "客户区域" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "customer_region" ; :valueType xsd:string .
+:selloutDimRepdisplay a owl:DatatypeProperty ; rdfs:label "销售负责人（含区域）" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "rep_display" ; :valueType xsd:string .
+:selloutDimRepregion a owl:DatatypeProperty ; rdfs:label "销售区域" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "rep_region" ; :valueType xsd:string .
+:selloutDimSkudisplay a owl:DatatypeProperty ; rdfs:label "SKU（含品类）" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "sku_display" ; :valueType xsd:string .
+:selloutDimCategorylabel a owl:DatatypeProperty ; rdfs:label "品类名" ;
+    rdfs:domain :SelloutDim ; :physicalColumn "category_label" ; :valueType xsd:string .
+
+:CategoryEcon a owl:Class ;
+    rdfs:label "品类经济性（权重 / 毛利率 / 单价 / 每吨贡献毛利）" ;
+    :physicalTable "v_kpi_category_econ" ;
+    :primaryKey "category_id" .
+:cateconCategoryid a owl:DatatypeProperty ; rdfs:label "品类编号" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "category_id" ; :valueType xsd:string .
+:cateconLabel a owl:DatatypeProperty ; rdfs:label "品类" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "category_label_zh" ; :valueType xsd:string .
+:cateconWeight a owl:DatatypeProperty ; rdfs:label "年度权重" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "weight" ; :valueType xsd:decimal .
+:cateconGmrate a owl:DatatypeProperty ; rdfs:label "毛利率" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+:cateconUnitprice a owl:DatatypeProperty ; rdfs:label "单价（元/MT）" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "unit_price_per_mt" ; :valueType xsd:decimal .
+:cateconGppermt a owl:DatatypeProperty ; rdfs:label "每吨贡献毛利（元/MT）" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "gp_per_mt" ; :valueType xsd:decimal .
+:cateconTonnage a owl:DatatypeProperty ; rdfs:label "动销吨位" ;
+    rdfs:domain :CategoryEcon ; :physicalColumn "tonnage_mt" ; :valueType xsd:decimal .
+
+:GpEcon a owl:Class ;
+    rdfs:label "全期毛利额（净收入 × 毛利率，客户 × 月 × 品类）" ;
+    :physicalTable "v_kpi_gp_econ" ;
+    :primaryKey "customer_id" ;
+    :timeColumn "month_id" .
+:gpCustomer a owl:ObjectProperty ; rdfs:label "客户" ;
+    rdfs:domain :GpEcon ; :physicalColumn "customer_id" ; :references :Customer .
+:gpMonth a owl:ObjectProperty ; rdfs:label "月份" ;
+    rdfs:domain :GpEcon ; :physicalColumn "month_id" ; :references :Month .
+:gpCategoryid a owl:DatatypeProperty ; rdfs:label "品类编号" ;
+    rdfs:domain :GpEcon ; :physicalColumn "category_id" ; :valueType xsd:string .
+:gpMtin a owl:DatatypeProperty ; rdfs:label "出货吨位" ;
+    rdfs:domain :GpEcon ; :physicalColumn "mt_in" ; :valueType xsd:decimal .
+:gpNetrevenue a owl:DatatypeProperty ; rdfs:label "净收入" ;
+    rdfs:domain :GpEcon ; :physicalColumn "net_revenue" ; :valueType xsd:decimal .
+:gpGmrate a owl:DatatypeProperty ; rdfs:label "毛利率" ;
+    rdfs:domain :GpEcon ; :physicalColumn "gm_rate" ; :valueType xsd:decimal .
+:gpUnitgppermt a owl:DatatypeProperty ; rdfs:label "每吨贡献毛利" ;
+    rdfs:domain :GpEcon ; :physicalColumn "unit_gp_per_mt" ; :valueType xsd:decimal .
+:gpWeight a owl:DatatypeProperty ; rdfs:label "品类年度权重" ;
+    rdfs:domain :GpEcon ; :physicalColumn "weight" ; :valueType xsd:decimal .
+:gpWeighted a owl:DatatypeProperty ; rdfs:label "加权毛利额" ;
+    rdfs:domain :GpEcon ; :physicalColumn "gp_weighted" ; :valueType xsd:decimal .
+:gpMix a owl:DatatypeProperty ; rdfs:label "结构效应（加权 − 原始）" ;
+    rdfs:domain :GpEcon ; :physicalColumn "gp_mix" ; :valueType xsd:decimal .
+:gpAmount a owl:DatatypeProperty ; rdfs:label "毛利额" ;
+    rdfs:domain :GpEcon ; :physicalColumn "gp_amount" ; :valueType xsd:decimal .
+:gpCustomerdisplay a owl:DatatypeProperty ; rdfs:label "客户（含区域）" ;
+    rdfs:domain :GpEcon ; :physicalColumn "customer_display" ; :valueType xsd:string .
+:gpRegion a owl:DatatypeProperty ; rdfs:label "区域" ;
+    rdfs:domain :GpEcon ; :physicalColumn "region" ; :valueType xsd:string .
+:gpRepdisplay a owl:DatatypeProperty ; rdfs:label "销售（含区域）" ;
+    rdfs:domain :GpEcon ; :physicalColumn "rep_display" ; :valueType xsd:string .
+:gpCategorylabel a owl:DatatypeProperty ; rdfs:label "品类" ;
+    rdfs:domain :GpEcon ; :physicalColumn "category_label" ; :valueType xsd:string .
+
+# ── 度量体系点名的两个残余维度：拜访覆盖率、对账偏差
+:VisitRate a owl:Class ;
+    rdfs:label "拜访覆盖率（每销售的客户清单 × 有效拜访）" ;
+    :physicalTable "v_kpi_visit_rate" ;
+    :primaryKey "rep_id" .
+:vrRep a owl:ObjectProperty ; rdfs:label "销售" ;
+    rdfs:domain :VisitRate ; :physicalColumn "rep_id" ; :references :Rep .
+:vrDisplay a owl:DatatypeProperty ; rdfs:label "销售（含区域）" ;
+    rdfs:domain :VisitRate ; :physicalColumn "rep_display" ; :valueType xsd:string .
+:vrEffective a owl:DatatypeProperty ; rdfs:label "有效拜访过的客户数" ;
+    rdfs:domain :VisitRate ; :physicalColumn "n_customers_effective" ; :valueType xsd:integer .
+:vrBook a owl:DatatypeProperty ; rdfs:label "客户清单数" ;
+    rdfs:domain :VisitRate ; :physicalColumn "n_customers_book" ; :valueType xsd:integer .
+:vrVisit a owl:DatatypeProperty ; rdfs:label "拜访次数" ;
+    rdfs:domain :VisitRate ; :physicalColumn "n_visit" ; :valueType xsd:integer .
+
+:ReconMonth a owl:Class ;
+    rdfs:label "对账偏差的月度视图（取当月最坏源对）" ;
+    :physicalTable "v_kpi_recon_month" ;
+    :primaryKey "month_id" ;
+    :timeColumn "month_id" .
+:rmMonth a owl:ObjectProperty ; rdfs:label "月份" ;
+    rdfs:domain :ReconMonth ; :physicalColumn "month_id" ; :references :Month .
+:rmMaxdev a owl:DatatypeProperty ; rdfs:label "当月最大偏差（%）" ;
+    rdfs:domain :ReconMonth ; :physicalColumn "max_abs_dev_pct" ; :valueType xsd:decimal .
+:rmFlagged a owl:DatatypeProperty ; rdfs:label "当月告警源对数" ;
+    rdfs:domain :ReconMonth ; :physicalColumn "n_flagged_pairs" ; :valueType xsd:integer .
+:rmPairs a owl:DatatypeProperty ; rdfs:label "当月源对数" ;
+    rdfs:domain :ReconMonth ; :physicalColumn "n_pairs" ; :valueType xsd:integer .
+
+# ── 方案 4.3 / 2.1 / 4.4 的三张落地表
+:DidByLevel a owl:Class ;
+    rdfs:label "增量按考核层级的归集（客户经理归集，上级汇总）" ;
+    :physicalTable "v_kpi_did_by_level" ;
+    :primaryKey "owner_display" .
+:dblLevel a owl:DatatypeProperty ; rdfs:label "考核层级" ;
+    rdfs:domain :DidByLevel ; :physicalColumn "level_zh" ; :valueType xsd:string .
+:dblOwner a owl:DatatypeProperty ; rdfs:label "归集对象" ;
+    rdfs:domain :DidByLevel ; :physicalColumn "owner_display" ; :valueType xsd:string .
+:dblReps a owl:DatatypeProperty ; rdfs:label "下属人数" ;
+    rdfs:domain :DidByLevel ; :physicalColumn "n_reps" ; :valueType xsd:integer .
+:dblCustomers a owl:DatatypeProperty ; rdfs:label "覆盖客户数" ;
+    rdfs:domain :DidByLevel ; :physicalColumn "n_customers" ; :valueType xsd:integer .
+:dblGp a owl:DatatypeProperty ; rdfs:label "归集毛利额" ;
+    rdfs:domain :DidByLevel ; :physicalColumn "gp_all" ; :valueType xsd:decimal .
+
+:BatchSchedule a owl:Class ;
+    rdfs:label "批次排期（方案 2.1）" ;
+    :physicalTable "v_kpi_batch_schedule" ;
+    :primaryKey "batch_no" .
+:bsBatchno a owl:DatatypeProperty ; rdfs:label "批次号" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "batch_no" ; :valueType xsd:integer .
+:bsLabel a owl:DatatypeProperty ; rdfs:label "批次" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "batch_label" ; :valueType xsd:string .
+:bsDisplay a owl:DatatypeProperty ; rdfs:label "批次（含上线日）" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "batch_display" ; :valueType xsd:string .
+:bsLaunch a owl:DatatypeProperty ; rdfs:label "上线日" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "launch_date" ; :valueType xsd:date .
+:bsCustomers a owl:DatatypeProperty ; rdfs:label "客户数" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "n_customers" ; :valueType xsd:integer .
+:bsExits a owl:DatatypeProperty ; rdfs:label "退出数" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "n_exits" ; :valueType xsd:integer .
+:bsControl a owl:DatatypeProperty ; rdfs:label "对照关系" ;
+    rdfs:domain :BatchSchedule ; :physicalColumn "control_relation" ; :valueType xsd:string .
+
+:ConversionCohort a owl:Class ;
+    rdfs:label "转化判定队列（已判定 / 已转化 / 待判定）" ;
+    :physicalTable "v_kpi_conversion_cohort" ;
+    :primaryKey "n_proposal" .
+:ccProposal a owl:DatatypeProperty ; rdfs:label "提案总数" ;
+    rdfs:domain :ConversionCohort ; :physicalColumn "n_proposal" ; :valueType xsd:integer .
+:ccJudged a owl:DatatypeProperty ; rdfs:label "已判定" ;
+    rdfs:domain :ConversionCohort ; :physicalColumn "n_judged" ; :valueType xsd:integer .
+:ccConverted a owl:DatatypeProperty ; rdfs:label "已转化" ;
+    rdfs:domain :ConversionCohort ; :physicalColumn "n_converted" ; :valueType xsd:integer .
+:ccPending a owl:DatatypeProperty ; rdfs:label "待判定" ;
+    rdfs:domain :ConversionCohort ; :physicalColumn "n_pending" ; :valueType xsd:integer .
+
+:DidExTransfer a owl:Class ;
+    rdfs:label "剔除被转移客户后的增量（方案敏感性口径）" ;
+    :physicalTable "v_kpi_did_by_batch_ex_transfer" ;
+    :primaryKey "did_mt" .
+:dexDidmt a owl:DatatypeProperty ; rdfs:label "增量吨位" ;
+    rdfs:domain :DidExTransfer ; :physicalColumn "did_mt" ; :valueType xsd:decimal .
+:dexDidgp a owl:DatatypeProperty ; rdfs:label "增量贡献毛利" ;
+    rdfs:domain :DidExTransfer ; :physicalColumn "did_gp" ; :valueType xsd:decimal .
+:dexCustomers a owl:DatatypeProperty ; rdfs:label "参与客户数" ;
+    rdfs:domain :DidExTransfer ; :physicalColumn "n_customers" ; :valueType xsd:integer .
+
+:DidTransferRecon a owl:Class ;
+    rdfs:label "转移敏感性对账（全口径 vs 剔除被转客户）" ;
+    :physicalTable "v_kpi_did_transfer_recon" ;
+    :primaryKey "base_gp" .
+:dtrBase a owl:DatatypeProperty ; rdfs:label "全口径增量" ;
+    rdfs:domain :DidTransferRecon ; :physicalColumn "base_gp" ; :valueType xsd:decimal .
+:dtrEx a owl:DatatypeProperty ; rdfs:label "剔除被转客户" ;
+    rdfs:domain :DidTransferRecon ; :physicalColumn "ex_transfer_gp" ; :valueType xsd:decimal .
+:dtrGap a owl:DatatypeProperty ; rdfs:label "差额" ;
+    rdfs:domain :DidTransferRecon ; :physicalColumn "gap_gp" ; :valueType xsd:decimal .
+:dtrN a owl:DatatypeProperty ; rdfs:label "被转移客户数" ;
+    rdfs:domain :DidTransferRecon ; :physicalColumn "n_transfers" ; :valueType xsd:integer .

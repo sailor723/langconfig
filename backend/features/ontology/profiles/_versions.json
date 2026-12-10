@@ -286,6 +286,48 @@
           "superseded_by": null
         }
       ]
+    },
+    "esg_labor": {
+      "latest": "esg_labor_v1",
+      "versions": [
+        {
+          "key": "esg_labor_v1",
+          "version": 1,
+          "kind": "customer",
+          "theme": "ESG · 劳工与人权（制造业）",
+          "datasource": "esg_labor",
+          "created": "2026-12-09T16:40:26Z",
+          "superseded_by": null
+        }
+      ]
+    },
+    "cream_pilot": {
+      "latest": "cream_pilot",
+      "versions": [
+        {
+          "key": "cream_pilot",
+          "version": 1,
+          "kind": "customer",
+          "theme": "烘焙稀奶油扩品卖进",
+          "datasource": "cream_pilot",
+          "created": "2026-12-10T03:58:36Z",
+          "superseded_by": null
+        }
+      ]
+    },
+    "esg_os": {
+      "latest": "esg_os_v1",
+      "versions": [
+        {
+          "key": "esg_os_v1",
+          "version": 1,
+          "kind": "customer",
+          "theme": "ESG 战略 OS · 项目经营（半导体智能装备）",
+          "datasource": "esg_labor",
+          "created": "2026-12-10T11:16:36Z",
+          "superseded_by": null
+        }
+      ]
     }
   }
 }
