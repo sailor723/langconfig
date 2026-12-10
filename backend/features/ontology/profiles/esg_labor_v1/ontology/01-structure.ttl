@@ -533,3 +533,9 @@
 
 :polTopicName a owl:DatatypeProperty ; rdfs:label "政策名" ; rdfs:domain :PolicyTopic ; :physicalColumn "topic_zh" ;
     rdfs:comment "政策中文名，报表与流量图的节点标签都用它" .
+
+:workforceLabelZh a owl:DatatypeProperty ; rdfs:label "员别（中文）" ; rdfs:domain :Workforce ; :physicalColumn "workforce_label_zh" ;
+    rdfs:comment "员工 / 承包商。**显示键物化在表里**：码值 employee / contractor 不进任何面向读者的文字——报告、看板、图表标签一律用这一列，否则同一件事会有两种写法（lessons L14）。" .
+
+:tpwWorkforceLabel a owl:DatatypeProperty ; rdfs:label "员别（中文，培训矩阵）" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "workforce_label_zh" ;
+    rdfs:comment "员工 / 承包商，物化在 v_training_by_program_workforce。培训矩阵的列标签读它。" .

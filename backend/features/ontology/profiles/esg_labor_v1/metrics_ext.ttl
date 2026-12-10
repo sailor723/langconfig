@@ -280,7 +280,7 @@
 # 这条恒等式在看板里以 `identities` 形式声明出来，由 D3 复算——不声明就等于没证。
 :workforceByType a owl:DatatypeProperty ; rdfs:label "编制人数按员别" ;
     :askedAs "编制人数按员别", "员工和承包商各多少", "员别分布" ; rdfs:domain :Workforce ;
-    :aggregate "sum" ; :formula "headcount" ; :groupBy :workforceType ;
+    :aggregate "sum" ; :formula "headcount" ; :groupBy :workforceLabelZh ;
     :grain :Workforce ; :universe :Workforce ;
     :unit "人（编制人数，按员别分组）" ;
     :source "ESG-D5" ;
@@ -527,7 +527,7 @@
 
 :trainedByProgramWorkforce a owl:DatatypeProperty ; rdfs:label "受训人数（程序 × 员别）" ;
     :askedAs "受训人数（程序 × 员别）", "各程序各员别培训了多少人" ; rdfs:domain :TrainingProgramWorkforce ;
-    :aggregate "sum" ; :formula "trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceType ;
+    :aggregate "sum" ; :formula "trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceLabel ; :orderBy "program_name_zh" ;
     :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
     :unit "人（受训人数，按程序与员别分组）" ;
     :source "ESG-D5" ;
@@ -535,7 +535,7 @@
 
 :untrainedByProgramWorkforce a owl:DatatypeProperty ; rdfs:label "未覆盖人数（程序 × 员别）" ;
     :askedAs "未覆盖人数（程序 × 员别）", "培训缺口" ; rdfs:domain :TrainingProgramWorkforce ;
-    :aggregate "sum" ; :formula "headcount - trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceType ;
+    :aggregate "sum" ; :formula "headcount - trained_count" ; :groupBy :tpwProgramName, :tpwWorkforceLabel ; :orderBy "program_name_zh" ;
     :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
     :unit "人（应训人数 − 受训人数，按程序与员别分组）" ;
     :source "ESG-D5" ;
