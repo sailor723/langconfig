@@ -1063,3 +1063,23 @@
     :physicalPredicate "kpi_code = 'hs_ltifr'" .
 :SatisfactionMonth rdfs:subClassOf :KpiMonth ;
     :physicalPredicate "kpi_code = 'wc_satisfaction'" .
+
+:ltifrMonthlyScore a owl:DatatypeProperty ; rdfs:label "LTIFR 月度达成分" ;
+    :askedAs "LTIFR 月度达成分", "事故率达成多少" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "score" ; :where :LtifrMonth ;
+    :timeBucket "month" ; :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "分（0–100，100 = 刚好达标）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month.score —— LTIFR 按月达成分：59.5 → 73.3 → 80.6（年初到年末），方向对、速度不够。**与满意度同刻度**，所以两张图能合并读。" .
+
+:satisfactionMonthlyScore a owl:DatatypeProperty ; rdfs:label "员工满意度月度达成分" ;
+    :askedAs "员工满意度月度达成分", "满意度达成多少" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "score" ; :where :SatisfactionMonth ;
+    :timeBucket "month" ; :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "分（0–100，100 = 刚好达标）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month.score —— 满意度按月达成分：85.3 → 92.0 → 94.7。同刻度，可与事故率并排读。" .

@@ -673,3 +673,5 @@
     rdfs:comment "可算 / 可加 / 缺数据。" .
 :kstTheme a owl:DatatypeProperty ; rdfs:label "所属主题" ; rdfs:domain :KpiStatus ; :physicalColumn "theme_zh" ;
     rdfs:comment "问卷 LAB600 的四个主题之一。" .
+:kmScore a owl:DatatypeProperty ; rdfs:label "当月达成分" ; rdfs:domain :KpiMonth ; :physicalColumn "score" ;
+    rdfs:comment "0–100，封顶 100。**跨 KPI 唯一可比的量**：事故率与满意度原始值量级差得远，换成「离达标还差多远」的百分比之后才能画在同一根轴上。" .
