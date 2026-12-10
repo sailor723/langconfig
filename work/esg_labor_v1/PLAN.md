@@ -253,3 +253,34 @@ key：`esg_labor_v1`（待登记；ns `https://cube.local/ontology/esg_labor_v1#
 9 条分组指标的 `:groupBy` 全部换成中文键。结构层同步声明 5 条属性。
 
 发布：`1796909164-73bfa6` → applied，commit `6e46241d`。
+
+---
+
+## 第五版：KPI 这一节按「标准 → 目标 → 差距 → 建议 → 月度复查」重做
+
+用户定的读法，不是我们发明的：**先看标准要什么，再看目标与差距，再看建议（每条必须挂指标），
+最后按月复查同一套指标**。
+
+| 面板 | 图 | 来源 | 回答 |
+|---|---|---|---|
+| `standard_state` | 组成 | `dim_kpi_standard.data_state_zh` | 标准要的 KPI 里：可算 6 / 缺数据 7 |
+| `standard_ledger` | 台账 | `standardKpiLedger` | 标准逐条：出处、门槛类型、数据在哪或缺哪列 |
+| `kpi_thresholded` | KPI | `kpiWithThresholdCount` | 13 条标准 KPI 里只有 3 条有数值门槛 |
+| `kpi_status` | 组成 | `kpiStatusSplit` | 已达标 / 未达标 / **未实测** |
+| `kpi_score` | 条形 | `kpiScoreByClaim` | 达成分（100 = 刚好达标，封顶） |
+| `kpi_gap` | 条形 | `kpiGapToTargetByClaim` | **方向归一化**后的差距（正数 = 未达标） |
+| `action_ledger` | 台账 | `actionLedger` | 建议逐条，每条挂着指标与复核证据 |
+| `action_by_metric` | 台账 | `actionByMetric` | 建议按所推动的指标归集（可证伪性检验） |
+| `ltifr_monthly` / `satisfaction_monthly` | 折线 | `ltifrMonthly` / `satisfactionMonthly` | 月度实测（各面板独立刻度） |
+
+数据侧新增三件：
+- `dim_kpi_standard`（13 行）：**标准登记**——谁要它报（逐字条款）、有没有数值门槛、数据就绪三态（可算/可加/缺数据）、缺哪一列；
+- `fact_kpi_month` + `v_kpi_month`（36 行 = 3 KPI × 12 月）：**月度序列**，末月实测与当期 `fact_kpi` 一致；
+- `dim_kpi_action`（4 行）：**建议必须挂指标**（`moves_metric`），并写复核证据、责任人、期限。
+
+判定口径（照 sunhing 执行看板，两处故意不同）：
+1. 差距按方向归一化——事故率「越低越好」与满意度「越高越好」若不同一化，画在同一根轴上必然读反；
+2. **未实测是独立一档**，不并进「未达标」——把「没测」说成「表现差」是这类看板最贵的错。
+
+报告与看板同源，`report.json` 未改（这一节留在看板，属「每月复查」，不进月报正文）。
+发布：`1796913554-e0274b` → applied，commit `be8e0fac`。
