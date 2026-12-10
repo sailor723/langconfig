@@ -1,0 +1,637 @@
+# ESG 战略 OS · 项目经营（半导体智能装备）—— 对象与物理列（S1 结构层）
+#
+# 事实来源：`esg_labor`（127.0.0.1:5433, user langconfig）实测 2027-09-30 生成后逐表核对；
+# 数据集由 `backend/scripts/mock/gen_esg_labor.py` 确定性生成（SEED=20261209，无随机）。
+#
+# 这一份本体和 `esg_labor_v1` **读同一个库、问不同的问题**：
+#   esg_labor_v1 问「我们合规上能得几分」（EcoVadis 20 个可得分主张 / 站点覆盖率 / 文件配额）；
+#   esg_os_v1    问「这个项目现在能不能继续，凭什么」（阶段 / 门禁 / 双口径 / 价值三层 / 退出红线）。
+# 两个看板并存不是重复建模：同一份业务事实，一个给评分口径看，一个给经营决策看。
+#
+# 节点、阶段、边、首期边界、退出红线**逐字来自** `cases/ESG Strategic OS-flow.html`；
+# 有出处的东西带 :source，没出处的（阈值、状态、金额）一律带 `mock` 字样，不许读成事实。
+#
+# 刻意**没有**建模的（点名，使任何人都不会以为它被覆盖）：
+#   · OC 分的计算公式：流程图只给了结果 69/100 · Red · 暂缓立项，没给权重 → 存成判定行，不造公式。
+#   · 阶段之间的时间排期：图是流程不是甘特，排期是编的。
+#   · 行业包里的其他企业：首期只做了三个样本，扩样本是下一期的事。
+
+@prefix : <https://cube.local/ontology/esg_os_v1#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+
+# ================================================================ 对象类（20 张表）
+
+:Phase a owl:Class ; rdfs:label "阶段" ; :physicalTable "os_phase" ; :primaryKey "phase_code" ;
+    rdfs:comment "6 行 = 流程图上的 5 个阶段 + 治理与决策（EX）。EX 不是第五阶段之后的一段时间，而是横跨全程的两道门——所以它的 order_index 排在最后，但它管的东西在前四个阶段就开始起作用。" .
+
+:phaseCode a owl:DatatypeProperty ; rdfs:label "阶段编号" ; rdfs:domain :Phase ; :physicalColumn "phase_code" ;
+    rdfs:comment "主键。01–05 与 EX。" .
+
+:phaseLabel a owl:DatatypeProperty ; rdfs:label "阶段名称" ; rdfs:domain :Phase ; :physicalColumn "phase_label" ;
+    rdfs:comment "逐字取自流程图：战略与商业 / 产品与研发 / 数据与 AI / 试点执行 / 确认与价值 / 治理与决策。" .
+
+:phaseOrder a owl:DatatypeProperty ; rdfs:label "阶段顺序" ; rdfs:domain :Phase ; :physicalColumn "order_index" ;
+    rdfs:comment "看板排序用，不参与任何聚合。" .
+
+
+:Sample a owl:Class ; rdfs:label "试点样本" ; :physicalTable "os_sample" ; :primaryKey "sample_id" ;
+    rdfs:comment "3 行 = 首期收敛定的三个样本（流程图：项目经营 × ESG 价值 · 2–3 样本）。一个样本 = 一家客户企业的一摊生意，全部指标都以它为单位。**首期不做横向排名**（见首期边界 B1）：样本未校准前比优劣，比的是谁的数据更齐。" .
+
+:sampleId a owl:DatatypeProperty ; rdfs:label "样本编号" ; rdfs:domain :Sample ; :physicalColumn "sample_id" ;
+    rdfs:comment "主键 A/B/C。" .
+
+:sampleName a owl:DatatypeProperty ; rdfs:label "样本名称" ; rdfs:domain :Sample ; :physicalColumn "sample_name" ;
+    rdfs:comment "看板上显示的名字（含厂别），不是客户工商全称。" .
+
+:sampleIndustry a owl:DatatypeProperty ; rdfs:label "所属行业" ; rdfs:domain :Sample ; :physicalColumn "industry_zh" ;
+    rdfs:comment "三个样本同属半导体智能装备——行业包就是按行业复制的。" .
+
+:sampleInScope a owl:DatatypeProperty ; rdfs:label "是否在首期范围" ; rdfs:domain :Sample ; :physicalColumn "in_scope" ;
+    rdfs:comment "首期三个样本都在范围内；扩样本是下一期的事。" .
+
+
+:OsNode a owl:Class ; rdfs:label "流程节点" ; :physicalTable "os_node" ; :primaryKey "node_id" ;
+    rdfs:comment "13 行 —— 流程图上的节点，逐字（含副标题）。一行 = 一个可交付的动作或一道门。**节点不是「任务」**：它有一个责任人角色、一个副标题（说明这一步要交出什么）、属于一个阶段。看板要回答的「走到哪一步了」就是这 13 行的状态分布。" .
+
+:nodeId a owl:DatatypeProperty ; rdfs:label "节点编号" ; rdfs:domain :OsNode ; :physicalColumn "node_id" ;
+    rdfs:comment "主键。与流程图 SVG 的 data-node-id 同值，可逐字对上那张图。" .
+
+:nodeLabel a owl:DatatypeProperty ; rdfs:label "节点名称" ; rdfs:domain :OsNode ; :physicalColumn "node_label" ;
+    rdfs:comment "逐字取自流程图节点标签。" .
+
+:nodeSublabel a owl:DatatypeProperty ; rdfs:label "节点副标题" ; rdfs:domain :OsNode ; :physicalColumn "node_sublabel" ;
+    rdfs:comment "逐字取自流程图副标题——它写明这一步要交出什么（例如「Sponsor · Owner · 涉密规则」）。" .
+
+:nodePhase a owl:ObjectProperty ; rdfs:label "所属阶段" ; rdfs:domain :OsNode ; :physicalColumn "phase_code" ;
+    :references :Phase ;
+    rdfs:comment "→ Phase.phase_code。**关系用它**：阶段分布走声明的关系，不手写 join。" .
+
+:nodeOrder a owl:DatatypeProperty ; rdfs:label "节点顺序" ; rdfs:domain :OsNode ; :physicalColumn "order_index" ;
+    rdfs:comment "流程图上的书写顺序。" .
+
+:nodeOwnerRole a owl:DatatypeProperty ; rdfs:label "责任人角色" ; rdfs:domain :OsNode ; :physicalColumn "owner_role" ;
+    rdfs:comment "角色而不是人名：人是会换的，角色不会。首期样本里只到角色这一层。" .
+
+
+:OsEdge a owl:Class ; rdfs:label "流程连线" ; :physicalTable "os_edge" ; :primaryKey "edge_id" ;
+    rdfs:comment "15 行 —— 流程图上的有向边，逐字（含连线标签）。一行 = 「上一步交出什么，下一步才能开始」。**边是流程的约束，不是装饰**：`dod → pilot` 的标签是「DoD 通过」，意思是门禁没过就不该进试点；把它画成一条虚线装饰，等于把这条约束丢掉。" .
+
+:edgeId a owl:DatatypeProperty ; rdfs:label "连线编号" ; rdfs:domain :OsEdge ; :physicalColumn "edge_id" ;
+    rdfs:comment "主键 e01–e15。" .
+
+:edgeFrom a owl:ObjectProperty ; rdfs:label "起点节点" ; rdfs:domain :OsEdge ; :physicalColumn "from_node" ;
+    :references :OsNode ;
+    rdfs:comment "→ OsNode.node_id。" .
+
+:edgeTo a owl:ObjectProperty ; rdfs:label "终点节点" ; rdfs:domain :OsEdge ; :physicalColumn "to_node" ;
+    :references :OsNode ;
+    rdfs:comment "→ OsNode.node_id。" .
+
+:edgeLabel a owl:DatatypeProperty ; rdfs:label "连线标签" ; rdfs:domain :OsEdge ; :physicalColumn "edge_label" ;
+    rdfs:comment "逐字取自流程图：收敛首期 / 定契约 / 指标口径 / 按契约开发 / 口径驱动 / 门禁校验 / P0 可试点 / 数据就绪 / DoD 通过 / 异常与假设 / 提交确认 / 改善建议 / 确认后行动 / 前后对比 / 带证据决策。" .
+
+
+:Precondition a owl:Class ; rdfs:label "立项前置" ; :physicalTable "os_precondition" ; :primaryKey "precondition_id" ;
+    rdfs:comment "3 行 = 「试点立项 + Baseline」副标题上的三项：Sponsor / Owner / 涉密规则。**它们是立项的门票，不是愿望清单**：三项没有全部确认就立项，后面所有的确认责任都会空转（见退出红线 R5）。" .
+
+:preconditionId a owl:DatatypeProperty ; rdfs:label "前置编号" ; rdfs:domain :Precondition ; :physicalColumn "precondition_id" ;
+    rdfs:comment "主键 PC1–PC3。" .
+
+:preconditionNode a owl:ObjectProperty ; rdfs:label "所属节点" ; rdfs:domain :Precondition ; :physicalColumn "node_id" ;
+    :references :OsNode ;
+    rdfs:comment "→ OsNode.node_id（都挂在试点立项上）。" .
+
+:preconditionLabel a owl:DatatypeProperty ; rdfs:label "前置条件" ; rdfs:domain :Precondition ; :physicalColumn "label_zh" ;
+    rdfs:comment "逐字取自流程图副标题展开。" .
+
+:preconditionStatus a owl:DatatypeProperty ; rdfs:label "确认状态" ; rdfs:domain :Precondition ; :physicalColumn "status_zh" ;
+    rdfs:comment "已确认 / 待确认。**未确认的前置不许被算成已确认**——这一列就是 R5 红线的分子。" .
+
+:preconditionOwner a owl:DatatypeProperty ; rdfs:label "确认人角色" ; rdfs:domain :Precondition ; :physicalColumn "owner_role" ;
+    rdfs:comment "谁签的字。" .
+
+
+:NodeState a owl:Class ; rdfs:label "节点状态" ; :physicalTable "os_node_state" ; :primaryKey "node_id" ;
+    rdfs:comment "13 行，as_of 2027-09-30 的快照。**状态与进度分开存**：状态说的是「这一步能不能往下走」，进度说的是「走到几成」。一个节点可以进度 100% 却仍是「进行中」（还差确认），也可以 0% 就「已完成」（不需要做）。" .
+
+:stateNode a owl:ObjectProperty ; rdfs:label "对应节点" ; rdfs:domain :NodeState ; :physicalColumn "node_id" ;
+    :references :OsNode ;
+    rdfs:comment "→ OsNode.node_id（一对一）。" .
+
+:nodeStatus a owl:DatatypeProperty ; rdfs:label "节点状态" ; rdfs:domain :NodeState ; :physicalColumn "status_zh" ;
+    rdfs:comment "已完成 / 进行中 / 未开始 / 阻塞。" .
+
+:nodeProgress a owl:DatatypeProperty ; rdfs:label "进度百分比" ; rdfs:domain :NodeState ; :physicalColumn "progress_pct" ;
+    rdfs:comment "0–100。**它是说明，不是证据**：真正决定能不能往下走的是门禁与红线。" .
+
+:nodeBlocker a owl:DatatypeProperty ; rdfs:label "阻塞原因" ; rdfs:domain :NodeState ; :physicalColumn "blocked_reason" ;
+    rdfs:comment "可空。**「为什么停」比「停了多少」重要**：只有原因才能派活。" .
+
+:stateAsOf a owl:DatatypeProperty ; rdfs:label "快照日期" ; rdfs:domain :NodeState ; :physicalColumn "as_of_date" ;
+    rdfs:comment "状态是时点的，不是永恒的。看板必须能回答「这是哪天的状态」。" .
+
+
+:Gate a owl:Class ; rdfs:label "门禁" ; :physicalTable "os_gate" ; :primaryKey "gate_id" ;
+    rdfs:comment "2 行 = 质量门禁 DoD（拦试点）与复盘决策门（拦价值）。**门禁的意义在于它能拦住东西**：一个永远通过的门禁等于没有门禁，所以门禁旁边必须有「它拦住了什么」的证据。" .
+
+:gateId a owl:DatatypeProperty ; rdfs:label "门禁编号" ; rdfs:domain :Gate ; :physicalColumn "gate_id" ;
+    rdfs:comment "主键 dod / decide。" .
+
+:gateLabel a owl:DatatypeProperty ; rdfs:label "门禁名称" ; rdfs:domain :Gate ; :physicalColumn "gate_label" ;
+    rdfs:comment "质量门禁 DoD / 复盘决策门。" .
+
+:gateKind a owl:DatatypeProperty ; rdfs:label "门禁类别" ; rdfs:domain :Gate ; :physicalColumn "gate_kind" ;
+    rdfs:comment "质量门禁 / 决策门。" .
+
+:gateBlocks a owl:ObjectProperty ; rdfs:label "拦住的节点" ; rdfs:domain :Gate ; :physicalColumn "blocks_node" ;
+    :references :OsNode ;
+    rdfs:comment "→ OsNode.node_id。过了这道门才允许进入的节点。" .
+
+
+:GateCheck a owl:Class ; rdfs:label "门禁检查项" ; :physicalTable "os_gate_check" ; :primaryKey "check_id" ;
+    rdfs:comment "4 行 = DoD 的四项检查（流程图副标题：测试 · 审计 · 权限 · 版本）。**四项是「与」不是「或」**：任何一项未过，DoD 未过。把它算成四项的平均值，等于允许用三项满分换一项不过。" .
+
+:checkId a owl:DatatypeProperty ; rdfs:label "检查编号" ; rdfs:domain :GateCheck ; :physicalColumn "check_id" ;
+    rdfs:comment "主键 DC1–DC4。" .
+
+:checkGate a owl:ObjectProperty ; rdfs:label "所属门禁" ; rdfs:domain :GateCheck ; :physicalColumn "gate_id" ;
+    :references :Gate ;
+    rdfs:comment "→ Gate.gate_id。" .
+
+:checkLabel a owl:DatatypeProperty ; rdfs:label "检查项" ; rdfs:domain :GateCheck ; :physicalColumn "check_label" ;
+    rdfs:comment "测试 / 审计 / 权限 / 版本四项，各自写明检查什么。" .
+
+:checkResult a owl:DatatypeProperty ; rdfs:label "检查结果" ; rdfs:domain :GateCheck ; :physicalColumn "result_zh" ;
+    rdfs:comment "通过 / 未过 / 未执行。**「未执行」不等于通过**——这一列存在就是为了不让它被读成通过。" .
+
+:checkEvidence a owl:DatatypeProperty ; rdfs:label "证据引用" ; rdfs:domain :GateCheck ; :physicalColumn "evidence_ref" ;
+    rdfs:comment "可空。可复跑的用例或留痕编号。" .
+
+
+:Decision a owl:Class ; rdfs:label "决策结论" ; :physicalTable "os_decision" ; :primaryKey "outcome_zh" ;
+    rdfs:comment "4 行 = 复盘决策门的四个候选结论（继续 / 调整 / 暂停 / 退出）。**四选一，不许多选**：is_chosen 恰好一行 true。允许「还没开过门」= 四行全 false，但那时必须能说出理由。" .
+
+:decisionOutcome a owl:DatatypeProperty ; rdfs:label "结论" ; rdfs:domain :Decision ; :physicalColumn "outcome_zh" ;
+    rdfs:comment "继续 / 调整 / 暂停 / 退出，逐字取自流程图。" .
+
+:decisionChosen a owl:DatatypeProperty ; rdfs:label "是否已选" ; rdfs:domain :Decision ; :physicalColumn "is_chosen" ;
+    rdfs:comment "恰好一行 true；四行全 false = 门还没开。" .
+
+:decisionOn a owl:DatatypeProperty ; rdfs:label "决策日期" ; rdfs:domain :Decision ; :physicalColumn "decided_on" ;
+    rdfs:comment "可空。" .
+
+:decisionRationale a owl:DatatypeProperty ; rdfs:label "结论理由" ; rdfs:domain :Decision ; :physicalColumn "rationale_zh" ;
+    rdfs:comment "可空。**结论必须带理由**，否则下个月没人知道当时为什么这么定。" .
+
+
+:GpCaliber a owl:Class ; rdfs:label "双口径毛利" ; :physicalTable "os_gp_caliber" ; :primaryKey "sample_id" ;
+    rdfs:comment "3 行 = 每个样本一行：财务口径毛利、管理口径毛利、以及两者为什么不同。**这是首期边界 B2 的落地**：两个口径不是谁对谁错，是两套规则；混成一个数，等于把差异藏起来。" .
+
+:gpSample a owl:ObjectProperty ; rdfs:label "样本" ; rdfs:domain :GpCaliber ; :physicalColumn "sample_id" ;
+    :references :Sample ;
+    rdfs:comment "→ Sample.sample_id（一对一）。" .
+
+:gpRevenueType a owl:DatatypeProperty ; rdfs:label "收入类型" ; rdfs:domain :GpCaliber ; :physicalColumn "revenue_type_zh" ;
+    rdfs:comment "分字段记录收入类型——差异几乎都从「哪些算收入」开始。" .
+
+:gpRuleVersion a owl:DatatypeProperty ; rdfs:label "规则版本" ; rdfs:domain :GpCaliber ; :physicalColumn "rule_version" ;
+    rdfs:comment "口径是有版本的。换了版本却不记版本号，历史对比就是假的。" .
+
+:financeGp a owl:DatatypeProperty ; rdfs:label "财务口径毛利" ; rdfs:domain :GpCaliber ; :physicalColumn "finance_gp" ;
+    rdfs:comment "财务确认过的数。" .
+
+:mgmtGp a owl:DatatypeProperty ; rdfs:label "管理口径毛利" ; rdfs:domain :GpCaliber ; :physicalColumn "mgmt_gp" ;
+    rdfs:comment "管理会计口径的数。" .
+
+:gpDiffReason a owl:DatatypeProperty ; rdfs:label "差异原因" ; rdfs:domain :GpCaliber ; :physicalColumn "diff_reason_zh" ;
+    rdfs:comment "可空。**空着不是没有差异，是差异还没解释**——它直接连着退出红线 R2。" .
+
+:gpReconciled a owl:DatatypeProperty ; rdfs:label "是否已对账" ; rdfs:domain :GpCaliber ; :physicalColumn "reconciled" ;
+    rdfs:comment "布尔。未对账的样本不许进「确认价值」。" .
+
+
+:LaborCost a owl:Class ; rdfs:label "人工成本两口径" ; :physicalTable "os_labor_cost" ; :primaryKey "sample_id" ;
+    rdfs:comment "3 行 = 实际人工成本 vs 标准工时成本（首期边界 B2 的另一半）。**标准工时成本 ≠ 财务实际成本**：前者是「按工时折算应该花多少」，后者是「账上花了多少」，两者差额本身是结论（效率差），不是误差。" .
+
+:laborSample a owl:ObjectProperty ; rdfs:label "样本" ; rdfs:domain :LaborCost ; :physicalColumn "sample_id" ;
+    :references :Sample ;
+    rdfs:comment "→ Sample.sample_id（一对一）。" .
+
+:laborRateVersion a owl:DatatypeProperty ; rdfs:label "费率版本" ; rdfs:domain :LaborCost ; :physicalColumn "rate_version" ;
+    rdfs:comment "历史计算绑定费率版本；不绑版本，跨期对比会把调价读成效率变化。" .
+
+:actualCost a owl:DatatypeProperty ; rdfs:label "实际人工成本" ; rdfs:domain :LaborCost ; :physicalColumn "actual_cost" ;
+    rdfs:comment "账上口径。" .
+
+:standardCost a owl:DatatypeProperty ; rdfs:label "标准工时成本" ; rdfs:domain :LaborCost ; :physicalColumn "standard_hours_cost" ;
+    rdfs:comment "按标准工时 × 费率折算。" .
+
+
+:ValueRecord a owl:Class ; rdfs:label "价值记录" ; :physicalTable "os_value" ; :primaryKey "value_id" ;
+    rdfs:comment "4 行 = 三个样本的预测价值 + 样本 A 的确认价值。**三层价值绝不加总**：预测是推算，确认是财务签过字的，已验证是客户侧也认了。把三层加成一个「总价值」，是这份方法论里最容易被误用的一条。" .
+
+:valueId a owl:DatatypeProperty ; rdfs:label "价值记录编号" ; rdfs:domain :ValueRecord ; :physicalColumn "value_id" ;
+    rdfs:comment "主键。" .
+
+:valueSample a owl:ObjectProperty ; rdfs:label "样本" ; rdfs:domain :ValueRecord ; :physicalColumn "sample_id" ;
+    :references :Sample ;
+    rdfs:comment "→ Sample.sample_id。" .
+
+:valueTier a owl:DatatypeProperty ; rdfs:label "价值层" ; rdfs:domain :ValueRecord ; :physicalColumn "value_tier" ;
+    rdfs:comment "预测 / 确认 / 已验证。**一层一行，不许跨层加总**。" .
+
+:valueAmount a owl:DatatypeProperty ; rdfs:label "金额" ; rdfs:domain :ValueRecord ; :physicalColumn "amount_rmb" ;
+    rdfs:comment "人民币元。" .
+
+:valueCaliber a owl:DatatypeProperty ; rdfs:label "值怎么来的" ; rdfs:domain :ValueRecord ; :physicalColumn "caliber_zh" ;
+    rdfs:comment "这一层凭什么成立：影子计算 + 基线外推 / 财务 BP 审核通过 / 中心确认。" .
+
+:valueAsOf a owl:DatatypeProperty ; rdfs:label "口径日期" ; rdfs:domain :ValueRecord ; :physicalColumn "as_of_date" ;
+    rdfs:comment "价值是时点的。" .
+
+
+:ValueGap a owl:Class ; rdfs:label "价值缺口" ; :physicalTable "os_value_gap" ; :primaryKey "gap_id" ;
+    rdfs:comment "5 行 = 哪一层价值**没有**，以及为什么没有。**缺失数据不默认为零**（首期边界 B2 末条）：「这层还没成立」与「这层是零」是两件完全不同的事，前者要派活，后者是结论。" .
+
+:gapId a owl:DatatypeProperty ; rdfs:label "缺口编号" ; rdfs:domain :ValueGap ; :physicalColumn "gap_id" ;
+    rdfs:comment "主键。" .
+
+:gapSample a owl:ObjectProperty ; rdfs:label "样本" ; rdfs:domain :ValueGap ; :physicalColumn "sample_id" ;
+    :references :Sample ;
+    rdfs:comment "→ Sample.sample_id。" .
+
+:gapTier a owl:DatatypeProperty ; rdfs:label "缺的是哪层" ; rdfs:domain :ValueGap ; :physicalColumn "value_tier" ;
+    rdfs:comment "预测 / 确认 / 已验证。" .
+
+:gapReason a owl:DatatypeProperty ; rdfs:label "为什么没有" ; rdfs:domain :ValueGap ; :physicalColumn "gap_reason_zh" ;
+    rdfs:comment "必须写原因，并且原因要能指向下一步动作（谁、做什么）。" .
+
+
+:P0Item a owl:Class ; rdfs:label "P0 切片指标" ; :physicalTable "os_p0_item" ; :primaryKey "item_code" ;
+    rdfs:comment "9 行 = X01–X09（流程图：「X01–X09 · 双口径 · 证据链」）。一行 = 一个首期必须做出来的指标，带证据等级（L1/L2/L3）、有没有版本、追不追溯得回去。**P0 切片是范围承诺**：不在这 9 行里的指标，首期不做，别在报告里顺手加一个。" .
+
+:p0Code a owl:DatatypeProperty ; rdfs:label "指标编号" ; rdfs:domain :P0Item ; :physicalColumn "item_code" ;
+    rdfs:comment "主键 X01–X09，与流程图逐字对上。" .
+
+:p0Label a owl:DatatypeProperty ; rdfs:label "指标名称" ; rdfs:domain :P0Item ; :physicalColumn "item_label" ;
+    rdfs:comment "业务名，不是字段名。" .
+
+:p0Level a owl:DatatypeProperty ; rdfs:label "证据等级" ; rdfs:domain :P0Item ; :physicalColumn "level_zh" ;
+    rdfs:comment "L1 原始单据 / L2 系统留痕 / L3 估算或折算。**等级不是分数**：L3 的指标也能用，但必须标明它是折算来的。" .
+
+:p0HasVersion a owl:DatatypeProperty ; rdfs:label "有没有版本" ; rdfs:domain :P0Item ; :physicalColumn "has_version" ;
+    rdfs:comment "布尔。指标定义改过就必须有版本。" .
+
+:p0HasTrace a owl:DatatypeProperty ; rdfs:label "追不追溯得回去" ; rdfs:domain :P0Item ; :physicalColumn "has_trace" ;
+    rdfs:comment "布尔。**追溯不到来源 / 规则 / 版本，就是退出红线 R3**。" .
+
+
+:Redline a owl:Class ; rdfs:label "退出红线" ; :physicalTable "os_redline" ; :primaryKey "redline_id" ;
+    rdfs:comment "6 行 = 流程图上的六条退出红线，逐字。**阈值必须存在**（流程图原话：「退出红线：试点前先定阈值」）：没有阈值的红线只是口号，谁都可以说「还没到那一步」。`basis_zh` 把「文档声明的」与「mock 假设、试点前须 Sponsor 签字确认的」分开——阈值是我给的，不是文档给的，这件事必须写在数据里。" .
+
+:redlineId a owl:DatatypeProperty ; rdfs:label "红线编号" ; rdfs:domain :Redline ; :physicalColumn "redline_id" ;
+    rdfs:comment "主键 R1–R6。" .
+
+:redlineLabel a owl:DatatypeProperty ; rdfs:label "红线内容" ; rdfs:domain :Redline ; :physicalColumn "label_zh" ;
+    rdfs:comment "逐字取自流程图。" .
+
+:redlineThreshold a owl:DatatypeProperty ; rdfs:label "阈值（可读）" ; rdfs:domain :Redline ; :physicalColumn "threshold_zh" ;
+    rdfs:comment "给人读的那一版，含方向与单位。" .
+
+:thresholdKind a owl:DatatypeProperty ; rdfs:label "阈值方向" ; rdfs:domain :Redline ; :physicalColumn "threshold_kind" ;
+    rdfs:comment "max（越小越好）/ min（越大越好）。**方向搞反，红线的判断就整个反了**。" .
+
+:thresholdValue a owl:DatatypeProperty ; rdfs:label "阈值" ; rdfs:domain :Redline ; :physicalColumn "threshold_value" ;
+    rdfs:comment "可比的数。" .
+
+:observedValue a owl:DatatypeProperty ; rdfs:label "实测值" ; rdfs:domain :Redline ; :physicalColumn "observed_value" ;
+    rdfs:comment "as_of 时的实测。" .
+
+:redlineStatus a owl:DatatypeProperty ; rdfs:label "状态" ; rdfs:domain :Redline ; :physicalColumn "status_zh" ;
+    rdfs:comment "未触发 / 已触发。**触发不等于项目立刻停**：触发是「必须有人处理」，停不停是复盘决策门的事。" .
+
+:redlineOwner a owl:DatatypeProperty ; rdfs:label "责任人" ; rdfs:domain :Redline ; :physicalColumn "owner_role" ;
+    rdfs:comment "触发的那条必须有责任人，否则触发没人接。" .
+
+:redlineBasis a owl:DatatypeProperty ; rdfs:label "阈值依据" ; rdfs:domain :Redline ; :physicalColumn "basis_zh" ;
+    rdfs:comment "文档声明的 / mock 假设（试点前须 Sponsor 确认）。**这一列不许空**。" .
+
+
+:Boundary a owl:Class ; rdfs:label "首期边界" ; :physicalTable "os_boundary" ; :primaryKey "boundary_id" ;
+    rdfs:comment "5 行 = 首期不做的事，逐字取自流程图 Out of Scope。**把边界写进库里，而不是只写在方案里**：评审时第一个要问的就是「这个数你是不是顺手也做了」，边界不在数据里，就没人能当场回答。" .
+
+:boundaryId a owl:DatatypeProperty ; rdfs:label "边界编号" ; rdfs:domain :Boundary ; :physicalColumn "boundary_id" ;
+    rdfs:comment "主键 B1–B5。" .
+
+:boundaryLabel a owl:DatatypeProperty ; rdfs:label "边界内容" ; rdfs:domain :Boundary ; :physicalColumn "label_zh" ;
+    rdfs:comment "逐字取自流程图。" .
+
+
+:FeePath a owl:Class ; rdfs:label "复制与付费路径" ; :physicalTable "os_fee" ; :primaryKey "fee_id" ;
+    rdfs:comment "7 行 = 两条复制路径（样板 → 行业包 → 同类企业复制）与四项付费构成（诊断试点 / 平台许可 / 实施集成 / 年度运营）。**它是这件事怎么变成生意的那部分**：只讲方法论不讲付费构成，试点结束就没有下一步。" .
+
+:feeId a owl:DatatypeProperty ; rdfs:label "编号" ; rdfs:domain :FeePath ; :physicalColumn "fee_id" ;
+    rdfs:comment "主键。" .
+
+:feeLabel a owl:DatatypeProperty ; rdfs:label "名称" ; rdfs:domain :FeePath ; :physicalColumn "label_zh" ;
+    rdfs:comment "逐字取自流程图。" .
+
+:feeKind a owl:DatatypeProperty ; rdfs:label "类别" ; rdfs:domain :FeePath ; :physicalColumn "kind_zh" ;
+    rdfs:comment "复制路径 / 付费构成。" .
+
+:feeOrder a owl:DatatypeProperty ; rdfs:label "顺序" ; rdfs:domain :FeePath ; :physicalColumn "order_index" ;
+    rdfs:comment "复制路径有先后（样板 → 行业包 → 复制），付费构成没有。" .
+
+
+:AgentFinding a owl:Class ; rdfs:label "Agent 诊断条目" ; :physicalTable "os_agent_finding" ; :primaryKey "finding_id" ;
+    rdfs:comment "6 行 = Agent 诊断的三分法（流程图：事实 / 假设 / 待核实）。**三者不许混**：把假设写成事实，是这个方法论最贵的错误；把待核实的写成事实，是第二贵的。每一条都带来源，来源为空的那条要么补，要么降到待核实。" .
+
+:findingId a owl:DatatypeProperty ; rdfs:label "编号" ; rdfs:domain :AgentFinding ; :physicalColumn "finding_id" ;
+    rdfs:comment "主键。" .
+
+:findingKind a owl:DatatypeProperty ; rdfs:label "类别" ; rdfs:domain :AgentFinding ; :physicalColumn "kind_zh" ;
+    rdfs:comment "事实 / 假设 / 待核实。" .
+
+:findingStatement a owl:DatatypeProperty ; rdfs:label "结论" ; rdfs:domain :AgentFinding ; :physicalColumn "statement_zh" ;
+    rdfs:comment "一句话说清。" .
+
+:findingSource a owl:DatatypeProperty ; rdfs:label "来源" ; rdfs:domain :AgentFinding ; :physicalColumn "source_zh" ;
+    rdfs:comment "可空。**事实必须有来源**。" .
+
+
+:Opportunity a owl:Class ; rdfs:label "机会诊断判定" ; :physicalTable "dim_os_opportunity" ; :primaryKey "opportunity_id" ;
+    rdfs:comment "1 行 = 流程图开头的判定：OC 69/100 · Red · 暂缓立项。**这一行不是公式的结果，是图给的结果**：流程图没有给出 OC 的组成权重，所以这里存判定、不存计算过程。想让它可解释，下一步是把评估维度加进来——那需要评估方法，不是猜。" .
+
+:opportunityId a owl:DatatypeProperty ; rdfs:label "诊断编号" ; rdfs:domain :Opportunity ; :physicalColumn "opportunity_id" ;
+    rdfs:comment "主键。" .
+
+:opportunityScope a owl:DatatypeProperty ; rdfs:label "诊断范围" ; rdfs:domain :Opportunity ; :physicalColumn "scope_zh" ;
+    rdfs:comment "半导体智能装备 · ESG 战略 OS 首期。" .
+
+:ocScore a owl:DatatypeProperty ; rdfs:label "OC 得分" ; rdfs:domain :Opportunity ; :physicalColumn "score" ;
+    rdfs:comment "69。" .
+
+:ocMax a owl:DatatypeProperty ; rdfs:label "OC 满分" ; rdfs:domain :Opportunity ; :physicalColumn "max_score" ;
+    rdfs:comment "100。分数与满分分开存，是因为「69 分」在满分 100 与满分 200 下含义完全不同。" .
+
+:ocBand a owl:DatatypeProperty ; rdfs:label "色带" ; rdfs:domain :Opportunity ; :physicalColumn "band_zh" ;
+    rdfs:comment "Red。**色带是判定，不是插值**：band 的边界不在这份文档里，所以它是一列文本，不是一个算出来的数。" .
+
+:ocVerdict a owl:DatatypeProperty ; rdfs:label "结论" ; rdfs:domain :Opportunity ; :physicalColumn "verdict_zh" ;
+    rdfs:comment "暂缓立项。四个字比一个分数更能推动动作。" .
+
+:ocAssessedOn a owl:DatatypeProperty ; rdfs:label "判定日期" ; rdfs:domain :Opportunity ; :physicalColumn "assessed_on" ;
+    rdfs:comment "判定是时点的。" .
+
+
+# ================================================ 报表颗粒度的视图类（10 张视图）
+
+:NodeProgress a owl:Class ; rdfs:label "节点进度（报表颗粒度）" ; :physicalTable "v_os_node_progress" ; :primaryKey "node_id" ;
+    rdfs:comment "13 行，一族节点一行。看板上「十三个节点走到哪一步」读的就是这张视图：它把节点、阶段、状态、进度、阻塞原因、责任人拼在同一行，所以分组键是业务文字而不是码值。" .
+
+:progressNodeId a owl:DatatypeProperty ; rdfs:label "节点编号" ; rdfs:domain :NodeProgress ; :physicalColumn "node_id" ;
+    rdfs:comment "主键。" .
+
+:progressNodeLabel a owl:DatatypeProperty ; rdfs:label "节点名称" ; rdfs:domain :NodeProgress ; :physicalColumn "node_label" ;
+    rdfs:comment "流程图节点标签。" .
+
+:nodeDisplay a owl:DatatypeProperty ; rdfs:label "节点与责任人" ; rdfs:domain :NodeProgress ; :physicalColumn "node_display" ;
+    rdfs:comment "「机会诊断 · 战略负责人」——图上显示的那一行字。" .
+
+:progressNodeSublabel a owl:DatatypeProperty ; rdfs:label "节点副标题" ; rdfs:domain :NodeProgress ; :physicalColumn "node_sublabel" ;
+    rdfs:comment "这一步要交出什么。" .
+
+:progressPhaseCode a owl:DatatypeProperty ; rdfs:label "阶段编号" ; rdfs:domain :NodeProgress ; :physicalColumn "phase_code" ;
+    rdfs:comment "01–05 / EX。" .
+
+:phaseDisplay a owl:DatatypeProperty ; rdfs:label "阶段名称" ; rdfs:domain :NodeProgress ; :physicalColumn "phase_display" ;
+    rdfs:comment "「战略与商业 · 01」。**排序用 phase_order，显示用这一列**。" .
+
+:progressPhaseOrder a owl:DatatypeProperty ; rdfs:label "阶段顺序" ; rdfs:domain :NodeProgress ; :physicalColumn "phase_order" ;
+    rdfs:comment "排序键。" .
+
+:progressNodeOrder a owl:DatatypeProperty ; rdfs:label "节点顺序" ; rdfs:domain :NodeProgress ; :physicalColumn "node_order" ;
+    rdfs:comment "流程图的书写顺序。" .
+
+:stateStatus a owl:DatatypeProperty ; rdfs:label "节点状态" ; rdfs:domain :NodeProgress ; :physicalColumn "status_zh" ;
+    rdfs:comment "已完成 / 进行中 / 未开始 / 阻塞。" .
+
+:stateProgress a owl:DatatypeProperty ; rdfs:label "进度百分比" ; rdfs:domain :NodeProgress ; :physicalColumn "progress_pct" ;
+    rdfs:comment "0–100。" .
+
+:stateBlocker a owl:DatatypeProperty ; rdfs:label "阻塞原因" ; rdfs:domain :NodeProgress ; :physicalColumn "blocked_reason" ;
+    rdfs:comment "可空。「为什么停」比「停了多少」重要。" .
+
+:progressAsOf a owl:DatatypeProperty ; rdfs:label "快照日期" ; rdfs:domain :NodeProgress ; :physicalColumn "as_of_date" ;
+    rdfs:comment "这是哪天的状态。" .
+
+:stateOwner a owl:DatatypeProperty ; rdfs:label "责任人角色" ; rdfs:domain :NodeProgress ; :physicalColumn "owner_role" ;
+    rdfs:comment "角色而不是人名。" .
+
+
+:PhaseStatus a owl:Class ; rdfs:label "阶段 × 状态（报表颗粒度）" ; :physicalTable "v_os_phase_status" ; :primaryKey "phase_display, status_zh" ;
+    rdfs:comment "8 行 = 有节点的「阶段 × 状态」组合。**没有节点的格子不补 0**：六阶段 × 四状态共 24 个格子，只出现有节点的 8 个——补 0 会把「这一阶段没有这类节点」画成「这一阶段这类节点为零」。" .
+
+:phaseStatusPhase a owl:DatatypeProperty ; rdfs:label "阶段名称" ; rdfs:domain :PhaseStatus ; :physicalColumn "phase_display" ;
+    rdfs:comment "「战略与商业 · 01」。" .
+
+:phaseStatusOrder a owl:DatatypeProperty ; rdfs:label "阶段顺序" ; rdfs:domain :PhaseStatus ; :physicalColumn "phase_order" ;
+    rdfs:comment "排序键。" .
+
+:phaseStatusStatus a owl:DatatypeProperty ; rdfs:label "节点状态" ; rdfs:domain :PhaseStatus ; :physicalColumn "status_zh" ;
+    rdfs:comment "已完成 / 进行中 / 未开始 / 阻塞。" .
+
+:phaseStatusNodes a owl:DatatypeProperty ; rdfs:label "节点数" ; rdfs:domain :PhaseStatus ; :physicalColumn "n_nodes" ;
+    rdfs:comment "该阶段处于该状态的节点数。" .
+
+
+:GateCheckView a owl:Class ; rdfs:label "门禁检查（报表颗粒度）" ; :physicalTable "v_os_gate_check" ; :primaryKey "gate_label, check_label" ;
+    rdfs:comment "4 行 = DoD 的四项检查。**「未执行」必须能与「通过」并列出现**，否则门禁的红线与绿灯分不开。" .
+
+:gateCheckGate a owl:DatatypeProperty ; rdfs:label "门禁" ; rdfs:domain :GateCheckView ; :physicalColumn "gate_label" ;
+    rdfs:comment "质量门禁 DoD / 复盘决策门。" .
+
+:gateCheckKind a owl:DatatypeProperty ; rdfs:label "门禁类别" ; rdfs:domain :GateCheckView ; :physicalColumn "gate_kind" ;
+    rdfs:comment "质量门禁 / 决策门。" .
+
+:gateCheckLabel a owl:DatatypeProperty ; rdfs:label "检查项" ; rdfs:domain :GateCheckView ; :physicalColumn "check_label" ;
+    rdfs:comment "测试 / 审计 / 权限 / 版本。" .
+
+:gateCheckResult a owl:DatatypeProperty ; rdfs:label "检查结果" ; rdfs:domain :GateCheckView ; :physicalColumn "result_zh" ;
+    rdfs:comment "通过 / 未过 / 未执行。" .
+
+:gateCheckEvidence a owl:DatatypeProperty ; rdfs:label "证据引用" ; rdfs:domain :GateCheckView ; :physicalColumn "evidence_ref" ;
+    rdfs:comment "可复跑的用例或留痕编号。" .
+
+
+:GpBridge a owl:Class ; rdfs:label "双口径桥接（报表颗粒度）" ; :physicalTable "v_os_gp_bridge" ; :primaryKey "sample_display" ;
+    rdfs:comment "3 行 = 一个样本一行：财务口径、管理口径、差额与差额率。**差额是派生列**（管理 − 财务），不独立取整——三个数各自四舍五入再相减，差额会漏出几分钱，而图上注记写着「两者之差」（见 lessons L22）。" .
+
+:gpBridgeSample a owl:DatatypeProperty ; rdfs:label "样本" ; rdfs:domain :GpBridge ; :physicalColumn "sample_display" ;
+    rdfs:comment "「样本 A · 前道设备厂」。" .
+
+:gpBridgeRevenueType a owl:DatatypeProperty ; rdfs:label "收入类型" ; rdfs:domain :GpBridge ; :physicalColumn "revenue_type_zh" ;
+    rdfs:comment "差异几乎都从「哪些算收入」开始。" .
+
+:gpBridgeRuleVersion a owl:DatatypeProperty ; rdfs:label "规则版本" ; rdfs:domain :GpBridge ; :physicalColumn "rule_version" ;
+    rdfs:comment "口径有版本。" .
+
+:gpBridgeFinance a owl:DatatypeProperty ; rdfs:label "财务口径毛利" ; rdfs:domain :GpBridge ; :physicalColumn "finance_gp" ;
+    rdfs:comment "财务确认过的数。" .
+
+:gpBridgeMgmt a owl:DatatypeProperty ; rdfs:label "管理口径毛利" ; rdfs:domain :GpBridge ; :physicalColumn "mgmt_gp" ;
+    rdfs:comment "管理会计口径的数。" .
+
+:gpBridgeDiff a owl:DatatypeProperty ; rdfs:label "差额" ; rdfs:domain :GpBridge ; :physicalColumn "diff_amount" ;
+    rdfs:comment "管理 − 财务（派生列）。" .
+
+:gpBridgeDiffPct a owl:DatatypeProperty ; rdfs:label "差额率" ; rdfs:domain :GpBridge ; :physicalColumn "diff_pct" ;
+    rdfs:comment "差额 ÷ 财务口径，百分比。" .
+
+:gpBridgeReconciled a owl:DatatypeProperty ; rdfs:label "是否已对账" ; rdfs:domain :GpBridge ; :physicalColumn "reconciled" ;
+    rdfs:comment "未对账的样本不许进「确认价值」。" .
+
+:gpBridgeReason a owl:DatatypeProperty ; rdfs:label "差异原因" ; rdfs:domain :GpBridge ; :physicalColumn "diff_reason_zh" ;
+    rdfs:comment "可空。空着不是没有差异，是差异还没解释。" .
+
+
+:LaborView a owl:Class ; rdfs:label "人工成本两口径（报表颗粒度）" ; :physicalTable "v_os_labor" ; :primaryKey "sample_display" ;
+    rdfs:comment "3 行 = 一个样本一行：实际人工成本、标准工时成本、差额。**差额是结论不是误差**：它能被解释成效率差，才算这份数据有用。" .
+
+:laborViewSample a owl:DatatypeProperty ; rdfs:label "样本" ; rdfs:domain :LaborView ; :physicalColumn "sample_display" ;
+    rdfs:comment "「样本 A · 前道设备厂」。" .
+
+:laborViewRateVersion a owl:DatatypeProperty ; rdfs:label "费率版本" ; rdfs:domain :LaborView ; :physicalColumn "rate_version" ;
+    rdfs:comment "历史计算绑定费率版本。" .
+
+:laborViewActual a owl:DatatypeProperty ; rdfs:label "实际人工成本" ; rdfs:domain :LaborView ; :physicalColumn "actual_cost" ;
+    rdfs:comment "账上口径。" .
+
+:laborViewStandard a owl:DatatypeProperty ; rdfs:label "标准工时成本" ; rdfs:domain :LaborView ; :physicalColumn "standard_hours_cost" ;
+    rdfs:comment "按标准工时 × 费率折算。" .
+
+:laborViewDiff a owl:DatatypeProperty ; rdfs:label "差额" ; rdfs:domain :LaborView ; :physicalColumn "diff_amount" ;
+    rdfs:comment "实际 − 标准（派生列）。" .
+
+
+:ValueTierView a owl:Class ; rdfs:label "价值分层（报表颗粒度）" ; :physicalTable "v_os_value_tier" ; :primaryKey "sample_display, value_tier" ;
+    rdfs:comment "4 行 = 真实存在的「样本 × 层」。**三层不许加总**：预测是推算，确认是财务签过字的，已验证是客户也认了。把三层加成一个「总价值」，是这份方法论最容易被误用的一条。" .
+
+:valueTierSample a owl:DatatypeProperty ; rdfs:label "样本" ; rdfs:domain :ValueTierView ; :physicalColumn "sample_display" ;
+    rdfs:comment "「样本 A · 前道设备厂」。" .
+
+:valueTierTier a owl:DatatypeProperty ; rdfs:label "价值层" ; rdfs:domain :ValueTierView ; :physicalColumn "value_tier" ;
+    rdfs:comment "预测 / 确认 / 已验证。" .
+
+:valueTierAmount a owl:DatatypeProperty ; rdfs:label "金额" ; rdfs:domain :ValueTierView ; :physicalColumn "amount_rmb" ;
+    rdfs:comment "人民币元。" .
+
+:valueTierRecords a owl:DatatypeProperty ; rdfs:label "记录数" ; rdfs:domain :ValueTierView ; :physicalColumn "n_records" ;
+    rdfs:comment "该样本该层有几条价值记录。" .
+
+
+:ValueGapView a owl:Class ; rdfs:label "价值缺口（报表颗粒度）" ; :physicalTable "v_os_value_gap" ; :primaryKey "gap_id" ;
+    rdfs:comment "5 行 = 哪一层价值没有、为什么没有。**缺失不默认为零**：这一行的存在就是「这里不是 0，是还没有」。" .
+
+:valueGapId a owl:DatatypeProperty ; rdfs:label "缺口编号" ; rdfs:domain :ValueGapView ; :physicalColumn "gap_id" ;
+    rdfs:comment "主键。" .
+
+:valueGapSample a owl:DatatypeProperty ; rdfs:label "样本" ; rdfs:domain :ValueGapView ; :physicalColumn "sample_display" ;
+    rdfs:comment "「样本 A · 前道设备厂」。" .
+
+:valueGapTier a owl:DatatypeProperty ; rdfs:label "缺的是哪层" ; rdfs:domain :ValueGapView ; :physicalColumn "value_tier" ;
+    rdfs:comment "预测 / 确认 / 已验证。" .
+
+:valueGapDisplay a owl:DatatypeProperty ; rdfs:label "缺口" ; rdfs:domain :ValueGapView ; :physicalColumn "gap_display" ;
+    rdfs:comment "「已验证 · 无此层」。" .
+
+:valueGapReason a owl:DatatypeProperty ; rdfs:label "为什么没有" ; rdfs:domain :ValueGapView ; :physicalColumn "gap_reason_zh" ;
+    rdfs:comment "必须能指向下一步动作。" .
+
+
+:P0Chain a owl:Class ; rdfs:label "P0 证据链（报表颗粒度）" ; :physicalTable "v_os_p0_chain" ; :primaryKey "item_code" ;
+    rdfs:comment "9 行 = X01–X09 各自的证据等级与两个布尔（有没有版本、追不追溯得回去）。**追溯那个布尔就是退出红线 R3 的分子**：追不回去的指标不是「差一点」，是不能用。" .
+
+:p0ChainCode a owl:DatatypeProperty ; rdfs:label "指标编号" ; rdfs:domain :P0Chain ; :physicalColumn "item_code" ;
+    rdfs:comment "X01–X09。" .
+
+:p0ChainDisplay a owl:DatatypeProperty ; rdfs:label "指标" ; rdfs:domain :P0Chain ; :physicalColumn "item_display" ;
+    rdfs:comment "「X02 · 毛利（财务口径）」。" .
+
+:p0ChainLabel a owl:DatatypeProperty ; rdfs:label "指标名称" ; rdfs:domain :P0Chain ; :physicalColumn "item_label" ;
+    rdfs:comment "业务名。" .
+
+:p0ChainLevel a owl:DatatypeProperty ; rdfs:label "证据等级" ; rdfs:domain :P0Chain ; :physicalColumn "level_zh" ;
+    rdfs:comment "L1 / L2 / L3。" .
+
+:p0ChainVersioned a owl:DatatypeProperty ; rdfs:label "有没有版本" ; rdfs:domain :P0Chain ; :physicalColumn "has_version" ;
+    rdfs:comment "布尔。" .
+
+:p0ChainTraced a owl:DatatypeProperty ; rdfs:label "追不追溯得回去" ; rdfs:domain :P0Chain ; :physicalColumn "has_trace" ;
+    rdfs:comment "布尔。" .
+
+
+:RedlineView a owl:Class ; rdfs:label "退出红线（报表颗粒度）" ; :physicalTable "v_os_redline" ; :primaryKey "redline_id" ;
+    rdfs:comment "6 行 = 一条红线一行，带阈值、实测、状态、责任人与阈值依据。**阈值依据这一列不许空**：阈值是我给的就得写「mock 假设」，是文档给的就写「文档声明」。" .
+
+:redlineViewId a owl:DatatypeProperty ; rdfs:label "红线编号" ; rdfs:domain :RedlineView ; :physicalColumn "redline_id" ;
+    rdfs:comment "R1–R6。" .
+
+:redlineViewDisplay a owl:DatatypeProperty ; rdfs:label "红线" ; rdfs:domain :RedlineView ; :physicalColumn "redline_display" ;
+    rdfs:comment "「R2 · 关键指标无法与业务事实对账…」。" .
+
+:redlineViewLabel a owl:DatatypeProperty ; rdfs:label "红线内容" ; rdfs:domain :RedlineView ; :physicalColumn "label_zh" ;
+    rdfs:comment "逐字取自流程图。" .
+
+:redlineViewThreshold a owl:DatatypeProperty ; rdfs:label "阈值（可读）" ; rdfs:domain :RedlineView ; :physicalColumn "threshold_zh" ;
+    rdfs:comment "含方向与单位。" .
+
+:redlineViewThresholdKind a owl:DatatypeProperty ; rdfs:label "阈值方向" ; rdfs:domain :RedlineView ; :physicalColumn "threshold_kind" ;
+    rdfs:comment "max（越小越好）/ min（越大越好）。" .
+
+:redlineViewThresholdValue a owl:DatatypeProperty ; rdfs:label "阈值" ; rdfs:domain :RedlineView ; :physicalColumn "threshold_value" ;
+    rdfs:comment "可比的数。" .
+
+:redlineViewObserved a owl:DatatypeProperty ; rdfs:label "实测值" ; rdfs:domain :RedlineView ; :physicalColumn "observed_value" ;
+    rdfs:comment "as_of 时的实测。" .
+
+:redlineViewStatus a owl:DatatypeProperty ; rdfs:label "状态" ; rdfs:domain :RedlineView ; :physicalColumn "status_zh" ;
+    rdfs:comment "未触发 / 已触发。" .
+
+:redlineViewOwner a owl:DatatypeProperty ; rdfs:label "责任人" ; rdfs:domain :RedlineView ; :physicalColumn "owner_role" ;
+    rdfs:comment "触发的那条必须有责任人。" .
+
+:redlineViewBasis a owl:DatatypeProperty ; rdfs:label "阈值依据" ; rdfs:domain :RedlineView ; :physicalColumn "basis_zh" ;
+    rdfs:comment "文档声明 / mock 假设（试点前须 Sponsor 确认）。" .
+
+
+:OpportunityView a owl:Class ; rdfs:label "机会诊断（报表颗粒度）" ; :physicalTable "v_os_opportunity" ; :primaryKey "opportunity_id" ;
+    rdfs:comment "1 行 = 流程图开头那个判定。`score_pct` 是派生列（得分 ÷ 满分），但 **band 不是插值来的**：色带边界不在这份文档里，所以它是一列文本。" .
+
+:opportunityViewId a owl:DatatypeProperty ; rdfs:label "诊断编号" ; rdfs:domain :OpportunityView ; :physicalColumn "opportunity_id" ;
+    rdfs:comment "主键。" .
+
+:opportunityViewScope a owl:DatatypeProperty ; rdfs:label "诊断范围" ; rdfs:domain :OpportunityView ; :physicalColumn "scope_zh" ;
+    rdfs:comment "半导体智能装备 · ESG 战略 OS 首期。" .
+
+:opportunityViewScore a owl:DatatypeProperty ; rdfs:label "OC 得分" ; rdfs:domain :OpportunityView ; :physicalColumn "score" ;
+    rdfs:comment "69。" .
+
+:opportunityViewMax a owl:DatatypeProperty ; rdfs:label "OC 满分" ; rdfs:domain :OpportunityView ; :physicalColumn "max_score" ;
+    rdfs:comment "100。" .
+
+:opportunityViewPct a owl:DatatypeProperty ; rdfs:label "OC 得分率" ; rdfs:domain :OpportunityView ; :physicalColumn "score_pct" ;
+    rdfs:comment "得分 ÷ 满分，百分比（派生列）。" .
+
+:opportunityViewBand a owl:DatatypeProperty ; rdfs:label "色带" ; rdfs:domain :OpportunityView ; :physicalColumn "band_zh" ;
+    rdfs:comment "Red。**判定，不是插值**。" .
+
+:opportunityViewVerdict a owl:DatatypeProperty ; rdfs:label "结论" ; rdfs:domain :OpportunityView ; :physicalColumn "verdict_zh" ;
+    rdfs:comment "暂缓立项。" .
+
+:opportunityViewOn a owl:DatatypeProperty ; rdfs:label "判定日期" ; rdfs:domain :OpportunityView ; :physicalColumn "assessed_on" ;
+    rdfs:comment "判定是时点的。" .
+

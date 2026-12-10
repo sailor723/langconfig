@@ -390,6 +390,30 @@
         "superseded_by": "",
         "url": "",
         "version": 1
+      },
+      {
+        "enabled": true,
+        "key": "cream_pilot",
+        "kind": "customer",
+        "label": "烘焙稀奶油扩品卖进",
+        "latest": true,
+        "note": "registered by add_ontology_builder.py",
+        "profile": "cream_pilot/cream_pilot_settings.json",
+        "superseded_by": "",
+        "url": "",
+        "version": 1
+      },
+      {
+        "enabled": true,
+        "key": "esg_os_v1",
+        "kind": "trial",
+        "label": "ESG 战略 OS 项目经营（半导体智能装备）",
+        "latest": true,
+        "note": "registered by ontology_register",
+        "profile": "esg_os_v1/esg_os_v1_settings.json",
+        "superseded_by": "",
+        "url": "",
+        "version": 1
       }
     ],
     "python": "",

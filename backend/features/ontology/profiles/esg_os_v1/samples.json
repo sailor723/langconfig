@@ -1,0 +1,127 @@
+{
+  "_doc": "esg_os_v1 的前门问题集。每个问题都是对外的承诺：点它必须有答案，或者**按名拒绝**。value 一律来自第二条路线（手写 SQL 直查库，见 route），不是本管线自己的输出——否则门禁只证明「它还返回它以前返回的东西」。",
+  "samples": [
+    {
+      "question": "机会诊断多少分",
+      "expect": {
+        "metric": "ocScore",
+        "value": "69",
+        "route": "SELECT sum(score) FROM dim_os_opportunity"
+      },
+      "_why": "流程图给的判定：OC 69/100 · Red · 暂缓立项。判定是判定，不是公式。"
+    },
+    {
+      "question": "机会诊断得分率是多少",
+      "expect": {
+        "metric": "ocScorePct",
+        "value": "69.0",
+        "route": "SELECT round(100.0*sum(score)/sum(max_score),2) FROM dim_os_opportunity"
+      },
+      "_why": "得分率 = 判定得分 ÷ 满分。它是率，不是色带：Red 的分界不在文档里。"
+    },
+    {
+      "question": "一共有几个流程节点",
+      "expect": {
+        "metric": "nodeCount",
+        "value": "13",
+        "route": "SELECT count(*) FROM os_node"
+      },
+      "_why": "13 个节点逐字取自流程图；它是所有「走到哪一步」的分母。"
+    },
+    {
+      "question": "完成了几步",
+      "expect": {
+        "metric": "completedNodeCount",
+        "value": "8",
+        "route": "SELECT count(*) FROM os_node_state WHERE status_zh = '已完成'"
+      },
+      "_why": "已完成节点数。与「进行中」之和 = 节点总数，D3 门禁复算。"
+    },
+    {
+      "question": "几个节点卡住了",
+      "expect": {
+        "metric": "blockedNodeCount",
+        "value": "5",
+        "route": "SELECT count(*) FROM os_node_state WHERE blocked_reason IS NOT NULL"
+      },
+      "_why": "**带阻塞原因的**才算卡点。一个不带原因的「进行中」，多半是没人认领。"
+    },
+    {
+      "question": "一共几个阶段",
+      "expect": {
+        "metric": "phaseCount",
+        "value": "6",
+        "route": "SELECT count(*) FROM os_phase"
+      },
+      "_why": "5 个业务阶段 + 治理与决策。治理与决策横跨全程，不是第五阶段之后的一段时间。"
+    },
+    {
+      "question": "门禁过了几项",
+      "expect": {
+        "metric": "dodPassedCount",
+        "value": "4",
+        "route": "SELECT count(*) FROM os_gate_check WHERE result_zh = '通过'"
+      },
+      "_why": "DoD 四项检查。**四项是「与」不是「或」**：任何一项未过就是未过。"
+    },
+    {
+      "question": "触发了几个红线",
+      "expect": {
+        "metric": "redlineTriggeredCount",
+        "value": "3",
+        "route": "SELECT count(*) FROM os_redline WHERE status_zh = '已触发'"
+      },
+      "_why": "已触发不等于项目立刻停：触发是「必须有人处理」，停不停是复盘决策门的事。"
+    },
+    {
+      "question": "毛利一共差多少",
+      "expect": {
+        "metric": "gpDiffTotal",
+        "value": "465000.0",
+        "route": "SELECT sum(mgmt_gp - finance_gp) FROM os_gp_caliber"
+      },
+      "_why": "管理口径 − 财务口径。差额是派生量，从视图的派生列读，不在指标里再减一次。"
+    },
+    {
+      "question": "几个样本没对上",
+      "expect": {
+        "metric": "unreconciledSampleCount",
+        "value": "1",
+        "route": "SELECT count(*) FROM os_gp_caliber WHERE NOT reconciled"
+      },
+      "_why": "这个计数大于零，就是退出红线「差异不可解释」的实测值——不是形容词。"
+    },
+    {
+      "question": "预测价值多少",
+      "expect": {
+        "metric": "valuePredictedTotal",
+        "value": "5310000.0",
+        "route": "SELECT sum(amount_rmb) FROM os_value WHERE value_tier = '预测'"
+      },
+      "_why": "预测层是影子计算 + 基线外推，它包含尚未确认的部分。"
+    },
+    {
+      "question": "首期不做什么",
+      "expect": {
+        "metric": "boundaryCount",
+        "value": "5",
+        "route": "SELECT count(*) FROM os_boundary"
+      },
+      "_why": "首期边界五条，逐字取自流程图。边界要能被数出来，否则只是一句口头承诺。"
+    },
+    {
+      "question": "三层价值加总一共多少",
+      "expect": {
+        "refused_by_name": "三层价值加总"
+      },
+      "_why": "**这个问题本身就是错的**：预测包含确认、确认包含已验证，相加等于把同一笔钱数三遍。按名拒绝而不是返回一个大数——返回大数的那版看板，下周就会有人在会上引用它。"
+    },
+    {
+      "question": "OC 的分项得分是多少",
+      "expect": {
+        "refused_by_name": "机会诊断分项得分"
+      },
+      "_why": "流程图只给了判定，没给组成与权重。按名拒绝，好过编一套权重——编出来的分项看起来合理，但无法追溯，而那正是退出红线要拦的东西。"
+    }
+  ]
+}
