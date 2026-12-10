@@ -855,3 +855,211 @@
     :unit "分（0–100）" ;
     :source "ESG-D8" ;
     :refusalReason "治理得分按名拒绝（D8）。两层理由，任一层单独成立就够：①**没有评估**——本版治理 8 条主张的证据数为 0（55 份文书配额已全部用于社会维度，v_document_budget.documents_remaining = 0），拿不到证据的评分项无法换算成分数，能算出来的只有 0，而 0 会被读成「治理不行」，那是一个我们**没有**做过的断言；②**权重不在手上**——即使有证据，主题分需要三块权重（政策 25% / 行动 40% / 结果 35%）与 Coverage 乘数，二者只存在于 360° Watch 分册（2024 v2.3）的**图**里，Coverage 的 band 边界未公布。所以治理在本版的正确表述是「未评估」，并附上「8 条主张、0 条有证据」这组可查的数。" .
+
+
+# ================================================================ KPI：实测 · 目标 · 差距
+#
+# 语义照 sunhing 那套执行看板（dim_kpi.target + LOWER_IS_BETTER + is_met/status），但两处故意不同：
+#   · 差距方向归一化（正数 = 未达标），否则「事故率」与「满意度」画同一根轴必然读反；
+#   · 未实测单独一档，不并进「未达标」——把没测说成表现差，是最容易犯也最贵的错。
+# 派生量（状态 / 差距 / 达成分）都在视图 v_kpi_status 里算，指标只做聚合（lessons L22）。
+
+:kpiTargetByClaim a owl:DatatypeProperty ; rdfs:label "KPI 目标值" ;
+    :askedAs "KPI 目标值", "每个 KPI 的目标", "目标是多少" ;
+    :domain :KpiStatus ;
+    :aggregate "sum" ; :formula "target_value" ; :groupBy :kstName ; :orderBy "kpi_name_zh" ;
+    :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "按 KPI 各自单位（每格一行：一个主张一个期间）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status.target_value —— 目标来自**公司目标**，不是外部标准。没有目标的行不出现在分组里，而不是出现 0。" .
+
+:kpiActualByClaim a owl:DatatypeProperty ; rdfs:label "KPI 实测值" ;
+    :askedAs "KPI 实测值", "每个 KPI 实际多少", "实测多少" ;
+    :domain :KpiStatus ;
+    :aggregate "sum" ; :formula "measured_value" ; :groupBy :kstName ; :orderBy "kpi_name_zh" ;
+    :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "按 KPI 各自单位（每格一行）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status.measured_value —— **只写目标没有实测的那条在这里是 NULL**：SUM 跳过 NULL，所以它不出现在分组里，而不是变成 0。" .
+
+:kpiGapToTargetByClaim a owl:DatatypeProperty ; rdfs:label "距达标差距" ;
+    :askedAs "距达标差距", "离目标还差多少", "差距多少" ;
+    :domain :KpiStatus ;
+    :aggregate "sum" ; :formula "gap_to_target" ; :groupBy :kstName ; :orderBy "kpi_name_zh" ;
+    :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "按 KPI 各自单位；**正数 = 未达标，零或负数 = 已达标**" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status.gap_to_target —— 方向归一化后的差距：越低越好的（事故率）与越高越好的（满意度）放在同一根轴上读。NULL = 没实测，算不出来。" .
+
+:kpiScoreByClaim a owl:DatatypeProperty ; rdfs:label "KPI 达成分" ;
+    :askedAs "KPI 达成分", "KPI 得分", "达成率多少" ;
+    :domain :KpiStatus ;
+    :aggregate "sum" ; :formula "score" ; :groupBy :kstName ; :orderBy "kpi_name_zh" ;
+    :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "分（0–100，100 = 刚好达标，封顶 100）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status.score —— 照 sunhing 的 calc_score 口径：实际 ÷ 目标（越低越好取倒数），封顶 100。**封顶是有意的**：超额完成不该让一个 KPI 的分盖过另一个 KPI 的缺口。" .
+
+:kpiStatusSplit a owl:DatatypeProperty ; rdfs:label "KPI 按判定状态" ;
+    :askedAs "KPI 按判定状态", "KPI 达标了吗", "哪些 KPI 没达标", "几个 KPI 未实测" ;
+    :domain :KpiStatus ;
+    :aggregate "count" ; :groupBy :kstStatus ;
+    :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "个（按状态分组；三档互斥且穷尽）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status.status_zh —— 已达标 / 未达标 / 未实测。**「未实测」必须是一档独立状态**：它既不是达标也不是不达标。" .
+
+:standardKpiByState a owl:DatatypeProperty ; rdfs:label "标准 KPI 按数据状态" ;
+    :askedAs "标准 KPI 按数据状态", "哪些 KPI 缺数据", "标准里有多少能算" ;
+    :domain :KpiStandard ;
+    :aggregate "count" ; :groupBy :kpiDataState ;
+    :grain :KpiStandard ; :universe :KpiStandard ;
+    :unit "个（按 可算 / 可加 / 缺数据 分组）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_standard —— 三态分布。**这三档就是「标准 vs 我们」的差距本身**，不是完成度评分。" .
+
+:standardKpiByTheme a owl:DatatypeProperty ; rdfs:label "标准 KPI 按主题" ;
+    :askedAs "标准 KPI 按主题", "每个主题几个 KPI" ;
+    :domain :KpiStandard ;
+    :aggregate "count" ; :groupBy :kpiTheme ;
+    :grain :KpiStandard ; :universe :KpiStandard ;
+    :unit "个（按问卷 LAB600 的四个主题分组）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_standard —— 与问卷四个选项一一对应，用来核对标准覆盖到哪些主题。" .
+
+:standardKpiLedger a owl:DatatypeProperty ; rdfs:label "标准 KPI 逐条" ;
+    :askedAs "标准 KPI 逐条", "标准要求哪些 KPI" ;
+    :domain :KpiStandard ;
+    :aggregate "count" ; :groupBy :stdKpiName ;
+    :grain :KpiStandard ; :universe :KpiStandard ;
+    :unit "个（按 KPI 名称分组，一行一条）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_standard —— 标准 KPI 逐条列出（13 行）。看板的台账与报告的表都读它。" .
+
+:kpiWithThresholdCount a owl:DatatypeProperty ; rdfs:label "有数值门槛的 KPI 数" ;
+    :askedAs "有数值门槛的 KPI 数", "几个 KPI 有目标" ;
+    :domain :KpiStandard ;
+    :aggregate "count" ; :where :KpiThresholded ;
+    :grain :KpiStandard ; :universe :KpiStandard ;
+    :unit "个（threshold_kind ≠ none 的 KPI 计数）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_standard —— 13 条标准 KPI 里只有 3 条有数值门槛（满意度下限、培训小时下限、LTIFR 上限）。**其余是「要报」不是「要达到」**——所以本板不给所有 KPI 画同一条标准线。" .
+
+:KpiThresholded rdfs:subClassOf :KpiStandard ;
+    :physicalPredicate "threshold_kind <> 'none'" .
+
+:trainedOnDEI a owl:DatatypeProperty ; rdfs:label "DE&I 受训人数" ;
+    :askedAs "DE&I 受训人数", "反歧视培训覆盖多少人", "多元平等包容培训多少人" ;
+    :domain :TrainingProgramWorkforce ;
+    :aggregate "sum" ; :formula "trained_count" ; :where :DeiTrainingRow ;
+    :grain :TrainingProgramWorkforce ; :universe :TrainingProgramWorkforce ;
+    :unit "人（DEI_TRAINING 的受训人数，含员工与承包商）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_training_by_program_workforce —— 问卷 LAB600 的 DE&I 主题点名要报「受训人数（反歧视 / DE&I）」。**数据一直在库里，只是没声明**：这是本轮把「可加」补成「可算」的第一条。" .
+
+:DeiTrainingRow rdfs:subClassOf :TrainingProgramWorkforce ;
+    :physicalPredicate "program_code = 'DEI_TRAINING'" .
+
+:kpiRecordCount a owl:DatatypeProperty ; rdfs:label "有 KPI 记录的主张数" ;
+    :askedAs "有 KPI 记录的主张数", "几个 KPI 有记录" ;
+    :domain :KpiStatus ;
+    :aggregate "count" ; :grain :KpiStatus ; :universe :KpiStatus ;
+    :unit "个（有 KPI 记录的 主张 × 期间 计数）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_status —— 3 行。**它是各状态计数之和的对照值**：已达标 + 未达标 + 未实测 必须等于它，门禁复算这条等式。" .
+
+
+
+# ================================================================ 月度复查 & 改进建议
+#
+# 用户定的顺序：**标准 → 目标 → 差距 → 建议（每条挂一个指标）→ 下个月按同一套指标复查**。
+# 所以「建议」不是散文，是一张表，每条必须有 moves_metric；「复查」也不是重新编一套数，
+# 而是同一条 KPI 的下一个月。
+
+:kpiMonthlyActual a owl:DatatypeProperty ; rdfs:label "KPI 月度实测（按 KPI）" ;
+    :askedAs "KPI 月度实测", "每个月的 KPI 实测值", "KPI 按月走势" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "measured_value" ; :groupBy :kmName ; :timeBucket "month" ;
+    :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "按 KPI 各自单位（行 = 月，列 = KPI）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month.measured_value —— 按月给实测值。**下个月复查就是把它再取一次**：同一张表、同一口径、只是多了一个月。整月未采集的那条在这里是 NULL，不是 0。" .
+
+:kpiMonthlyGap a owl:DatatypeProperty ; rdfs:label "KPI 月度距达标差距" ;
+    :askedAs "KPI 月度距达标差距", "每个月的差距", "差距按月" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "gap_to_target" ; :groupBy :kmName ; :timeBucket "month" ;
+    :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "按 KPI 各自单位；正数 = 未达标，NULL = 没实测" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month.gap_to_target —— 差距按月：方向已归一化，所以「事故率还差 0.60」与「满意度还差 4.00」可以并排看趋势。**复查要看的正是这个数在不在收窄**。" .
+
+:kpiMonthlyStatus a owl:DatatypeProperty ; rdfs:label "KPI 月度判定" ;
+    :askedAs "KPI 月度判定", "每个月达标了没", "月度状态" ;
+    :domain :KpiMonth ;
+    :aggregate "count" ; :groupBy :kmStatus, :kmName ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "个（月 × KPI × 状态）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month.status_zh —— 月 × KPI 的判定。一眼看出「哪个月开始不达标」以及「有没有某个 KPI 整年未实测」。" .
+
+:kpiMonthCount a owl:DatatypeProperty ; rdfs:label "KPI 月度记录数" ;
+    :askedAs "KPI 月度记录数", "几个月有记录" ;
+    :domain :KpiMonth ;
+    :aggregate "count" ; :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "行（KPI × 月）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month —— 36 行 = 3 个 KPI × 12 个月。它是月度分组的对照值。" .
+
+:actionCount a owl:DatatypeProperty ; rdfs:label "改进建议条数" ;
+    :askedAs "改进建议条数", "几条建议" ;
+    :domain :KpiAction ;
+    :aggregate "count" ; :grain :KpiAction ; :universe :KpiAction ;
+    :unit "条（建议计数）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_action —— 4 条，每条挂一个指标。**条数不是成绩**：四条建议覆盖三个 KPI，其中两条是补数据而不是改管理。" .
+
+:actionLedger a owl:DatatypeProperty ; rdfs:label "改进建议逐条" ;
+    :askedAs "改进建议逐条", "每条建议是什么" ;
+    :domain :KpiAction ;
+    :aggregate "count" ; :groupBy :actLabel ;
+    :grain :KpiAction ; :universe :KpiAction ;
+    :unit "条（按建议内容分组，一行一条）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_action —— 建议逐条列出。台账里的「推动哪个指标」与「复核证据」两列，就是下个月复查的检查清单。" .
+
+:actionByMetric a owl:DatatypeProperty ; rdfs:label "改进建议按所推动的指标" ;
+    :askedAs "改进建议按所推动的指标", "每条建议动哪个指标" ;
+    :domain :KpiAction ;
+    :aggregate "count" ; :groupBy :actMetric ;
+    :grain :KpiAction ; :universe :KpiAction ;
+    :unit "条（按 moves_metric 分组）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: dim_kpi_action.moves_metric —— 建议按它推动的指标分组。**这是「建议能不能被证伪」的检验**：挂在指标上的建议，下个月能看出动没动；挂不上的，永远只能靠汇报。" .
+
+:ltifrMonthly a owl:DatatypeProperty ; rdfs:label "LTIFR 月度实测" ;
+    :askedAs "LTIFR 月度实测", "事故率按月", "LTIFR 走势" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "measured_value" ; :where :LtifrMonth ;
+    :timeBucket "month" ; :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "次/百万工时（越低越好；目标 2.50）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month —— 只取 LTIFR 这一条，按月给。**一个面板一个刻度**：事故率与满意度量级差三十倍，画同一根轴上必然有一条贴地。" .
+
+:satisfactionMonthly a owl:DatatypeProperty ; rdfs:label "员工满意度月度实测" ;
+    :askedAs "员工满意度月度实测", "满意度按月", "满意度走势" ;
+    :domain :KpiMonth ;
+    :aggregate "sum" ; :formula "measured_value" ; :where :SatisfactionMonth ;
+    :timeBucket "month" ; :timeColumn "month_id" ;
+    :grain :KpiMonth ; :universe :KpiMonth ;
+    :unit "百分比（越高越好；目标 75）" ;
+    :source "ESG-KPI" ;
+    :businessDescription "table: v_kpi_month —— 只取员工满意度这一条，按月给。从 64.0 一路升到 71.0，仍低于 75 的目标：**趋势在收窄，但还没到线**——这正是下个月复查要盯的形态。" .
+
+:LtifrMonth rdfs:subClassOf :KpiMonth ;
+    :physicalPredicate "kpi_code = 'hs_ltifr'" .
+:SatisfactionMonth rdfs:subClassOf :KpiMonth ;
+    :physicalPredicate "kpi_code = 'wc_satisfaction'" .
