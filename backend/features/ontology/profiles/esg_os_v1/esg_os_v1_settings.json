@@ -5,11 +5,11 @@
   "ontology_dir": "ontology",
   "overlay": "metrics_ext.ttl",
   "dsn": {
-    "host": "127.0.0.1",
-    "port": 5433,
+    "host": "${ONTOLOGY_DB_HOST:-127.0.0.1}",
+    "port": "${ONTOLOGY_DB_PORT:-5433}",
     "dbname": "esg_labor",
-    "user": "langconfig",
-    "password": "langconfig_dev"
+    "user": "${ONTOLOGY_DB_USER:-langconfig}",
+    "password": "${ONTOLOGY_DB_PASSWORD:-langconfig_dev}"
   },
   "guard": {
     "enabled": true,

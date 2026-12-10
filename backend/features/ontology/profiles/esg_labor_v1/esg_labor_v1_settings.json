@@ -7,10 +7,10 @@
   "_dsn_note": "用仓库自己的 ONTOLOGY_DB_* 约定（.env 里已设为 host=127.0.0.1 / port=5433）。不要写 ${ESG_DB_*:-…}：dsn.py 的规则是「平台变量优先于声明里的默认值」，而本机 shell 里有 PGPORT=5432，会盖掉 ${ESG_DB_PORT:-5433} 这个默认值，静默连到 5432 上那台没有 langconfig 角色的 Postgres。具名变量 ONTOLOGY_DB_PORT 在 os.environ 里存在，优先级最高，绕得开这个坑。另外 dsn 块里的键会被原样传给 psycopg2.connect，所以说明只能写在这里，不能写在 dsn 里面。",
   "dsn": {
     "host": "${ONTOLOGY_DB_HOST:-127.0.0.1}",
-    "port": "${ONTOLOGY_DB_PORT:-5432}",
-    "user": "${ONTOLOGY_DB_USER}",
-    "password": "${ONTOLOGY_DB_PASSWORD}",
-    "dbname": "esg_labor"
+    "port": "${ONTOLOGY_DB_PORT:-5433}",
+    "dbname": "esg_labor",
+    "user": "${ONTOLOGY_DB_USER:-langconfig}",
+    "password": "${ONTOLOGY_DB_PASSWORD:-langconfig_dev}"
   },
   "guard": {
     "enabled": true,

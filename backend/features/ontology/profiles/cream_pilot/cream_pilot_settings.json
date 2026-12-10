@@ -8,7 +8,7 @@
     "port": "${ONTOLOGY_DB_PORT:-5433}",
     "dbname": "cream_pilot",
     "user": "${ONTOLOGY_DB_USER:-langconfig}",
-    "password": "${CREAM_PILOT_DB_PASSWORD}"
+    "password": "${ONTOLOGY_DB_PASSWORD:-langconfig_dev}"
   },
   "guard": {
     "enabled": true,
