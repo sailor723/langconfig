@@ -539,3 +539,18 @@
 
 :tpwWorkforceLabel a owl:DatatypeProperty ; rdfs:label "员别（中文，培训矩阵）" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "workforce_label_zh" ;
     rdfs:comment "员工 / 承包商，物化在 v_training_by_program_workforce。培训矩阵的列标签读它。" .
+
+:claimTypeZh a owl:DatatypeProperty ; rdfs:label "主张类型（中文）" ; rdfs:domain :Claim ; :physicalColumn "claim_type_zh" ;
+    rdfs:comment "政策 / 行动 / KPI 披露。**显示键物化在表里**：码值 policy / action / kpi 不进任何面向读者的文字（lessons L14）。" .
+
+:questionDisplay a owl:DatatypeProperty ; rdfs:label "题目（题号 · 名称）" ; rdfs:domain :Question ; :physicalColumn "question_display" ;
+    rdfs:comment "「LAB313xs · 劳工与人权措施」。看板与报告的分组键读它：只给题号读者要背代码，只给名称又对不上问卷。" .
+
+:outpOutcomeZh a owl:DatatypeProperty ; rdfs:label "审核结果（中文）" ; rdfs:domain :ClaimOutcome ; :physicalColumn "outcome_zh" ;
+    rdfs:comment "已得分 / 未得分。码值 credited / not_credited 不上面。" .
+
+:outpQuestionDisplay a owl:DatatypeProperty ; rdfs:label "题目（题号 · 名称）" ; rdfs:domain :ClaimOutcome ; :physicalColumn "question_display" ;
+    rdfs:comment "题目的显示键，物化在 v_claim_outcome（与 :questionDisplay 同源，不同类各声明一次）。" .
+
+:outpClaimTypeZh a owl:DatatypeProperty ; rdfs:label "主张类型（中文）" ; rdfs:domain :ClaimOutcome ; :physicalColumn "claim_type_zh" ;
+    rdfs:comment "政策 / 行动 / KPI 披露，物化在 v_claim_outcome。" .

@@ -288,14 +288,14 @@
 
 :requiredClaimsByType a owl:DatatypeProperty ; rdfs:label "应申报评分项数按类型" ;
     :askedAs "应申报评分项数按类型", "政策行动KPI各几个" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimType ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimTypeZh ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按类型分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim —— 按 claim_type 分组：policy 4 / action 12 / kpi 4，合计 20 = requiredClaims。" .
 
 :creditedClaimsByType a owl:DatatypeProperty ; rdfs:label "已得分评分项数按类型" ;
     :askedAs "已得分评分项数按类型", "哪类主张得分多" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :where :CreditedClaim ; :groupBy :claimType ;
+    :aggregate "count" ; :where :CreditedClaim ; :groupBy :claimTypeZh ;
     :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按类型分组）" ;
     :source "ESG-D3", "ESG-D7" ;
@@ -344,7 +344,7 @@
 
 :claimsByQuestion a owl:DatatypeProperty ; rdfs:label "可得分评分项按题目" ;
     :askedAs "可得分评分项按题目", "每道题几个主张" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimQuestionCode ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :questionDisplay ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim —— 按 question_code 分组：LAB313xs 12 / LAB100xs 4 / LAB600xs 4，合计 20。**这张图就是范围的最具体形态**：一行一题、条数是该题的可勾选项数。" .
@@ -361,7 +361,7 @@
 
 :claimsByQuestionType a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 类型）" ;
     :askedAs "评分项数（题目 × 类型）", "每道题各类主张多少" ; rdfs:domain :ClaimOutcome ;
-    :aggregate "count" ; :groupBy :outpQuestionCode, :outpClaimType ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay, :outpClaimTypeZh ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目与类型分组）" ;
     :source "ESG-D1", "ESG-D3" ;
@@ -369,14 +369,14 @@
 
 :claimsByOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（得分状态）" ;
     :askedAs "评分项数（得分状态）", "得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
-    :aggregate "count" ; :groupBy :outpOutcome ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpOutcomeZh ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按审核结果分组）" ;
     :source "ESG-D3" ;
     :businessDescription "table: v_claim_outcome —— credited 12 / not_credited 8。它是「一次二分流」的右端。" .
 
 :creditedByQuestion a owl:DatatypeProperty ; rdfs:label "已得分评分项数按题目" ;
     :askedAs "已得分评分项数按题目", "每题得分几条" ; rdfs:domain :ClaimOutcome ;
-    :aggregate "count" ; :where :CreditedOutcome ; :groupBy :outpQuestionCode ;
+    :aggregate "count" ; :where :CreditedOutcome ; :groupBy :outpQuestionDisplay ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D3" ;
@@ -384,7 +384,7 @@
 
 :pendingByQuestion a owl:DatatypeProperty ; rdfs:label "应申报评分项数按题目" ;
     :askedAs "应申报评分项数按题目", "每题几条" ; rdfs:domain :ClaimOutcome ;
-    :aggregate "count" ; :groupBy :outpQuestionCode ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay ; :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: v_claim_outcome —— LAB313xs 12 / LAB100xs 4 / LAB600xs 4。**Bubble 的 size 通道**（气泡大小＝题量），与 creditedByQuestion 同一维度，所以两个数可以直接配对。" .
@@ -392,7 +392,7 @@
 :creditRateByQuestion a owl:DatatypeProperty ; rdfs:label "评分项得分率按题目" ;
     :askedAs "评分项得分率按题目", "每题得分率" ; rdfs:domain :ClaimOutcome ;
     :aggregate "ratio_of_sums" ; :numerator :creditedByQuestion ; :denominator :pendingByQuestion ;
-    :scale "100.0" ; :groupBy :outpQuestionCode ;
+    :scale "100.0" ; :groupBy :outpQuestionDisplay ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "百分比（已按 :scale 100.0 放大）" ;
     :source "ESG-D3" ;
@@ -400,7 +400,7 @@
 
 :claimsByQuestionOutcome a owl:DatatypeProperty ; rdfs:label "评分项数（题目 × 得分状态）" ;
     :askedAs "评分项数（题目 × 得分状态）", "每题得分和未得分各多少" ; rdfs:domain :ClaimOutcome ;
-    :aggregate "count" ; :groupBy :outpQuestionCode, :outpOutcome ;
+    :aggregate "count" ; :groupBy :outpQuestionDisplay, :outpOutcomeZh ;
     :grain :ClaimOutcome ; :universe :ClaimOutcome ;
     :unit "条（评分项计数，按题目与审核结果分组）" ;
     :source "ESG-D1", "ESG-D3" ;

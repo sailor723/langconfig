@@ -5,10 +5,26 @@
   "subtitle": "小企业版问卷 ｜ 社会（S）类已评估 ｜ 环境（E）与治理（G）未纳入计分 ｜ 政策逐项去向与站点落地 ｜ 按名拒绝的数在正文里点名",
   "footer": "本报告每个数字都来自库里数出来的结果，不含手打数字。红线门限值写在看板上（逐条标注了「文档给定」与「本次假设」），本报告只给本期实测值，不复制门限——门限复制两处，迟早会漂。",
   "kpis": [
-    {"metric": "claimCreditRate", "label": "主张得分率", "note": "已得分主张 ÷ 全部必答主张"},
-    {"metric": "policyEffectiveRate", "label": "政策要求通过率", "note": "按「政策 × 站点」逐格判定"},
-    {"metric": "siteCoverage", "label": "站点覆盖率", "note": "已覆盖的政策站点槽位 ÷ 全部槽位"},
-    {"metric": "trainingCoverage", "label": "健康与安全培训覆盖", "note": "分母含承包商"}
+    {
+      "metric": "claimCreditRate",
+      "label": "主张得分率",
+      "note": "已得分主张 ÷ 全部必答主张"
+    },
+    {
+      "metric": "policyEffectiveRate",
+      "label": "政策要求通过率",
+      "note": "按「政策 × 站点」逐格判定"
+    },
+    {
+      "metric": "siteCoverage",
+      "label": "站点覆盖率",
+      "note": "已覆盖的政策站点槽位 ÷ 全部槽位"
+    },
+    {
+      "metric": "trainingCoverage",
+      "label": "健康与安全培训覆盖",
+      "note": "分母含承包商"
+    }
   ],
   "sections": [
     {
@@ -21,14 +37,20 @@
         {
           "kind": "table",
           "metric": "requiredClaimsByType",
-          "columns": ["主张类型", "条数"],
+          "columns": [
+            "主张类型",
+            "条数"
+          ],
           "hide_value": false,
           "note": "政策 / 行动 / KPI 三段，合计等于应申报评分项数。这张表就是工作量本身：主张逐条数出来，不是按题估。"
         },
         {
           "kind": "table",
           "metric": "claimsByQuestion",
-          "columns": ["题目编号", "该题的主张数"],
+          "columns": [
+            "题目",
+            "该题的主张数"
+          ],
           "hide_value": false,
           "note": "一行一题，条数是该题的可勾选项数（已排除「不适用」「尚未监测」这类逃生选项）。"
         },
@@ -48,14 +70,20 @@
         {
           "kind": "table",
           "metric": "claimsByOutcome",
-          "columns": ["得分状态", "主张数"],
+          "columns": [
+            "得分状态",
+            "主张数"
+          ],
           "hide_value": false,
           "note": "各状态之和必须等于应申报评分项数。这条等式由看板复核，报告只呈现它。"
         },
         {
           "kind": "table",
           "metric": "creditedClaimsByType",
-          "columns": ["主张类型", "已得分条数"],
+          "columns": [
+            "主张类型",
+            "已得分条数"
+          ],
           "hide_value": false,
           "note": "按类型看已得分：政策、行动、KPI 三段的缺口不同，对应的改进动作也不同（补文件、补执行、补实测值）。"
         },
@@ -66,7 +94,10 @@
         {
           "kind": "table",
           "metric": "creditRateByQuestion",
-          "columns": ["题目编号", "该题得分率"],
+          "columns": [
+            "题目编号",
+            "该题得分率"
+          ],
           "hide_value": false,
           "note": "率不可跨题相加，所以这里给的是逐题的率，不是合计。合计只有一处，在上面。"
         }
@@ -82,14 +113,21 @@
         {
           "kind": "table",
           "metric": "policyCellsByResult",
-          "columns": ["格子结果", "格数"],
+          "columns": [
+            "格子结果",
+            "格数"
+          ],
           "hide_value": false,
           "note": "结果互斥且穷尽，合计等于格子总数。这张表回答的是「掉在哪一关」，不是「掉了多少」。"
         },
         {
           "kind": "table",
           "metric": "policyCellsByTopicResult",
-          "columns": ["政策主题", "结果", "格数"],
+          "columns": [
+            "政策主题",
+            "结果",
+            "格数"
+          ],
           "hide_value": false,
           "note": "政策 × 结果的交叉：每项政策的去向集中在这一张表里，比逐条读散文快。"
         },
@@ -100,7 +138,10 @@
         {
           "kind": "table",
           "metric": "policyEffectiveRateByTopic",
-          "columns": ["政策主题", "该政策通过率"],
+          "columns": [
+            "政策主题",
+            "该政策通过率"
+          ],
           "hide_value": false,
           "note": "每项政策的通过率单独给：把它们平均成「政策通过率」，会把「某项全挂」与「各项各挂一半」读成同一件事。"
         }
@@ -116,7 +157,11 @@
         {
           "kind": "table",
           "metric": "policyEffectiveByTopicSite",
-          "columns": ["政策主题", "站点", "判定"],
+          "columns": [
+            "政策主题",
+            "站点",
+            "判定"
+          ],
           "hide_value": false,
           "note": "矩阵读法：空白不是缺数据，是缺口——那些空格正是站点复查要问的东西。"
         },
@@ -136,7 +181,10 @@
         {
           "kind": "table",
           "metric": "workforceByType",
-          "columns": ["员别", "编制人数"],
+          "columns": [
+            "员别",
+            "编制人数"
+          ],
           "hide_value": false,
           "note": "按员别分组，合计等于编制总人数。分母只有一处来源，所有「按人算」的率都走它。"
         },
@@ -147,14 +195,22 @@
         {
           "kind": "table",
           "metric": "trainedByProgramWorkforce",
-          "columns": ["培训/评估程序", "员别", "受训人数"],
+          "columns": [
+            "培训/评估程序",
+            "员别",
+            "受训人数"
+          ],
           "hide_value": false,
           "note": "程序 × 员别的交叉：这里能看出某个程序是「没做」还是「只做了一半人」。"
         },
         {
           "kind": "table",
           "metric": "untrainedByProgramWorkforce",
-          "columns": ["培训/评估程序", "员别", "缺口人数"],
+          "columns": [
+            "培训/评估程序",
+            "员别",
+            "缺口人数"
+          ],
           "hide_value": false,
           "note": "缺口 = 应训 − 受训。承包商整列数值相同，说明是系统性缺口而不是偶发遗漏。"
         },
@@ -191,14 +247,22 @@
         {
           "kind": "table",
           "metric": "govClaimsByIssue",
-          "columns": ["治理小议题", "主张数"],
+          "columns": [
+            "治理小议题",
+            "主张数"
+          ],
           "hide_value": false,
           "note": "问卷的治理题混混装了反腐败与信息安全两组小议题；分不开就会把「信息安全管理差」读成「反腐败差」。"
         },
         {
           "kind": "table",
           "metric": "govClaimReview",
-          "columns": ["题目", "小议题", "主张", "记录数"],
+          "columns": [
+            "题目",
+            "小议题",
+            "主张",
+            "记录数"
+          ],
           "hide_value": false,
           "note": "逐条台账。切分依据是选项编号——它同时是台账里的来源编号，所以筛选条件与来源是同一串字符，可以逐字复核。"
         },
