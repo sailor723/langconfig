@@ -152,6 +152,77 @@
         "route": "SELECT documents_remaining FROM v_document_budget"
       },
       "_why": "0。文件库 55/55 已顶满。减法发生在视图里（v_document_budget），不是指标里的常量运算——常量减聚合不是聚合。"
+    },
+    {
+      "question": "治理建了几条评分项",
+      "expect": {
+        "metric": "govClaimsModeled",
+        "value": "8",
+        "tol": null,
+        "route": "SELECT count(*) FROM v_gov_claim_review",
+        "_why": "FBP100xs 3 行选项 − 1 逃生行 = 2；FB330xs 8 行选项 − Other actions − No actions yet = 6。这个 8 是从 sheet 的选项列数出来的，不是从主张表数出来的。"
+      }
+    },
+    {
+      "question": "治理有几条没有证据",
+      "expect": {
+        "metric": "govClaimsWithoutEvidence",
+        "value": "8",
+        "route": "SELECT count(*) FROM v_gov_claim_review WHERE evidence_status_zh = '无证据'",
+        "_why": "8 条全部无证据 = 治理「未评估」的可查证据。根因是文书配额 55/55 已满，见 documentCap 与 documentsRemaining。"
+      }
+    },
+    {
+      "question": "治理评了几条",
+      "expect": {
+        "metric": "claimsGovCount",
+        "value": "0",
+        "route": "SELECT count(*) FROM dim_claim WHERE is_required AND claim_id LIKE ANY (ARRAY['fbp100%','fb330%'])",
+        "_why": "8 条建模、0 条计入。这个 0 是「未评估」的准确写法，不是「治理 0 分」。"
+      }
+    },
+    {
+      "question": "反腐败几条信息安全几条",
+      "expect": {
+        "metric": "govClaimsByIssue",
+        "route": "SELECT issue_zh, count(*) FROM v_gov_claim_review GROUP BY 1",
+        "_why": "各 4 条。切分依据是 option_code（同时是 :source 锚点），不是主观归类。"
+      }
+    },
+    {
+      "question": "治理评分项逐条台账",
+      "expect": {
+        "metric": "govClaimReview",
+        "route": "SELECT issue_zh || ' / ' || claim_name_zh || ' / ' || evidence_status_zh, count(*) FROM v_gov_claim_review GROUP BY issue_zh, claim_name_zh, evidence_status_zh",
+        "_why": "8 行逐条台账，一行一条，证据状态全为「无证据」。"
+      }
+    },
+    {
+      "question": "文件数量上限是多少",
+      "expect": {
+        "metric": "documentCap",
+        "value": "55",
+        "route": "SELECT document_cap FROM dim_assessment_budget",
+        "_why": "评分表给定的事实，不是我们的设定。治理之所以未评估，根子在这个数与 documentsRemaining。"
+      }
+    },
+    {
+      "question": "承包商占全员比例",
+      "expect": {
+        "metric": "contractorShare",
+        "value": "23.08",
+        "route": "SELECT round(100.0 * sum(CASE WHEN workforce_type='contractor' THEN headcount ELSE 0 END) / sum(headcount), 2) FROM dim_workforce",
+        "_why": "60 ÷ 260。这个数曾是注记里手打的 23.08%，现已改为引用指标。",
+        "tolerance": 0.005
+      }
+    },
+    {
+      "question": "治理得几分",
+      "expect": {
+        "refused_by_name": "govScore",
+        "_why": "按名拒绝：没有评估（8 条证据全无）＋权重与 Coverage band 未公布。能算的只有 0，而 0 是「治理不行」这个我们没做过的断言。",
+        "_note": "这条样本的作用是让拒绝本身可测：拒绝必须发生在按名这一层，而不是算出一个 0。"
+      }
     }
   ]
 }

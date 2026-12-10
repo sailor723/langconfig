@@ -196,8 +196,8 @@
     :references :Program ;
     rdfs:comment "→ Program.program_code，**可空**：政策类与 KPI 类主张没有培训程序" .
 
-:isRequired a owl:DatatypeProperty ; rdfs:label "是否必答" ; rdfs:domain :Claim ; :physicalColumn "is_required" ;
-    rdfs:comment "20 行全为 true。保留这一列是为了将来区分「可选加分项」与「必答项」时不改结构" .
+:isRequired a owl:DatatypeProperty ; rdfs:label "是否计入计分总体" ; rdfs:domain :Claim ; :physicalColumn "is_required" ;
+    rdfs:comment "28 行中 20 行为 true、8 行为 false。**这一列只有一个含义：这条主张是否进入本次评估的计分总体。** 它是所有率的固定分母（requiredClaims = count WHERE is_required），不是「问卷上这题是不是必答」——那是问卷的事，不是评估范围的事。8 条 false 全部是治理（G）两题的主张：建了、但一份治理文书都提交不了（55 份文书配额已被社会维度用完），所以不计入。**注意它与 dim_theme.is_in_scope 是两个独立信号、当前一致**：is_in_scope 描述主题是否在范围内，is_required 描述单条主张是否计分；后者是逐条刻度，将来要把治理的某一条纳入计分，只需翻这一条，不必翻整个主题。" .
 
 
 # ================================================================ 属性：Document（dim_document，7 列）
@@ -503,6 +503,27 @@
 :tpwHeadcount a owl:DatatypeProperty ; rdfs:label "应训人数" ; rdfs:domain :TrainingProgramWorkforce ; :physicalColumn "headcount" ;
     rdfs:comment "员工 200、承包商 60。同程序下两个员别共用这两个分母" .
 
+
+:GovClaimReview a owl:Class ; rdfs:label "治理评分项台账" ;
+    :physicalTable "v_gov_claim_review" ; :primaryKey "claim_id" ;
+    rdfs:comment "8 行 = 治理（G）两道题（FBP100xs 伦理政策 / FB330xs 伦理措施）的可计分选项，两题各 2 + 6 条。**这一张表存在的理由有两个**：①`dim_claim` 没有「小议题」列，而两道题各自混装「反腐败」与「信息安全」，不把切分依据落成一列，任何按题号过滤的指标都会把两类混进同一个分子；②把「8 条主张里有没有一条有证据」算成一列，于是「未评估」有出处，不是一句自述。本视图由 gen_esg_labor.py 从 option_code 派生（option_code 同时是 ontology 的 :source 锚点，所以过滤条件与来源是同一个字符串）。全部 8 行 is_required=false —— 建了、但没进本次计分总体。" .
+
+:gcrClaim a owl:ObjectProperty ; rdfs:label "治理评分项" ; rdfs:domain :GovClaimReview ; :physicalColumn "claim_id" ; :references :Claim ;
+    rdfs:comment "→ Claim.claim_id，主键" .
+:gcrQuestionCode a owl:DatatypeProperty ; rdfs:label "所属治理题目" ; rdfs:domain :GovClaimReview ; :physicalColumn "question_code" ;
+    rdfs:comment "FBP100xs（伦理政策）或 FB330xs（伦理措施）" .
+:gcrOptionCode a owl:DatatypeProperty ; rdfs:label "选项编号" ; rdfs:domain :GovClaimReview ; :physicalColumn "option_code" ;
+    rdfs:comment "**小议题的唯一切分依据**：FBP100#opt-01 / FB330#opt-01..03 = 反腐败；FBP100#opt-02 / FB330#opt-04..06 = 信息安全" .
+:gcrClaimNameZh a owl:DatatypeProperty ; rdfs:label "评分项名称" ; rdfs:domain :GovClaimReview ; :physicalColumn "claim_name_zh" ;
+    rdfs:comment "报表与明细表的行标签" .
+:gcrClaimType a owl:DatatypeProperty ; rdfs:label "评分项类型" ; rdfs:domain :GovClaimReview ; :physicalColumn "claim_type" ;
+    rdfs:comment "policy 2 条 / action 6 条（题干分别是「是否有政策」与「是否有措施」）" .
+:gcrIsRequired a owl:DatatypeProperty ; rdfs:label "是否计入计分总体" ; rdfs:domain :GovClaimReview ; :physicalColumn "is_required" ;
+    rdfs:comment "8 行全为 false：主张建了，但因文书配额 55/55 已被 S 用完，不计入本次计分总体" .
+:gcrIssueZh a owl:DatatypeProperty ; rdfs:label "治理小议题" ; rdfs:domain :GovClaimReview ; :physicalColumn "issue_zh" ;
+    rdfs:comment "反腐败 4 条 / 信息安全 4 条 —— 按 option_code 派生，是 dim_claim 缺失的那个维度" .
+:gcrEvidenceStatusZh a owl:DatatypeProperty ; rdfs:label "证据状态" ; rdfs:domain :GovClaimReview ; :physicalColumn "evidence_status_zh" ;
+    rdfs:comment "有证据 / 无证据。8 行全为「无证据」，所以 G 的结论是「未评估」，不是「0 分」" .
 
 :PolicyTopic a owl:Class ; rdfs:label "政策主题" ; :physicalTable "v_policy_topic" ; :primaryKey "claim_id" ;
     rdfs:comment "4 行 = 劳工与人权主题下的四项政策（健康与安全 / 工作条件 / 职业发展与培训 / 多元平等包容）。**它存在的理由只有一个：让「有几项政策」成为可编译的数**。没有它，简介里写「四项政策 × 两个站点」时，那个「四」只能是手打的中文数字，范围一变就静默变错。" .

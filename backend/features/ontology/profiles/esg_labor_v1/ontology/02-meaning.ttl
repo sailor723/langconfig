@@ -81,7 +81,7 @@
 
 :Claim
     :grain "一行 = 问卷上的一个勾选项，即一个可得分主张。本库 20 行 = LAB100 4 条政策主题 + LAB313 12 条命名行动 + LAB600 4 类 KPI 披露。" ;
-    :definition "**本层的核心对象。** 20 行，每行是一个能被回答「是/否」并在「是」时必须给出证据的格子。它的得分状态**不是一列**：`dim_claim` 里没有 is_credited。状态由 `evidence_rule` 声明的规则 + 证据链 + 文件时效 + 程序完整性 + KPI 实测值共同判定（D3/D6），工具层的 `v_claim_status` 是那条判定的编译产物，不是事实来源。存一列 is_credited 等于把答案写进题目。" ;
+    :definition "**本层的核心对象。** 28 行（其中 20 行计入计分总体：社会 S 的 LAB100 / LAB313 / LAB600；8 行是治理 G 的 FBP100xs / FB330xs，建了但不计分，见 isRequired 的口径），每行是一个能被回答「是/否」并在「是」时必须给出证据的格子。它的得分状态**不是一列**：`dim_claim` 里没有 is_credited。状态由 `evidence_rule` 声明的规则 + 证据链 + 文件时效 + 程序完整性 + KPI 实测值共同判定（D3/D6），工具层的 `v_claim_status` 是那条判定的编译产物，不是事实来源。存一列 is_credited 等于把答案写进题目。" ;
     :businessDescription "四种 evidence_rule 对应四类不同的举证责任：`page_locator`（有页码引证即可）、`complete_training_record`（还要课程名与课时）、`complete_risk_assessment`（还要定期复核与纠正计划）、`measured_kpi`（要实测值而非仅目标）。**规则是声明的，不是写死在 SQL 里**——改规则改声明，不改代码。20 条主张里 12 条应得分、8 条应不得分，8 条各有各的失败理由（P1–P8），没有一条是「随便扣分」。" ;
     :source "ESG-D1", "ESG-D3", "ESG-D6", "ESG-D7" .
 

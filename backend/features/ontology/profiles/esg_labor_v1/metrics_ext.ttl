@@ -43,15 +43,19 @@
 #
 # 时效阈值只有一个地方：这里。`DATE '2018-12-09'` = as_of(2026-12-09) − 8 年（D6）。
 # 改政策时效＝改这一个字面量，全库所有政策判定跟着动。
+:RequiredClaim rdfs:subClassOf :Claim ;
+    :physicalPredicate "is_required" .
+
 :CreditedClaim rdfs:subClassOf :Claim ;
-    :physicalPredicate """(
+    :physicalPredicate """( dim_claim.is_required AND (
         ( dim_claim.claim_type = 'policy'
           AND EXISTS (SELECT 1 FROM fact_evidence_link l
                       JOIN dim_document d ON d.document_id = l.document_id
                       WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL
                         AND d.is_published AND d.issued_on >= DATE '2018-12-09')
           AND EXISTS (SELECT 1 FROM fact_policy fp
-                      WHERE fp.claim_id = dim_claim.claim_id AND fp.has_objectives) )
+                      WHERE fp.claim_id = dim_claim.claim_id
+                        AND (fp.has_objectives OR fp.has_quant_target)) )
      OR ( dim_claim.claim_type = 'kpi'
           AND EXISTS (SELECT 1 FROM fact_kpi k
                       WHERE k.claim_id = dim_claim.claim_id AND k.is_measured) )
@@ -73,19 +77,20 @@
           AND EXISTS (SELECT 1 FROM dim_program p
                       WHERE p.program_code = dim_claim.evidence_program
                         AND p.has_periodic_review AND p.has_action_plan) )
-    )""" .
+    ) )""" .
 
 # 政策的窄概念：只留下「已得分且确实是政策类」的主张。用于站点覆盖率的分母因子。
 :CreditedPolicyClaim rdfs:subClassOf :Claim ;
-    :physicalPredicate """(
+    :physicalPredicate """( dim_claim.is_required AND (
         dim_claim.claim_type = 'policy'
         AND EXISTS (SELECT 1 FROM fact_evidence_link l
                     JOIN dim_document d ON d.document_id = l.document_id
                     WHERE l.claim_id = dim_claim.claim_id AND l.page_no IS NOT NULL
                       AND d.is_published AND d.issued_on >= DATE '2018-12-09')
         AND EXISTS (SELECT 1 FROM fact_policy fp
-                    WHERE fp.claim_id = dim_claim.claim_id AND fp.has_objectives)
-    )""" .
+                    WHERE fp.claim_id = dim_claim.claim_id
+                        AND (fp.has_objectives OR fp.has_quant_target))
+    ) )""" .
 
 # 有页码引证的证据（对照：无页码的那条引证不得分）
 :HsTrainingDelivery rdfs:subClassOf :TrainingDelivery ;
@@ -108,7 +113,7 @@
 # =========================================================== ① 计数类：主张、证据、文件
 :requiredClaims a owl:DatatypeProperty ; rdfs:label "应申报评分项数" ;
     :askedAs "应申报评分项数", "必答主张数", "要几个主张", "一共多少个主张" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，范围 0–20）" ;
     :source "ESG-D1", "LAB100#opt-01..04", "LAB313#opt-01..12", "LAB600#opt-01..04" ;
     :businessDescription "table: dim_claim —— is_required 的 20 行 = LAB100 4 条政策 + LAB313 12 条行动 + LAB600 4 类 KPI。**它是所有率的固定分母**（D3 的精神：分子换集合，分母不动）。" .
@@ -141,6 +146,13 @@
     :unit "份（distinct document 计数，上限 55）" ;
     :source "ESG-D3" ;
     :businessDescription "table: dim_document —— 55 份 = 评分表规定的每次评估上限。**distinct document 口径**，不是引证口径（D3）。" .
+
+:documentCap a owl:DatatypeProperty ; rdfs:label "文件数量上限" ;
+    :askedAs "文件数量上限", "能传几份文件", "文件配额上限" ; rdfs:domain :DocumentBudget ;
+    :aggregate "sum" ; :formula "document_cap" ; :grain :DocumentBudget ; :universe :DocumentBudget ;
+    :unit "份（评分表规定的单次评估上限）" ;
+    :source "ESG-D3" ;
+    :businessDescription "table: v_document_budget.document_cap —— 55。**它是评分表给定的事实，不是我们的设定**，所以它必须是一个可编译的数而不是散文里的「五十五份」：这个上限一旦变了，所有关于「配额用完」的说明都要跟着变，而只有引用它才跟得上。治理维度之所以是「未评估」，根子就在这个数与 documentsRemaining 上。" .
 
 :documentsRemaining a owl:DatatypeProperty ; rdfs:label "剩余文件配额" ;
     :askedAs "剩余文件配额", "还能传几份", "文件预算" ; rdfs:domain :DocumentBudget ;
@@ -232,6 +244,14 @@
     :unit "百分比（已按 :scale 100.0 放大）" ;
     :source "ESG-D5" ;
     :businessDescription "table: v_hs_training_coverage —— 200 ÷ 260 = 76.92%。**含承包商**（D5）。若把分母换成只算员工（200），同一批记录就是 100.00% —— 差 23.08 个百分点，全在分母口径上。这一条是本切片最重要的诚实：分母口径必须显式可见，不能藏在一个聚合里。" .
+:contractorShare a owl:DatatypeProperty ; rdfs:label "承包商占比" ;
+    :askedAs "承包商占比", "承包商多少人占比", "承包商占全员比例" ; rdfs:domain :Workforce ;
+    :aggregate "ratio_of_sums" ; :numerator :contractorHeadcount ; :denominator :workforceHeadcount ;
+    :scale "100.0" ; :grain :Workforce ; :universe :Workforce ;
+    :unit "百分比（已按 :scale 100.0 放大）" ;
+    :source "ESG-D5" ;
+    :businessDescription "table: dim_workforce —— 60 ÷ 260 = 23.08%。**它存在的理由是「别把这个数手打进散文」**：承包商占比曾是注记里手写的 23.08% 与 26.32%，数据一改就静默变错。分子分母同在 Workforce 这一个 grain 上，所以这个率是合法可编译的；跨 grain 的比率（如按人头摊覆盖率）仍然按名拒绝（见 :coverageByHeadcount）。" .
+
 :trainedHeadcount a owl:DatatypeProperty ; rdfs:label "受训人数" ;
     :askedAs "受训人数", "培训了多少人" ; rdfs:domain :TrainingDelivery ;
     :aggregate "sum" ; :formula "trained_count" ; :where :HsTrainingDelivery ; :grain :TrainingDelivery ; :universe :TrainingDelivery ;
@@ -268,7 +288,7 @@
 
 :requiredClaimsByType a owl:DatatypeProperty ; rdfs:label "应申报评分项数按类型" ;
     :askedAs "应申报评分项数按类型", "政策行动KPI各几个" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :groupBy :claimType ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimType ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按类型分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim —— 按 claim_type 分组：policy 4 / action 12 / kpi 4，合计 20 = requiredClaims。" .
@@ -324,7 +344,7 @@
 
 :claimsByQuestion a owl:DatatypeProperty ; rdfs:label "可得分评分项按题目" ;
     :askedAs "可得分评分项按题目", "每道题几个主张" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :groupBy :claimQuestionCode ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :claimQuestionCode ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按题目分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_claim —— 按 question_code 分组：LAB313xs 12 / LAB100xs 4 / LAB600xs 4，合计 20。**这张图就是范围的最具体形态**：一行一题、条数是该题的可勾选项数。" .
@@ -528,13 +548,13 @@
 # 注意 **0 与「没纳入范围」不是同一件事**：本版 E 与 G 各 0 条，含义是「未评估」，
 # 不是「评了 0 分」。下面的 :refusalReason 与面板注记都把这条说清。
 :EnvThemeClaim rdfs:subClassOf :Claim ;
-    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'E')" .
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'E') AND dim_claim.is_required" .
 
 :GovThemeClaim rdfs:subClassOf :Claim ;
-    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'G')" .
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'G') AND dim_claim.is_required" .
 
 :SocThemeClaim rdfs:subClassOf :Claim ;
-    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'S')" .
+    :physicalPredicate "EXISTS (SELECT 1 FROM dim_question q JOIN dim_theme t ON t.theme_id = q.theme_id WHERE q.question_code = dim_claim.question_code AND t.esg_category = 'S') AND dim_claim.is_required" .
 
 :claimsEnvCount a owl:DatatypeProperty ; rdfs:label "环境类评分项数" ;
     :askedAs "环境类评分项数", "环境评了几条" ; rdfs:domain :Claim ;
@@ -548,18 +568,18 @@
     :aggregate "count" ; :where :GovThemeClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（治理类评分项计数）" ;
     :source "ESG-D1" ;
-    :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条**。治理那两道题（FBP100 反腐败与信息管理、FB330 伦理措施与举报程序）一条主张都没有建。同样：0 是「未评估」，不是「表现好」。" .
+    :businessDescription "table: dim_claim × dim_question × dim_theme —— **0 条计入计分总体**。注意这句话的准确含义：治理那两道题（FBP100 伦理政策、FB330 伦理措施）的 8 条主张**是建了的**（govClaimsModeled = 8，逐条见 govClaimReview），只是 is_required 全为 false，因为 55 份文书配额已被社会维度用完，一份治理文书都提交不了。所以治理是「建模了、没评」，与环境「没建模」不同：环境 0 条是没建，治理 0 条是建了不计分。两者在面板上都读作未评估，但可查的出处不同。" .
 
 :claimsSocCount a owl:DatatypeProperty ; rdfs:label "社会类评分项数" ;
     :askedAs "社会类评分项数", "社会评了几条" ; rdfs:domain :Claim ;
     :aggregate "count" ; :where :SocThemeClaim ; :grain :Claim ; :universe :Claim ;
     :unit "条（社会类评分项计数）" ;
     :source "ESG-D1" ;
-    :businessDescription "table: dim_claim × dim_question × dim_theme —— 20 条，即本版全部主张。**三类加起来 = requiredClaims**，所以 E 与 G 的 0 是被数出来的，不是被省略的。" .
+    :businessDescription "table: dim_claim × dim_question × dim_theme —— 20 条，即本版全部主张。**三类加起来 = requiredClaims = 20**，所以 E 与 G 的 0 是被数出来的，不是被省略的。注意三者的 0 出处不同：环境是「没建模」，治理是「建模了 8 条但不计入计分总体」（见 govClaimsModeled）。" .
 
 :claimsByEsgCategory a owl:DatatypeProperty ; rdfs:label "评分项数按 ESG 分类" ;
     :askedAs "评分项数按 ESG 分类", "三类各几条" ; rdfs:domain :Claim ;
-    :aggregate "count" ; :groupBy :themeEsgCategory ; :grain :Claim ; :universe :Claim ;
+    :aggregate "count" ; :where :RequiredClaim ; :groupBy :themeEsgCategory ; :grain :Claim ; :universe :Claim ;
     :unit "条（评分项计数，按 ESG 分类分组）" ;
     :source "ESG-D1" ;
     :businessDescription "table: dim_question → dim_theme.esg_category —— 只返回有主张的那一类（S 20）。**E 与 G 不会以「0」出现，而是缺席**——这一点很重要：分组只对存在的行分组，而「没有行」与「值为 0」在图上必须分开画，所以看板另用 claimsEnvCount / claimsGovCount 两个单值卡片把缺席显式化。" .
@@ -779,3 +799,59 @@
     :unit "项（政策要求项计数）" ;
     :source "ESG-D2", "ESG-D3", "ESG-D6" ;
     :businessDescription "table: v_policy_coverage_reason —— 漏斗第 6 关的计数。" .
+
+# ============================================ ⑪ 治理（G）：建了 8 条，一条都没有评
+#
+# 这一节只回答一个问题，但必须回答得能被查：
+#   **治理评了几条？** —— 建了 8 条，其中计入计分总体 0 条。
+#
+# 「0 条计入」既不是「表现好」，也不是「没建模」。原因是文书配额：小企业版评分表给的
+# 文件上限是 55 份（dim_assessment_budget.document_cap），社会（S）维度把 55 份全用完了
+# （v_document_budget.documents_remaining = 0），所以本版**一份治理文书都提交不了**。
+# 没有文书 → 8 条主张一条都拿不到证据 → 治理结论只能是「未评估」。
+#
+# ⚠️ 不要说成「治理 0 分」：0 分是一个断言（这家公司治理不行），而事实是本版没有评估它。
+#    两者的差别就是 :govScore 的 :refusalReason 存在的理由。
+#
+# 小议题的切分依据只有 option_code —— 它同时是 :source 锚点，所以「过滤条件」与「来源」
+# 是同一个字符串，可以逐字复核（见 01-structure.ttl :gcrOptionCode）。
+:GovClaimWithoutEvidence rdfs:subClassOf :GovClaimReview ;
+    :physicalPredicate "evidence_status_zh = '无证据'" .
+
+
+:govClaimsModeled a owl:DatatypeProperty ; rdfs:label "治理评分项建模数" ;
+    :askedAs "治理评分项建模数", "治理建了几条", "治理有几条主张" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数）" ;
+    :source "ESG-D1", "FBP100#opt-01", "FBP100#opt-02", "FB330#opt-01..06" ;
+    :businessDescription "table: v_gov_claim_review —— 8 条 = FBP100xs 2 条（反腐败政策、负责任信息管理政策）+ FB330xs 6 条（敏感交易审批、反腐败培训、腐败举报、第三方数据保护、信息安全培训、信息安全举报）。**这个数回答的是「治理建了几条」，不是「治理评了几条」**：后者是 claimsGovCount = 0。两题都混装反腐败与信息安全，所以另有一条按小议题分组的指标。" .
+
+:govClaimsWithoutEvidence a owl:DatatypeProperty ; rdfs:label "治理无证据评分项数" ;
+    :askedAs "治理无证据评分项数", "治理有几条没有证据", "治理缺多少证据" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :where :GovClaimWithoutEvidence ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数）" ;
+    :source "ESG-D1", "ESG-D8", "v_document_budget" ;
+    :businessDescription "table: v_gov_claim_review —— 8 条，全部无证据。**这个 8 就是「未评估」的证据**：不是我们忘了写治理，而是 55 份文书配额已被社会维度用完（v_document_budget.documents_remaining = 0），一份治理文书都提交不了。它与 govClaimsModeled 现在同为 8，但两者相等是**这一版的事实**，不是恒等式——配额一旦有余量，这个数就会下降而建模数不变。" .
+
+:govClaimsByIssue a owl:DatatypeProperty ; rdfs:label "治理评分项按小议题" ;
+    :askedAs "治理评分项按小议题", "反腐败几条信息安全几条", "治理小议题分布" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :groupBy :gcrIssueZh ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数，按小议题分组）" ;
+    :source "ESG-D1", "FBP100#opt-01", "FB330#opt-01..03", "FBP100#opt-02", "FB330#opt-04..06" ;
+    :businessDescription "table: v_gov_claim_review —— 反腐败 4 条（FBP100#opt-01 + FB330#opt-01/02/03）、信息安全 4 条（FBP100#opt-02 + FB330#opt-04/05/06）。**这张分组图是本板唯一能说清「治理问的是两件事」的地方**：题干把它们混装在同一道题里，按题号过滤只会得到 2 和 6 两个数，看不出反腐与信息安全各占一半。" .
+
+:govClaimReview a owl:DatatypeProperty ; rdfs:label "治理评分项逐条台账" ;
+    :askedAs "治理评分项逐条台账", "治理八条各自什么状态" ; rdfs:domain :GovClaimReview ;
+    :aggregate "count" ; :groupBy :gcrIssueZh, :gcrClaimNameZh, :gcrEvidenceStatusZh ;
+    :grain :GovClaimReview ; :universe :GovClaimReview ;
+    :unit "条（治理评分项计数，一行一条）" ;
+    :source "ESG-D1", "ESG-D8" ;
+    :businessDescription "table: v_gov_claim_review —— 8 行，一行一条主张：反腐败 4 行、信息安全 4 行，证据状态全为「无证据」。**这 8 行必须逐条列出，不能只在句子里说「八条」**：中文数字与手写阿拉伯数字一样是手打数，而「哪 8 条」正是审计要问的第一句话。计数列恒为 1（一行一条），看板声明 hide_value，不把它印出来当噪音。" .
+
+:govScore a owl:DatatypeProperty ; rdfs:label "治理得分" ;
+    :askedAs "治理得分", "治理多少分", "G 得几分", "治理评分" ; rdfs:domain :Theme ;
+    :unit "分（0–100）" ;
+    :source "ESG-D8" ;
+    :refusalReason "治理得分按名拒绝（D8）。两层理由，任一层单独成立就够：①**没有评估**——本版治理 8 条主张的证据数为 0（55 份文书配额已全部用于社会维度，v_document_budget.documents_remaining = 0），拿不到证据的评分项无法换算成分数，能算出来的只有 0，而 0 会被读成「治理不行」，那是一个我们**没有**做过的断言；②**权重不在手上**——即使有证据，主题分需要三块权重（政策 25% / 行动 40% / 结果 35%）与 Coverage 乘数，二者只存在于 360° Watch 分册（2024 v2.3）的**图**里，Coverage 的 band 边界未公布。所以治理在本版的正确表述是「未评估」，并附上「8 条主张、0 条有证据」这组可查的数。" .
