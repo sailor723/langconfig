@@ -48,3 +48,14 @@ lays out. Column names below refer to the rows a metric returns: `[key1, key2?, 
 
 Hand-rolled SVG for `slope`/`series`/`ranked`/`matrix`/`composition`/`parallel`; `d3-sankey` and
 `d3-hierarchy` for `sankey` and `treemap` (layout only — both take numbers, neither computes one).
+
+## `series` 的两种合法形状（第二种之前没有渲染器）
+
+- `metric`：一条线（大多数看板用的就是这个）。
+- `series: [{metric, label}]`：**同一根轴上 N 条线**。编译器与 `panel_metric_refs` 早就支持
+  （`run_dashboard` 的注释写着 "ONE axis, N metrics"），但前端 `SeriesPanel` 只读 `panel.metric`，
+  于是声明了多线的面板**画出来是空的**——又一个「文档里的形状没有渲染器」。
+
+**用它之前先问一句：这些数同刻度吗？** 事故率与满意度原始值差着量级，合在一张图上必然有一条贴地；
+把它们换成**达成分（0–100，100 = 刚好达标）**之后才同刻度，才能比斜率。
+不同刻度就画两张图，别在一根轴上硬塞。

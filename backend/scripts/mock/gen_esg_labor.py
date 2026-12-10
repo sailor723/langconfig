@@ -688,7 +688,14 @@ SELECT m.claim_id,
        CASE WHEN m.measured_value IS NULL THEN NULL
             WHEN k.direction_zh = '越低越好' THEN m.measured_value - m.target_value
             ELSE m.target_value - m.measured_value
-       END AS gap_to_target
+       END AS gap_to_target,
+       -- 达成分（0–100，封顶）：**跨 KPI 唯一可比的量**。事故率与满意度的原始值量级差三十倍，
+       -- 换成「离达标还有多远」的百分比之后，两条线才能画在同一根轴上。
+       CASE WHEN m.measured_value IS NULL OR m.measured_value = 0 THEN NULL
+            WHEN k.direction_zh = '越低越好'
+                 THEN LEAST(100, m.target_value * 100.0 / m.measured_value)
+            ELSE LEAST(100, m.measured_value * 100.0 / m.target_value)
+       END AS score
 FROM fact_kpi_month m
 JOIN fact_kpi k USING (claim_id);
 
