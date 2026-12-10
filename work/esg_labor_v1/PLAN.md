@@ -284,3 +284,18 @@ key：`esg_labor_v1`（待登记；ns `https://cube.local/ontology/esg_labor_v1#
 
 报告与看板同源，`report.json` 未改（这一节留在看板，属「每月复查」，不进月报正文）。
 发布：`1796913554-e0274b` → applied，commit `be8e0fac`。
+
+---
+
+## 第六版：KPI 区拆成三块（按用户复述的 1/2/3）
+
+用户把这一节的读法复述成三句，就照三句拆成三节，不再是一个长节：
+
+| 节 | 名 | 面板 | 回答 |
+|---|---|---|---|
+| **②** | ESG 标准指标：标准点名了哪些 KPI、我们能算哪些 | `standard_state`（可算/缺数据）、`standard_ledger`（13 条逐条）、`kpi_thresholded`（3 条有门槛）、`dei_trained`（本轮从「可加」补成「可算」的例子） | 标准要什么、我们手里有什么 |
+| **③** | 差距：离标准与目标还差多少 | `kpi_status`（已达标/未达标/**未实测**）、`kpi_score`、`kpi_gap`（方向归一化）、`ltifr_monthly`、`satisfaction_monthly`、`kpi_progress`（跨 KPI 同刻度达成分） | 差多少、在收窄还是在放缓 |
+| **④** | 行动计划：每条都挂着指标与复核证据 | `action_ledger`（4 条）、`action_by_metric`（按所推动指标归集） | 做什么、看哪个指标验收 |
+
+其余章节顺延到 ⑤–⑪（政策去向、站点落地、人员培训、未评估、首期边界、红线、评估明细），
+顺序仍是「先标准 → 再差距 → 再行动」，然后才回到评估本身的逐项细节。
