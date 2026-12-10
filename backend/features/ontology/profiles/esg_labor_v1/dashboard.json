@@ -1,6 +1,6 @@
 {
   "_doc": "esg_labor_v1 看板。章节照 `cases/ESG Strategic OS-flow.html` 的四条设计原则重排：结论先行、逐项去向、未评估不默认为零、首期边界、红线阈值须评估前定、明细可复核。每个上屏数字都是已编译指标的占位符，散文里没有手打数字。",
-  "version": 26,
+  "version": 27,
   "ontology": "esg_labor_v1",
   "title": "ESG · 劳工与人权（制造业）",
   "subtitle": "社会（S）类已评估 ｜ 环境（E）与治理（G）未评估 ｜ 两个站点 ｜ 一个评估周期 ｜ 结论、边界、红线与明细分开写",
@@ -389,42 +389,107 @@
         {
           "id": "hs",
           "label": "员工健康与安全政策",
-          "tone": "neutral"
+          "tone": "neutral",
+          "detail": {
+            "message": "{hsPolSites} 项应覆盖的站点要求里，{hsPolOkSites} 项通过——这是本版唯一全通过的政策。通过与不通过的口径一样：站点有这项政策、政策有具体承诺、文件在时效内，三条同时成立。",
+            "metrics": [
+              "hsPolSites",
+              "hsPolOkSites",
+              "hsPolCoverage"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "wc",
           "label": "工作条件政策",
-          "tone": "neutral"
+          "tone": "neutral",
+          "detail": {
+            "message": "{wcPolSites} 项要求里只有 {wcPolOkSites} 项通过，卡点是「站点未部署」——总部有这项政策、生产厂区没有。**这是全板唯一在站点之间不一致的政策**，所以它也是站点复查最该先问的一条。",
+            "metrics": [
+              "wcPolSites",
+              "wcPolOkSites",
+              "wcPolCoverage"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "ct",
           "label": "职业发展与培训政策",
-          "tone": "neutral"
+          "tone": "neutral",
+          "detail": {
+            "message": "{ctPolSites} 项要求里 {ctPolOkSites} 项通过，卡点是「政策内容不达要求」——文件写了，但没有具体承诺对象与覆盖范围。评分表要求的是承诺，不是口号。",
+            "metrics": [
+              "ctPolSites",
+              "ctPolOkSites",
+              "ctPolCoverage"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "dei",
           "label": "多元平等包容政策",
-          "tone": "neutral"
+          "tone": "neutral",
+          "detail": {
+            "message": "{deiPolSites} 项要求里 {deiPolOkSites} 项通过，卡点是「证据超时效」——政策文件存在但签发日超出评分表认的年限。这一条最便宜：换一份在时效内的文件即可。",
+            "metrics": [
+              "deiPolSites",
+              "deiPolOkSites",
+              "deiPolCoverage"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "ok",
           "label": "通过（有效落实）",
-          "tone": "ok"
+          "tone": "ok",
+          "detail": {
+            "message": "通过 = 三项同时成立。合计 {policyEffectiveCells} 格，占全部 {policyGridCells} 格。这一格是「可以拿去申报」的部分。",
+            "metrics": [
+              "policyEffectiveCells",
+              "policyGridCells"
+            ],
+            "source": "政策 × 站点的三种失败原因之和"
+          }
         },
         {
           "id": "absent",
           "label": "未通过：站点未部署",
-          "tone": "bad"
+          "tone": "bad",
+          "detail": {
+            "message": "「站点未部署」合计 {CellNoPolicyCount} 格：该站点根本没有这项政策。这一类的改进动作是**去厂区立制度**，不是补文件。",
+            "metrics": [
+              "CellNoPolicyCount"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "no_obj",
           "label": "未通过：政策内容不达要求",
-          "tone": "bad"
+          "tone": "bad",
+          "detail": {
+            "message": "「内容不达要求」合计 {CellNoObjCount} 格：政策在，但没有具体承诺对象与覆盖范围。这一类的改进动作是**改一份政策**。",
+            "metrics": [
+              "CellNoObjCount"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         },
         {
           "id": "expired",
           "label": "未通过：证据超时效",
-          "tone": "bad"
+          "tone": "bad",
+          "detail": {
+            "message": "「证据超时效」合计 {CellEvidenceBadCount} 格：文件在，但签发日超出评分表认的年限。这一类的改进动作最便宜——换文件，不用改制度。",
+            "metrics": [
+              "CellEvidenceBadCount"
+            ],
+            "source": "政策 × 站点逐格判定"
+          }
         }
       ],
       "links": [
@@ -477,7 +542,7 @@
           "whole": "deiPolSites"
         }
       ],
-      "hovertip": "左侧是政策名、右侧是审核结果；每条政策的流向之和 = 该国政策的站点数（门禁逐条复算）",
+      "hovertip": "点任意一处看它在讲什么：左侧是政策名，右侧是审核结果",
       "note": "**左侧是政策名，不是「政策要求」这样的结构描述**：读者一眼看到是哪项政策、去了哪里。健康与安全全通过、职业发展与培训全因「无承诺对象」、多元平等包容全因「证据超时效」——每项政策大体都只流向单一结果；**只有工作条件政策分叉**：总部通过、生产厂区未部署，这是全板唯一在站点之间不一致的政策。每条政策的流向之和必须等于该国政策的站点数，门禁逐条复算；没有「其他」这样的兜底项。",
       "legend": "单位：「项」= 政策 × 站点。同一政策落在不同站点上分别计数，所以 {policyTopicCount} 项政策 × {siteCount} 个站点 = {policyGridCells} 项要求。"
     },
