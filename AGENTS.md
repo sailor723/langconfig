@@ -129,6 +129,7 @@ See `docs/` for architecture and design documentation:
 | `docs/system-architecture/sunhing-dashboards.md` | Sun Hing dashboard generation (deterministic generator, producer map, 28-KPI coverage, UI wiring) |
 | `docs/system-architecture/data-agent.md` | **Ontology Studio（Operational Ontology）总文档（唯一权威，合并版；产品名 2026-11-26 由「数据 Agent」改为 Ontology Studio，同义第二名 Operational Ontology，类别词仍叫 data agent）**：概览十页 + 用户操作 + 过程与票制 + 架构与流水线 + Agent 与专家 + 声明 DSL/平台事实 + 数据边界 + 详解与附录；旧文档已删除、内容全并入本文（git 历史可追）；同一份 md 出三个视图：`data-agent.docx`（`scripts/build_data_agent_docs.py`）、`data-agent.html` + `data-agent.pdf`（`scripts/build_data_agent_html.py`） |
 | `docs/system-architecture/db-tools-review.md` | 数据库工具盘点与整理：DDL/DML/查询/元数据/校验/LangGraph 编译图查询，重复入口与保留理由 |
+| `docs/cases/CREAM-AND-ESG-CASEBOOK.md` | **两个案例（cream 试点 / ESG 两页）从业务文档到可编译的数的全链路**：原件章节 → 数据形状 → 声明 → 看板/报告 → 门禁，含逐条口径映射、按名拒绝清单、数据缺口与复现命令 |
 | `docs/talent/` | 招聘流水线（talent）：`PROCESS.md` 是五步流程的唯一权威，`decisions/` 是决定与理由，`reviews/` 是一次性复盘，`archive/` 是已被取代的过程稿（只读） |
 | `docs/installation/lan-access.md` | Letting other people use this instance over the network: the LAN gate, the /signin page and its sessions, what stays shared, and why per-user data is a rebuild |
 | `docs/talent/CURATION.md` | **PII 清洗（Curator）**：策略怎么派生（`pii_policy.yaml` ← field_schema × requirement_library）、确定性层（`curate_cv.py`：剥图/代名化/泛化）、门禁（`check_pii.py` 四条断言）、Curator agent 的边界（只出 proposals，不碰 raw 与 vault）、实测漏检与已知缺口 |
