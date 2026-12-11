@@ -124,7 +124,7 @@ See `docs/` for architecture and design documentation:
 | `docs/installation/installation.md` | Install and update: local dev, team zip, and the seed out → push → pull → seed loop |
 | `docs/usage.md` | User guide: the shell, the 14 activities, first-agent / first-workflow walkthroughs |
 | `docs/system-architecture/` | How the system is built: storage map, data taxonomy, skill authoring, settings/tools design, audits, studies |
-| `docs/tutorial/` | Training material: the 12-case run book, its HTML build, and the deep-research report template |
+| `docs/tutorial/` | Training material: the 12-case run book and its HTML build, the deep-research report template, and **`dsh-carrier-fde-guide.md`**（FDE 培训总纲：DSH × Carrier 的分工、四步实操、证据链、60 秒视频脚本；同目录出 `.html` 与 A4 `.pdf`，由 `scripts/build_training_html.py --pdf` 生成） |
 | `docs/installation/` | Install/update, Google OAuth, LAN access |
 | `docs/assets/` | Diagrams for the run book (`.dot` sources + rendered `.svg/.png/.pdf`) |
 | `docs/system-architecture/ecosystem-skills-plan-2026-11-09.md` | The upstream skill port: what was read, the ecosystem layer rules, and what the generated skills changed |
