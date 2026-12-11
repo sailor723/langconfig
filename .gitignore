@@ -146,6 +146,10 @@ client_secret*.json
 docs/*
 !docs/.gitkeep
 
+# 案例文档（cream / ESG 两案全书）——按上面那条注释的规矩，要发布就先取消父目录的忽略。
+!docs/cases/
+!docs/cases/**
+
 # ── docs tree (published) ──
 # Four folders hold everything a reader needs; a handful of local-only notes stay
 # out of the repo on purpose (client briefings, unpublished design notes).
@@ -333,9 +337,11 @@ client/*/*.zip
 pii_vault/
 
 # ── 本轮新增的两条排除（2026-12-10）──────────────────────────────────────────────────────────
-# `cases/` 是外部材料（EcoVadis 评分表 / 360° Watch 分册 PDF / 教材 epub / 同业名单），
+# 根目录的 `cases/` 是外部材料（EcoVadis 评分表 / 360° Watch 分册 PDF / 教材 epub / 同业名单），
 # 版权不归本仓库，且 22 MB。它们是**输入**，不是产物：本仓库提交的是由它们派生出来的声明与说明。
-cases/
+# 锚定到根目录：写成 `cases/` 会把任意深度的同名目录一起忽略——实测把 `docs/cases/`（案例文档）
+# 也吞掉了，于是那份文档 commit 了却不在仓库里。
+/cases/
 
 # 答案锚点：`work/` 下的那份**不进 git**——它是本地复核用的对照表，进了仓库，
 # 门禁就从「独立复核」退化成「索引一个答案文件」。结论以 `work/*/PLAN.md` 与报告正文为准。
