@@ -554,3 +554,124 @@
 
 :outpClaimTypeZh a owl:DatatypeProperty ; rdfs:label "主张类型（中文）" ; rdfs:domain :ClaimOutcome ; :physicalColumn "claim_type_zh" ;
     rdfs:comment "政策 / 行动 / KPI 披露，物化在 v_claim_outcome。" .
+
+# ── KPI 判定视图（v_kpi_status）：一行 = 一个主张一个期间，带状态/差距/达成分三列
+:KpiStatus a owl:Class ; rdfs:label "KPI 判定（报表颗粒度）" ; :physicalTable "v_kpi_status" ;
+    :primaryKey "claim_id, period" ;
+    rdfs:comment "3 行 = 三个有 KPI 记录的主张（LAB600 的 H&S / 工作条件 / 职业发展）。**状态、归一化差距、达成分都在视图里算好**：指标层只能聚合列、不能凭空造列，而这三件事都是派生量。看板读这张视图，不读 fact_kpi。" .
+
+:kstName a owl:DatatypeProperty ; rdfs:label "KPI 名称" ; rdfs:domain :KpiStatus ; :physicalColumn "kpi_name_zh" ;
+    rdfs:comment "业务名。分组键用它，不写 claim_id。" .
+:kstClaim a owl:ObjectProperty ; rdfs:label "对应主张" ; rdfs:domain :KpiStatus ; :physicalColumn "claim_id" ;
+    :references :Claim ; rdfs:comment "→ Claim.claim_id" .
+:kstPeriod a owl:DatatypeProperty ; rdfs:label "期间" ; rdfs:domain :KpiStatus ; :physicalColumn "period" ;
+    rdfs:comment "KPI 是分期的：2026 / 2027。跨期不可加。" .
+:kstTarget a owl:DatatypeProperty ; rdfs:label "目标值" ; rdfs:domain :KpiStatus ; :physicalColumn "target_value" ;
+    rdfs:comment "来自**公司目标**，不是外部标准（见 dim_kpi_standard.threshold_kind）。" .
+:kstMeasured a owl:DatatypeProperty ; rdfs:label "实测值" ; rdfs:domain :KpiStatus ; :physicalColumn "measured_value" ;
+    rdfs:comment "可空。NULL = 没实测（病理 P8 的那条）。" .
+:kstDirection a owl:DatatypeProperty ; rdfs:label "方向" ; rdfs:domain :KpiStatus ; :physicalColumn "direction_zh" ;
+    rdfs:comment "越高越好 / 越低越好。可空 = 还没定方向。" .
+:kstStatus a owl:DatatypeProperty ; rdfs:label "判定状态" ; rdfs:domain :KpiStatus ; :physicalColumn "status_zh" ;
+    rdfs:comment "已达标 / 未达标 / 未实测 / 未定方向。**未实测单独一档**：它既不是达标也不是不达标。" .
+:kstGap a owl:DatatypeProperty ; rdfs:label "距达标差距" ; rdfs:domain :KpiStatus ; :physicalColumn "gap_to_target" ;
+    rdfs:comment "方向归一化：正数 = 离达标还差多少；NULL = 算不出来（没实测）。" .
+:kstScore a owl:DatatypeProperty ; rdfs:label "达成分" ; rdfs:domain :KpiStatus ; :physicalColumn "score" ;
+    rdfs:comment "实际 ÷ 目标（越低越好的取倒数），封顶 100；NULL = 没实测。" .
+:kstKpiCode a owl:DatatypeProperty ; rdfs:label "KPI 码" ; rdfs:domain :KpiStatus ; :physicalColumn "kpi_code" ;
+    rdfs:comment "→ dim_kpi_standard.kpi_code（可空）。" .
+
+# ── KPI 标准登记（dim_kpi_standard）
+:KpiStandard a owl:Class ; rdfs:label "KPI 标准登记" ; :physicalTable "dim_kpi_standard" ; :primaryKey "kpi_code" ;
+    rdfs:comment "13 行 = 问卷 LAB600 四段 guidelines 点名的 11 个 KPI + 我们补的 LTIFR + 体检覆盖。一行回答四件事：哪份标准要它报（standard_body/standard_ref）、有没有数值门槛（threshold_kind，none 就是没有）、数据够不够算（data_state_zh 三态）、缺的话缺哪一列（data_source_zh）。**它不是目标表**：多数外部标准只规定「报什么、怎么算」，不规定「达到多少」。" .
+
+:kpiCode a owl:DatatypeProperty ; rdfs:label "KPI 码" ; rdfs:domain :KpiStandard ; :physicalColumn "kpi_code" ;
+    rdfs:comment "主键，例如 hs_ltifr / wc_satisfaction / dei_female_share。" .
+:stdKpiName a owl:DatatypeProperty ; rdfs:label "KPI 名称（标准登记）" ; rdfs:domain :KpiStandard ; :physicalColumn "kpi_name_zh" ;
+    rdfs:comment "业务名，不是字段名。" .
+:kpiTheme a owl:DatatypeProperty ; rdfs:label "所属主题" ; rdfs:domain :KpiStandard ; :physicalColumn "theme_zh" ;
+    rdfs:comment "健康与安全 / 工作条件 / 职业发展与培训 / 多元平等包容 —— 与问卷 LAB600 的四个选项一致。" .
+:kpiStandardBody a owl:DatatypeProperty ; rdfs:label "标准来源" ; rdfs:domain :KpiStandard ; :physicalColumn "standard_body" ;
+    rdfs:comment "EcoVadis / 公司目标 / GRI / ESRS …。一手申报口径与二手披露框架要分开写。" .
+:kpiStandardRef a owl:DatatypeProperty ; rdfs:label "标准条款" ; rdfs:domain :KpiStandard ; :physicalColumn "standard_ref" ;
+    rdfs:comment "逐字引用条款位置，例如「LAB600 · Employee Health & Safety（such as absenteeism rate）」。没有这一列，KPI 就变成我们自说自话。" .
+:kpiThresholdKind a owl:DatatypeProperty ; rdfs:label "门槛类型" ; rdfs:domain :KpiStandard ; :physicalColumn "threshold_kind" ;
+    rdfs:comment "min（不低于）/ max（不高于）/ none（标准不设数值门槛）。**none 必须显式存在**：漏掉它，读者会以为空白是缺数据。" .
+:kpiThresholdValue a owl:DatatypeProperty ; rdfs:label "门槛值" ; rdfs:domain :KpiStandard ; :physicalColumn "threshold_value" ;
+    rdfs:comment "可空。只有公司目标与本次假设的门槛才有数值。" .
+:kpiBasis a owl:DatatypeProperty ; rdfs:label "门槛依据" ; rdfs:domain :KpiStandard ; :physicalColumn "basis_zh" ;
+    rdfs:comment "文档给定 / 公司目标 / 本次假设 / 无数值门槛。这一列不许空。" .
+:kpiDataState a owl:DatatypeProperty ; rdfs:label "数据就绪状态" ; rdfs:domain :KpiStandard ; :physicalColumn "data_state_zh" ;
+    rdfs:comment "可算 / 可加 / 缺数据。**三态分开**：压成「有没有」，缺数据就会被读成「表现差」。" .
+:kpiDataSource a owl:DatatypeProperty ; rdfs:label "数据来源或缺口" ; rdfs:domain :KpiStandard ; :physicalColumn "data_source_zh" ;
+    rdfs:comment "可算时写清哪张表哪一列；缺数据时写清缺哪一列、该从哪个系统取。这就是给 HR/EHS 的需求单。" .
+:kpiNote a owl:DatatypeProperty ; rdfs:label "说明" ; rdfs:domain :KpiStandard ; :physicalColumn "note_zh" ;
+    rdfs:comment "可空。" .
+
+# ── KpiRecord 补两列（方向 & 标准挂接）——这两个属性是 :KpiStatus 视图之外、原表上也有的列
+:kpiDirection a owl:DatatypeProperty ; rdfs:label "方向" ; rdfs:domain :KpiRecord ; :physicalColumn "direction_zh" ;
+    rdfs:comment "越高越好 / 越低越好。可空 —— NULL 表示「还没定方向」，不是「越高越好」。" .
+:kpiRecordCode a owl:ObjectProperty ; rdfs:label "对应标准登记" ; rdfs:domain :KpiRecord ; :physicalColumn "kpi_code" ;
+    :references :KpiStandard ;
+    rdfs:comment "→ KpiStandard.kpi_code，可空：没有登记标准的 KPI 不许假装有。" .
+
+# ── KPI 月度序列（fact_kpi_month / v_kpi_month）与改进建议（dim_kpi_action）
+:KpiMonth a owl:Class ; rdfs:label "KPI 月度记录" ; :physicalTable "v_kpi_month" ; :primaryKey "claim_id, month_id" ;
+    rdfs:comment "36 行 = 3 个 KPI × 12 个月（2027）。**目标按月摊、实测按月给**：这样「下个月拿同一套指标复查」才有第二个月可比。末月实测与 fact_kpi 的当期实测一致——同一个数在两处必须相同。" .
+
+:kmMonth a owl:DatatypeProperty ; rdfs:label "月份" ; rdfs:domain :KpiMonth ; :physicalColumn "month_label" ;
+    rdfs:comment "YYYY-MM。时间轴用它。" .
+:kmMonthDate a owl:DatatypeProperty ; rdfs:label "月份（日期）" ; rdfs:domain :KpiMonth ; :physicalColumn "month_id" ;
+    rdfs:comment "月首日，:timeBucket 的分桶列。" .
+:kmClaim a owl:ObjectProperty ; rdfs:label "对应主张" ; rdfs:domain :KpiMonth ; :physicalColumn "claim_id" ;
+    :references :Claim ; rdfs:comment "→ Claim.claim_id" .
+:kmName a owl:DatatypeProperty ; rdfs:label "KPI 名称" ; rdfs:domain :KpiMonth ; :physicalColumn "kpi_name_zh" ;
+    rdfs:comment "业务名。" .
+:kmCode a owl:DatatypeProperty ; rdfs:label "KPI 码" ; rdfs:domain :KpiMonth ; :physicalColumn "kpi_code" ;
+    rdfs:comment "→ dim_kpi_standard.kpi_code。" .
+:kmDirection a owl:DatatypeProperty ; rdfs:label "方向" ; rdfs:domain :KpiMonth ; :physicalColumn "direction_zh" ;
+    rdfs:comment "越高越好 / 越低越好。" .
+:kmTarget a owl:DatatypeProperty ; rdfs:label "当月目标" ; rdfs:domain :KpiMonth ; :physicalColumn "target_value" ;
+    rdfs:comment "当月目标值（本 mock 里各月相同，真实场景应随季节/爬坡变化）。" .
+:kmMeasured a owl:DatatypeProperty ; rdfs:label "当月实测" ; rdfs:domain :KpiMonth ; :physicalColumn "measured_value" ;
+    rdfs:comment "可空。整月未采集的那条（人均培训小时）全为 NULL。" .
+:kmGap a owl:DatatypeProperty ; rdfs:label "当月距达标差距" ; rdfs:domain :KpiMonth ; :physicalColumn "gap_to_target" ;
+    rdfs:comment "方向归一化：正数 = 未达标；NULL = 没实测。" .
+:kmStatus a owl:DatatypeProperty ; rdfs:label "当月判定" ; rdfs:domain :KpiMonth ; :physicalColumn "status_zh" ;
+    rdfs:comment "已达标 / 未达标 / 未实测。" .
+
+:KpiAction a owl:Class ; rdfs:label "KPI 改进建议" ; :physicalTable "dim_kpi_action" ; :primaryKey "action_id" ;
+    rdfs:comment "4 行。一行 = 一条能推动某个 KPI 的动作。**每条必须挂一个指标（moves_metric）**：不挂指标的「加强管理」无法在下次复查时被证伪。预期的改善写成「目标」，不写成承诺。" .
+
+:actId a owl:DatatypeProperty ; rdfs:label "建议编号" ; rdfs:domain :KpiAction ; :physicalColumn "action_id" ;
+    rdfs:comment "A1–A4。" .
+:actKpi a owl:ObjectProperty ; rdfs:label "针对哪条 KPI" ; rdfs:domain :KpiAction ; :physicalColumn "kpi_code" ;
+    :references :KpiStandard ; rdfs:comment "→ KpiStandard.kpi_code" .
+:actLabel a owl:DatatypeProperty ; rdfs:label "建议" ; rdfs:domain :KpiAction ; :physicalColumn "action_zh" ;
+    rdfs:comment "动作本身，一句话。" .
+:actMetric a owl:DatatypeProperty ; rdfs:label "推动哪个指标" ; rdfs:domain :KpiAction ; :physicalColumn "moves_metric" ;
+    rdfs:comment "**这条建议要在哪条指标上体现出来**。下次复查就看它动没动。" .
+:actExpected a owl:DatatypeProperty ; rdfs:label "预期改善" ; rdfs:domain :KpiAction ; :physicalColumn "expected_zh" ;
+    rdfs:comment "目标值，不是承诺。" .
+:actEvidence a owl:DatatypeProperty ; rdfs:label "复核证据" ; rdfs:domain :KpiAction ; :physicalColumn "evidence_zh" ;
+    rdfs:comment "拿什么证明做了（签到表、制度文件、台账）。" .
+:actOwner a owl:DatatypeProperty ; rdfs:label "责任人" ; rdfs:domain :KpiAction ; :physicalColumn "owner_role" ;
+    rdfs:comment "角色，不是人名。" .
+:actDue a owl:DatatypeProperty ; rdfs:label "期限" ; rdfs:domain :KpiAction ; :physicalColumn "due_zh" ;
+    rdfs:comment "到期月。" .
+:kstStandardBody a owl:DatatypeProperty ; rdfs:label "标准来源" ; rdfs:domain :KpiStatus ; :physicalColumn "standard_body" ;
+    rdfs:comment "视图从 dim_kpi_standard 带过来的标准来源（EcoVadis / 公司目标）。看板台账读它。" .
+:kstStandardRef a owl:DatatypeProperty ; rdfs:label "标准条款" ; rdfs:domain :KpiStatus ; :physicalColumn "standard_ref" ;
+    rdfs:comment "逐字条款位置。" .
+:kstThresholdKind a owl:DatatypeProperty ; rdfs:label "门槛类型" ; rdfs:domain :KpiStatus ; :physicalColumn "threshold_kind" ;
+    rdfs:comment "min / max / none。" .
+:kstThresholdValue a owl:DatatypeProperty ; rdfs:label "门槛值" ; rdfs:domain :KpiStatus ; :physicalColumn "threshold_value" ;
+    rdfs:comment "可空。只有公司目标与假设门槛才有数值。" .
+:kstBasis a owl:DatatypeProperty ; rdfs:label "门槛依据" ; rdfs:domain :KpiStatus ; :physicalColumn "basis_zh" ;
+    rdfs:comment "文档给定 / 公司目标 / 无数值门槛。" .
+:kstDataState a owl:DatatypeProperty ; rdfs:label "数据就绪状态" ; rdfs:domain :KpiStatus ; :physicalColumn "data_state_zh" ;
+    rdfs:comment "可算 / 可加 / 缺数据。" .
+:kstTheme a owl:DatatypeProperty ; rdfs:label "所属主题" ; rdfs:domain :KpiStatus ; :physicalColumn "theme_zh" ;
+    rdfs:comment "问卷 LAB600 的四个主题之一。" .
+:kmScore a owl:DatatypeProperty ; rdfs:label "当月达成分" ; rdfs:domain :KpiMonth ; :physicalColumn "score" ;
+    rdfs:comment "0–100，封顶 100。**跨 KPI 唯一可比的量**：事故率与满意度原始值量级差得远，换成「离达标还差多远」的百分比之后才能画在同一根轴上。" .

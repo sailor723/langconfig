@@ -1,0 +1,49 @@
+jd: 专案工程师
+candidate: cand_人资专员_东莞_5_6K_马___26年应届生
+schema: talent.llm_verdicts/v1
+model: qwen2.5:3b
+temperature: 0
+prompt_sha256: 2d22a74170ebe693
+runs:
+  1:
+    output_sha256: f4bc1db523687c3d
+    chars: 746
+replay_identical: null
+cells:
+  C-01:
+    state: 满足
+    why: '>=3 vs 6'
+    quote: null
+  C-02:
+    state: 未知
+    why: 1 项一项都没读到(可能没写/没做过,需面谈确认)
+    quote: null
+  C-03:
+    state: 不可判
+    why: 软素质要求,没有可判的数据项(见 jd_reviews 的 deferred 决定)
+    quote: null
+  C-04:
+    state: 不可判
+    why: 软素质要求,没有可判的数据项(见 jd_reviews 的 deferred 决定)
+    quote: null
+  C-05:
+    state: 不可判
+    why: 软素质要求,没有可判的数据项(见 jd_reviews 的 deferred 决定)
+    quote: null
+  C-06:
+    state: 不可判
+    why: 软素质要求,没有可判的数据项(见 jd_reviews 的 deferred 决定)
+    quote: null
+  C-07:
+    state: 未知
+    why: 5 项一项都没读到(可能没写/没做过,需面谈确认)
+    quote: null
+  C-08:
+    state: 未知
+    why: 1 项一项都没读到(可能没写/没做过,需面谈确认)
+    quote: null
+  C-09:
+    state: 满足
+    why: 3/3 · 证据:仅自述
+    quote: null
+note: 判定链重放用这份存档;存档变了就是新的一次判定,必须重审。

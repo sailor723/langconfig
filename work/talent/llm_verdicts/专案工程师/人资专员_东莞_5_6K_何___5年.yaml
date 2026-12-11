@@ -1,0 +1,49 @@
+jd: 专案工程师
+candidate: cand_人资专员_东莞_5_6K_何___5年
+schema: talent.llm_verdicts/v1
+model: qwen2.5:3b
+temperature: 0
+prompt_sha256: eca81d401dbc8948
+runs:
+  1:
+    output_sha256: 68a25afd50596a39
+    chars: 576
+replay_identical: null
+cells:
+  C-01:
+    state: 满足
+    why: 13 >= 3
+    quote: null
+  C-02:
+    state: 满足
+    why: 1/1
+    quote: null
+  C-03:
+    state: 不可判
+    why: 软素质要求，没有可判的数据项
+    quote: null
+  C-04:
+    state: 不可判
+    why: 软素质要求，没有可判的数据项
+    quote: null
+  C-05:
+    state: 不可判
+    why: 软素质要求，没有可判的数据项
+    quote: null
+  C-06:
+    state: 不可判
+    why: 软素质要求，没有可判的数据项
+    quote: null
+  C-07:
+    state: 未知
+    why: 5 项一项都没读到
+    quote: null
+  C-08:
+    state: 未知
+    why: 1 项一项都没读到
+    quote: null
+  C-09:
+    state: 未知
+    why: 3 项一项都没读到
+    quote: null
+note: 判定链重放用这份存档;存档变了就是新的一次判定,必须重审。

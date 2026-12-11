@@ -345,3 +345,4 @@ cases/
 # 两者的区别是位置：`work/` 是人的工作台，`profiles/<key>/` 是被发布的声明。
 work/**/truth.json
 work/**/*.truth.json
+work/deploy/backup/

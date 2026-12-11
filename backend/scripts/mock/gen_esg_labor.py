@@ -235,11 +235,130 @@ TRAINING = [
 
 CHECKUPS = [("S1", "employee", 2026, 40)]   # P4：只覆盖 40 人
 
+# (claim_id, 名称, 期间, 目标, 实测, 是否实测, 方向, 标准码)
 KPIS = [
-    ("lab600_hs_kpi",                 "LTIFR（百万工时损工事故率）", "2026", 2.50, 3.10, True),
-    ("lab600_working_conditions_kpi", "员工满意度（%）",           "2026", 75.00, 71.00, True),
-    ("lab600_career_training_kpi",    "人均培训小时",              "2027", 20.00, None, False),  # P8
+    ("lab600_hs_kpi",                 "LTIFR（百万工时损工事故率）", "2026", 2.50, 3.10, True,
+     "越低越好", "hs_ltifr"),
+    ("lab600_working_conditions_kpi", "员工满意度（%）",           "2026", 75.00, 71.00, True,
+     "越高越好", "wc_satisfaction"),
+    ("lab600_career_training_kpi",    "人均培训小时",              "2027", 20.00, None, False,   # P8
+     "越高越好", "ct_training_hours"),
 ]
+
+# KPI 的月度序列（2027-01 … 2027-12）。**终点要与 fact_kpi 的实测值一致**，否则同一个数
+# 在「最新一期」与「月度序列末月」会打架（cream 的 L21 就是这类错）。
+# LTIFR 越低越好：从 4.20 一路降到 3.10；满意度越高越好：从 64 升到 71；人均培训小时从头到尾没测。
+KPI_MONTHS = [
+    ("lab600_hs_kpi", 4.20, 4.05, 3.90, 3.72, 3.55, 3.41, 3.30, 3.24, 3.19, 3.16, 3.12, 3.10),
+    ("lab600_working_conditions_kpi", 64.0, 65.0, 66.0, 67.5, 68.0, 69.0, 69.5, 70.0, 70.5, 71.0, 71.0, 71.0),
+    ("lab600_career_training_kpi", None, None, None, None, None, None, None, None, None, None, None, None),
+]
+
+# 改进建议：每条挂一个 rdfs 指标（moves_metric），并写清「拿什么证据复核」。
+KPI_ACTIONS = [
+    ("A1", "hs_ltifr", "把厂区高处作业的工装检查并入日常点检（事故集中在厂区）",
+     "LTIFR 月度实测", "目标：年底前回到 2.50 以下", "点检记录按月留痕 + 事故台账", "EHS 负责人", "2027-06"),
+    ("A2", "hs_trained", "对承包商补 H&S 培训（承包商人头全数为零）",
+     "培训覆盖率（含承包商）", "目标：承包商受训人数从零到全覆盖", "培训签到表（含课程名与课时）", "HR + EHS", "2027-03"),
+    ("A3", "wc_satisfaction", "把加班补偿与弹性工作写进厂区制度并公示",
+     "员工满意度", "目标：满意度回到 75 以上", "制度文件 + 满意度调查报告", "HR 负责人", "2027-09"),
+    ("A4", "ct_training_hours", "补齐培训台账的人均小时实测值（现在只有目标）",
+     "人均培训小时实测值", "目标：从「未实测」变成「已实测」", "培训记录含课时与参加人", "HR 培训专员", "2027-01"),
+]
+
+# KPI 标准登记（逐条带出处）。11 条来自问卷 LAB600 的四段 Document guidelines + 我们补的 LTIFR。
+# data_state 三态：可算（库里有行、能直接算）/ 可加（数据在，声明还没写）/ 缺数据（缺列，要 HR/EHS 补）。
+KPI_STANDARDS = [
+    ("hs_ltifr", "LTIFR（百万工时损工事故率）", "健康与安全",
+     "公司目标", "内部目标（问卷未点名此指标，是我们补的）", "max", 2.50, "公司目标（2026）",
+     "可算", "fact_kpi.measured_value", "问卷 LAB600 只要求「在报 H&S KPI」，具体报哪个由企业定"),
+    ("hs_trained", "受训人数（H&S）", "健康与安全",
+     "EcoVadis", "LAB600 · Employee Health & Safety（such as number of employees trained on health and safety issues）",
+     "none", None, "无数值门槛", "可算", "fact_training + dim_workforce",
+     "评分看「有没有在报」，不设合格值；本库已由 :trainingCoverage 等指标算出"),
+    ("hs_absenteeism", "缺席率", "健康与安全",
+     "EcoVadis", "LAB600 · Employee Health & Safety（such as absenteeism rate）", "none", None, "无数值门槛",
+     "缺数据", "缺「考勤/出勤天数」列，需 HR 考勤系统", "缺席率要「缺勤工时 ÷ 应出勤工时」，本库两列都没有"),
+    ("hs_risk_assess", "H&S 风险评估次数", "健康与安全",
+     "EcoVadis", "LAB600 · Employee Health & Safety（number of employee health and safety risk assessments conducted）",
+     "none", None, "无数值门槛", "缺数据", "dim_program 只有「有没有定期复核/纠正计划」，没有「次数」",
+     "数「做了几次」需要 EHS 台账；现在只能判「有没有」"),
+    ("hs_checkup", "体检覆盖人数", "健康与安全",
+     "EcoVadis", "LAB600 · Employee Health & Safety（needs KPIs；体检为评分表 LAB313 指定行动）", "none", None,
+     "无数值门槛", "可算", "fact_health_checkup（已由 :healthCheckupCoverage 算出）",
+     "本库只覆盖 40 人 → 覆盖率 15.38%，是病理 P4"),
+    ("wc_satisfaction", "员工满意度率", "工作条件",
+     "EcoVadis", "LAB600 · Working Conditions（such as employees satisfaction rate）", "min", 75.00, "公司目标（2026）",
+     "可算", "fact_kpi.measured_value", "实测 71% < 目标 75%"),
+    ("wc_healthcare", "healthcare 覆盖人数", "工作条件",
+     "EcoVadis", "LAB600 · Working Conditions（number of employees covered with healthcare）", "none", None, "无数值门槛",
+     "缺数据", "缺「福利/医保参保」表，需 HR 福利系统", ""),
+    ("ct_training_hours", "人均培训小时", "职业发展与培训",
+     "EcoVadis", "LAB600 · Career Management & Training（needs KPIs；人均小时为常见口径）", "min", 20.00, "公司目标（2027）",
+     "可算", "fact_kpi（只有目标，无实测 → 判定为未实测）", "病理 P8：只写目标不写实测值，评分表不给分"),
+    ("ct_skills_training_count", "技能培训次数", "职业发展与培训",
+     "EcoVadis", "LAB600 · Career Management & Training（number of skills trainings provided）", "none", None, "无数值门槛",
+     "缺数据", "dim_program 有课程名与课时，没有「场次/次数」列", ""),
+    ("ct_development_plans", "有个人发展计划的人数", "职业发展与培训",
+     "EcoVadis", "LAB600 · Career Management & Training（number of employees with personal development plans）",
+     "none", None, "无数值门槛", "缺数据", "缺「个人发展计划」表，需 HR 人才系统", ""),
+    ("ct_internal_mobility", "内部流动案例数", "职业发展与培训",
+     "EcoVadis", "LAB600 · Career Management & Training（number of internal mobility cases）", "none", None,
+     "无数值门槛", "缺数据", "缺「内部调动/晋升」事件表", ""),
+    ("dei_trained", "受训人数（反歧视 / DE&I）", "多元平等包容",
+     "EcoVadis", "LAB600 · Diversity, Equity & Inclusion（number of employees trained on prevention of discrimination and harassment or on promotion of DE&I）",
+     "none", None, "无数值门槛", "可算", "fact_training（program_code='DEI_TRAINING'）经 :trainedOnDEI 算出",
+     "本轮已把「可加」补成「可算」：补一条声明，比向 HR 要新报表便宜得多"),
+    ("dei_female_share", "女性员工占比", "多元平等包容",
+     "EcoVadis", "LAB600 · Diversity, Equity & Inclusion（percentage of female employees）", "none", None,
+     "无数值门槛", "缺数据", "dim_workforce 只有 headcount，没有性别列", "占比算不出来是因为没有分子分母，不是不会算"),
+]
+
+
+# 两张 KPI 表在插入数据之前建（VIEWS 串在插入之后才执行，放那里会 UndefinedTable）
+DDL_KPI = """
+-- KPI 的月度序列：一行 = 一个 KPI 主张一个月。**目标按月摊、实测按月给**，
+-- 这样「下个月拿同一套指标复查」才有第二个月可比，而不是每次都只看一个快照。
+CREATE TABLE fact_kpi_month (
+  claim_id       text NOT NULL REFERENCES dim_claim(claim_id),
+  month_id       date NOT NULL,
+  target_value   numeric(12,2) NOT NULL,
+  measured_value numeric(12,2) NULL,
+  PRIMARY KEY (claim_id, month_id)
+);
+
+-- 改进建议：一行 = 一条能推动某个 KPI 的动作。**每条必须挂一个指标**（kpi_code），
+-- 否则「加强管理」这种话无法在下次复查时被证伪。
+CREATE TABLE dim_kpi_action (
+  action_id      text PRIMARY KEY,
+  kpi_code       text NOT NULL REFERENCES dim_kpi_standard(kpi_code),
+  action_zh      text NOT NULL,
+  moves_metric   text NOT NULL,
+  expected_zh    text NOT NULL,
+  evidence_zh    text NOT NULL,
+  owner_role     text NOT NULL,
+  due_zh         text NOT NULL
+);
+"""
+
+
+# KPI 标准登记表在 fact_kpi **之前**建（fact_kpi.kpi_code 有外键指向它）
+DDL_STANDARDS = """
+CREATE TABLE dim_kpi_standard (
+
+  kpi_code        text PRIMARY KEY,
+  kpi_name_zh     text NOT NULL,
+  theme_zh        text NOT NULL,
+  standard_body   text NOT NULL,
+  standard_ref    text NOT NULL,
+  threshold_kind  text NOT NULL CHECK (threshold_kind IN ('min','max','none')),
+  threshold_value numeric(12,4) NULL,
+  basis_zh        text NOT NULL,
+  data_state_zh   text NOT NULL CHECK (data_state_zh IN ('可算','可加','缺数据')),
+  data_source_zh  text NOT NULL,
+  note_zh         text
+);
+"""
 
 
 # ─────────────────────────────────────────────────────────────── DDL
@@ -353,8 +472,15 @@ CREATE TABLE fact_kpi (
   target_value   numeric(12,2) NULL,
   measured_value numeric(12,2) NULL,
   is_measured    boolean NOT NULL,
+  -- 方向：'越低越好'（事故率）/ '越高越好'（满意度、培训小时）。没有这一列就算不出「差距是正是负」，
+  -- 而缺失不许默认为 0：NULL 表示「还没定方向」，不是「越高越好」。
+  direction_zh   text NULL CHECK (direction_zh IN ('越高越好','越低越好')),
+  -- 这条 KPI 依据哪条标准（→ dim_kpi_standard）。可空：没有登记标准的 KPI 不许假装有。
+  kpi_code       text NULL REFERENCES dim_kpi_standard(kpi_code),
   PRIMARY KEY (claim_id, period)
 );
+
+
 """
 
 DDL_BUDGET = """
@@ -543,6 +669,75 @@ SELECT c.claim_id,
        END AS evidence_status_zh
 FROM dim_claim c
 WHERE c.question_code IN ('FBP100xs', 'FB330xs');
+
+-- 月度判定视图：状态 / 归一化差距 / 达成分，按月给（口径与 v_kpi_status 同源）
+CREATE VIEW v_kpi_month AS
+SELECT m.claim_id,
+       m.month_id,
+       to_char(m.month_id, 'YYYY-MM') AS month_label,
+       k.kpi_name_zh,
+       k.direction_zh,
+       k.kpi_code,
+       m.target_value,
+       m.measured_value,
+       CASE WHEN m.measured_value IS NULL THEN '未实测'
+            WHEN k.direction_zh = '越低越好'
+                 THEN CASE WHEN m.measured_value <= m.target_value THEN '已达标' ELSE '未达标' END
+            ELSE CASE WHEN m.measured_value >= m.target_value THEN '已达标' ELSE '未达标' END
+       END AS status_zh,
+       CASE WHEN m.measured_value IS NULL THEN NULL
+            WHEN k.direction_zh = '越低越好' THEN m.measured_value - m.target_value
+            ELSE m.target_value - m.measured_value
+       END AS gap_to_target,
+       -- 达成分（0–100，封顶）：**跨 KPI 唯一可比的量**。事故率与满意度的原始值量级差三十倍，
+       -- 换成「离达标还有多远」的百分比之后，两条线才能画在同一根轴上。
+       CASE WHEN m.measured_value IS NULL OR m.measured_value = 0 THEN NULL
+            WHEN k.direction_zh = '越低越好'
+                 THEN LEAST(100, m.target_value * 100.0 / m.measured_value)
+            ELSE LEAST(100, m.measured_value * 100.0 / m.target_value)
+       END AS score
+FROM fact_kpi_month m
+JOIN fact_kpi k USING (claim_id);
+
+-- KPI 的判定视图：一行 = 一个主张一个期间，带三列派生值。
+-- 为什么在视图里算而不在指标里算：
+--   · 「状态」要按方向分三档（已达标 / 未达标 / 未实测），而指标层只能聚合列，不能凭空造列；
+--   · 「归一化差距」与「达成分」是同一批输入的两个派生量，放在一处算，两条口径就不会漂。
+CREATE VIEW v_kpi_status AS
+SELECT k.claim_id,
+       k.kpi_name_zh,
+       k.period,
+       k.target_value,
+       k.measured_value,
+       k.direction_zh,
+       k.kpi_code,
+       s.theme_zh,
+       s.standard_body,
+       s.standard_ref,
+       s.threshold_kind,
+       s.threshold_value,
+       s.basis_zh,
+       s.data_state_zh,
+       -- 状态三档，互斥且穷尽。未实测单独一档：它既不是达标也不是不达标。
+       CASE WHEN k.measured_value IS NULL THEN '未实测'
+            WHEN k.direction_zh IS NULL THEN '未定方向'
+            WHEN k.direction_zh = '越低越好'
+                 THEN CASE WHEN k.measured_value <= k.target_value THEN '已达标' ELSE '未达标' END
+            ELSE CASE WHEN k.measured_value >= k.target_value THEN '已达标' ELSE '未达标' END
+       END AS status_zh,
+       -- 方向归一化差距：正数 = 离达标还差多少；NULL = 算不出来（没实测）
+       CASE WHEN k.measured_value IS NULL OR k.target_value IS NULL THEN NULL
+            WHEN k.direction_zh = '越低越好' THEN k.measured_value - k.target_value
+            ELSE k.target_value - k.measured_value
+       END AS gap_to_target,
+       -- 达成分：实际 ÷ 目标（越低越好的取倒数），封顶 100
+       CASE WHEN k.measured_value IS NULL OR k.target_value IS NULL OR k.measured_value = 0 THEN NULL
+            WHEN k.direction_zh = '越低越好'
+                 THEN LEAST(100, k.target_value * 100.0 / k.measured_value)
+            ELSE LEAST(100, k.measured_value * 100.0 / k.target_value)
+       END AS score
+FROM fact_kpi k
+LEFT JOIN dim_kpi_standard s USING (kpi_code);
 
 -- 文件预算：上限来自 dim_assessment_budget（评分表事实），余量是派生量。
 CREATE VIEW v_document_budget AS
@@ -736,6 +931,11 @@ def main():
     cur = conn.cursor()
 
     cur.execute(DDL_PROGRAM)
+    cur.execute(DDL_STANDARDS)      # 先于 fact_kpi（外键）
+    cur.executemany(
+        "INSERT INTO dim_kpi_standard (kpi_code, kpi_name_zh, theme_zh, standard_body, standard_ref,"
+        " threshold_kind, threshold_value, basis_zh, data_state_zh, data_source_zh, note_zh)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", KPI_STANDARDS)
     # dim_program 先灌，因为 dim_claim 引用它
     cur.executemany(
         "INSERT INTO dim_program (program_code, program_name_zh, course_name, hours,"
@@ -781,12 +981,26 @@ def main():
 
     cur.executemany("INSERT INTO fact_training VALUES (%s,%s,%s,%s)", TRAINING)
     cur.executemany("INSERT INTO fact_health_checkup VALUES (%s,%s,%s,%s)", CHECKUPS)
-    cur.executemany("INSERT INTO fact_kpi VALUES (%s,%s,%s,%s,%s,%s)", KPIS)
+    cur.executemany(
+        "INSERT INTO fact_kpi (claim_id, kpi_name_zh, period, target_value, measured_value,"
+        " is_measured, direction_zh, kpi_code) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", KPIS)
 
     cur.execute(DDL_BUDGET)
     cur.execute("INSERT INTO dim_assessment_budget VALUES (%s,%s,%s,%s,%s,%s,%s)",
                 ("ESA-2026-LAB", DOC_CAP, POLICY_VALIDITY_YEARS, REPORT_VALIDITY_YEARS, AS_OF,
                  QUESTIONNAIRE_QUESTIONS, QUESTIONNAIRE_THEMES))
+
+    # KPI 月度序列 + 改进建议（先建表：v_kpi_month 在 VIEWS 里、插入在这之前）
+    cur.execute(DDL_KPI)
+    _months = [dt.date(2027, m, 1) for m in range(1, 13)]
+    rows = []
+    for claim, *vals in KPI_MONTHS:
+        target = {"lab600_hs_kpi": 2.50, "lab600_working_conditions_kpi": 75.00,
+                  "lab600_career_training_kpi": 20.00}[claim]
+        for mon, v in zip(_months, vals):
+            rows.append((claim, mon, target, v))
+    cur.executemany("INSERT INTO fact_kpi_month VALUES (%s,%s,%s,%s)", rows)
+    cur.executemany("INSERT INTO dim_kpi_action VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", KPI_ACTIONS)
 
     cur.execute(VIEW)
     for stmt in [s.strip() for s in VIEWS.split(";") if s.strip()]:

@@ -97,6 +97,9 @@ interface Panel {
   missing?: string;
   measurable_now?: { note?: string; metrics?: string[] };
   results: Record<string, MetricResult>;
+  /** N lines on ONE axis (same scale only) — the multi-metric shape `run_dashboard`
+   *  already supported and no renderer read. */
+  series?: Array<{ metric: string; label?: string }> | null;
 }
 interface CockpitPage {
   label: string;
@@ -456,8 +459,62 @@ function SlopePanel({ panel }: { panel: Panel }) {
 }
 
 // ── generic: a time series (line or bars) with event markers ─────────────────────────────────
+// A `series` panel has TWO legal shapes, and only the first one was ever drawn:
+//
+//   · `metric`  — one line (what every board used so far);
+//   · `series: [{metric, label}]` — N lines on ONE axis, which the compiler and
+//     `panel_metric_refs` already supported (`run_dashboard`) but no renderer read, so a board
+//     declaring it drew a single line from `panel.metric || ''` → nothing at all.
+//
+// N lines only make sense when their values share a scale: two KPIs in DIFFERENT units must never be
+// merged here (use two panels). The caller decides that; this renderer just refuses to invent one.
 function SeriesPanel({ panel, events }: { panel: Panel; events: NonNullable<DashboardPayload['events']> }) {
   const t = useLayoutTokens();
+  const multi = (panel.series || []).filter(s => s && s.metric);
+  const series = multi.length
+    ? multi.map(s => ({
+        label: s.label || s.metric,
+        res: panel.results[s.metric],
+        rows: rowsOf(panel.results[s.metric]),
+      })).filter((s): s is { label: string; res: Panel['results'][string]; rows: Array<Array<string | number | null>> } => s.rows.length > 0)
+    : [];
+  if (series.length) {
+    const COLOURS = [CYAN, WARN, SUCCESS, VIOLET];
+    const xs0 = series[0].rows.map(r => String(r[0]).slice(0, 10));
+    const allVals = series.flatMap(s => s.rows.map(r => Number(r[1]))).filter(v => Number.isFinite(v));
+    const max = Math.max(...allVals, 100) || 100;
+    const min = Math.min(...allVals, 0);
+    const W2 = 520, H2 = 150, pad2 = { l: 44, r: 8, t: 8, b: 30 };
+    const x2 = (i: number, n: number) => pad2.l + (W2 - pad2.l - pad2.r) * (i / Math.max(1, n - 1));
+    const y2 = (v: number) => pad2.t + (H2 - pad2.t - pad2.b) * (1 - (v - min) / (max - min || 1));
+    return (
+      <div>
+        <svg viewBox={`0 0 ${W2} ${H2}`} width="100%" height={H2} role="img">
+          <line x1={pad2.l} y1={H2 - pad2.b} x2={W2 - pad2.r} y2={H2 - pad2.b} stroke={t.border} />
+          <text x={2} y={pad2.t + 8} fontSize={9} fill={t.textDim}>{Math.round(max)}</text>
+          <text x={2} y={H2 - pad2.b} fontSize={9} fill={t.textDim}>{Math.round(min)}</text>
+          {series.map((s, si) => (
+            <g key={s.label}>
+              <polyline fill="none" stroke={COLOURS[si % COLOURS.length]} strokeWidth={2}
+                points={s.rows.map((r, i) => `${x2(i, s.rows.length)},${y2(Number(r[1]))}`).join(' ')} />
+              {s.rows.map((r, i) => (
+                <circle key={i} cx={x2(i, s.rows.length)} cy={y2(Number(r[1]))} r={2.2}
+                  fill={COLOURS[si % COLOURS.length]} />
+              ))}
+            </g>
+          ))}
+          <text x={pad2.l} y={H2 - 12} fontSize={8.5} fill={t.textDim}>{xs0[0]}</text>
+          <text x={W2 - pad2.r} y={H2 - 12} fontSize={8.5} fill={t.textDim} textAnchor="end">
+            {xs0[xs0.length - 1]}
+          </text>
+          {series.map((s, si) => (
+            <text key={`lg-${s.label}`} x={pad2.l + si * 190} y={H2 - 2} fontSize={9}
+              fill={COLOURS[si % COLOURS.length]}>■ {s.label}</text>
+          ))}
+        </svg>
+      </div>
+    );
+  }
   const res = panel.results[panel.metric || ''];
   const allRows = rowsOf(res);
   // A BAR CHART OF EVERY GROUP IS NOT A CHART. The compiler already returns rows in DESC order, so
