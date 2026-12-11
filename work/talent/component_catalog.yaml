@@ -519,6 +519,79 @@ attributes:
   cv_coverage: 0
   standard_ref: CEFR
   note: 口语与书写应分开。品质经理 JD 要的是「口语熟练」+「能独立写英文8D报告」两件事。
+- id: C.8
+  dimension: C
+  label: 生产/运营管理年限
+  cardinality: single
+  scale: interval
+  unit: 年
+  values: null
+  prop: prod_mgmt_years
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    只计带产线/带车间的年限,纯项目协调不计。简历读不出 —— 只能逐段问「这段带的是产线还是项目」。
+    与 C.9 互斥认定,同一段任职只归一类,不重复计年。
+- id: C.9
+  dimension: C
+  label: 项目管理年限
+  cardinality: single
+  scale: interval
+  unit: 年
+  values: null
+  prop: project_mgmt_years
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    只算独立负责的项目;配合、协调、只做其中一段的不计。
+    与 C.8 互斥:设备制造岗与项目交付岗是两条职业线,总年限分不开。
+- id: C.10
+  dimension: C
+  label: 经手系统规模
+  cardinality: single
+  scale: interval
+  unit: m³/h
+  values: null
+  prop: system_scale
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: null
+  note: |
+    水处理设备的能力是「量级」的函数:10 年小流量软化解决不了 10,000 m³/h 除盐水的工程问题。
+    单位必须两侧同口径(产水量/处理量/循环水量),m³/h 与 m³/d 差 24 倍。
+- id: F.4
+  dimension: F
+  label: 涉水产品卫生许可批件
+  cardinality: single
+  scale: nominal
+  values: null
+  prop: hygiene_license
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: 涉水产品卫生许可管理办法
+  note: |
+    中国境内供水/生活饮用水设备的投标前置条件,无批件不能投标、不能上市。
+    判的是否主导拿过批件 / 做过型式检验与卫生安全性评价,不是有没有证。
+- id: F.5
+  dimension: F
+  label: 特种作业证
+  cardinality: set
+  scale: nominal
+  values:
+  - 熔化焊接与热切割
+  - 低压电工
+  - 高压电工
+  - 压力容器操作
+  - 高处作业
+  - 叉车
+  prop: special_op_cert
+  prop_exists: false
+  cv_coverage: 0
+  standard_ref: 特种作业人员安全技术培训考核管理规定
+  note: 制造与现场岗的实际准入;过期证等同无证,要看到有效期。
+
 categories:
 - id: AdminSkill
   label: 行政
@@ -586,6 +659,16 @@ categories:
 - id: WireEquipment
   label: 线束设备
   component_count: 5
+- id: WaterProcess
+  label: 水处理工艺
+  component_count: 3
+- id: WaterEquipment
+  label: 水处理设备制造
+  component_count: 4
+- id: EngineeringDelivery
+  label: 工程交付与项目管理
+  component_count: 3
+
 components:
 - id: skill_行政
   label: 行政
@@ -904,6 +987,87 @@ components:
     而不写方法论名),或者由一面直接问(采集清单已经问到了)。"
   evidence_role: hard
   evidence_note: 给一个不良现场连问五层,可看深度
+- id: skill_RO_UF
+  label: 膜法（RO/UF/NF）
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 水处理行业的核心工艺；当前东莞语料 0 次出现，detectable=false 不进分母，等语料里有再打开。
+- id: skill_EDI
+  label: EDI/离子交换
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 除盐与超纯水工艺；同上，当前语料 0 次。
+- id: skill_消毒
+  label: 消毒（UV/臭氧/加氯）
+  category: WaterProcess
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 水处理末端工艺；同上。
+- id: skill_撬装集成
+  label: 撬装集成（Skid）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 设备厂把系统做成可运输撬装的能力，与土建施工能力不同。
+- id: skill_压力容器
+  label: 压力容器（GB150/ASME）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 承压件设计与制造资质；水处理与海工设备的硬门槛之一。
+- id: skill_焊接工艺
+  label: 焊接工艺与评定（WPS/PQR）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 焊接工艺规程与评定记录；设备制造的实操门槛。
+- id: skill_FAT
+  label: 出厂测试（FAT）
+  category: WaterEquipment
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 出厂验收测试；设备交付前唯一能证明「做得对」的环节。
+- id: skill_EPCIC
+  label: EPCIC 全周期项目管理
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 设计-采购-建造-安装-调试全周期；海工/大型设备项目的主交付形态。
+- id: skill_MWS
+  label: 海事保险与风险（MWS）
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 海事保证检验与保险认证文件管理；海工项目特有的合规动作。
+- id: skill_供应链
+  label: 供应链与供应商管理
+  category: EngineeringDelivery
+  kind: capability
+  cv_count: 0
+  detectable: false
+  evidence_role: hard
+  note: 采购进度、分包商评估、供应商审核；设备成套项目的成本命门。
+
 gaps:
 - id: P1
   what: E 维度 24 条素质要求没有任何组件

@@ -344,6 +344,47 @@
    ]
   },
   {
+   "name": "WaterEquipment",
+   "components": [
+    {
+     "id": "skill_FAT",
+     "label": "出厂测试（FAT）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_压力容器",
+     "label": "压力容器（GB150/ASME）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_撬装集成",
+     "label": "撬装集成（Skid）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_焊接工艺",
+     "label": "焊接工艺与评定（WPS/PQR）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
    "name": "DesignSoftware",
    "components": [
     {
@@ -370,6 +411,70 @@
      "label_en": "Photoshop",
      "kind": "product",
      "evidence_role": null,
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
+   "name": "EngineeringDelivery",
+   "components": [
+    {
+     "id": "skill_EPCIC",
+     "label": "EPCIC 全周期项目管理",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_供应链",
+     "label": "供应链与供应商管理",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_MWS",
+     "label": "海事保险与风险（MWS）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    }
+   ]
+  },
+  {
+   "name": "WaterProcess",
+   "components": [
+    {
+     "id": "skill_EDI",
+     "label": "EDI/离子交换",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_消毒",
+     "label": "消毒（UV/臭氧/加氯）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
+     "requirements": [],
+     "evidence_note": null
+    },
+    {
+     "id": "skill_RO_UF",
+     "label": "膜法（RO/UF/NF）",
+     "label_en": null,
+     "kind": "capability",
+     "evidence_role": "hard",
      "requirements": [],
      "evidence_note": null
     }
@@ -735,6 +840,42 @@
    "op": "in"
   },
   {
+   "id": "REQ-C-PROD-MGMT-YEARS",
+   "name": "生产/运营管理年限不低于",
+   "name_en": null,
+   "dimension": "C",
+   "kind": "threshold",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": "C.8",
+   "op": ">="
+  },
+  {
+   "id": "REQ-C-PROJECT-YEARS",
+   "name": "项目管理年限不低于",
+   "name_en": null,
+   "dimension": "C",
+   "kind": "threshold",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": "C.9",
+   "op": ">="
+  },
+  {
+   "id": "REQ-C-SYSTEM-SCALE",
+   "name": "经手系统规模不低于",
+   "name_en": null,
+   "dimension": "C",
+   "kind": "threshold",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": "C.10",
+   "op": ">="
+  },
+  {
    "id": "REQ-C-YEARS-DOMAIN",
    "name": "某领域年限不低于",
    "name_en": "Years in a domain at least",
@@ -935,6 +1076,18 @@
    "components": [
     "skill_劳动法"
    ],
+   "attribute": null,
+   "op": "holds"
+  },
+  {
+   "id": "REQ-D-LOCALIZATION",
+   "name": "进口产品本地化策略与流程",
+   "name_en": null,
+   "dimension": "D",
+   "kind": "composite",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
    "attribute": null,
    "op": "holds"
   },
@@ -1141,6 +1294,30 @@
     "skill_注塑机",
     "skill_点胶机"
    ],
+   "attribute": null,
+   "op": "holds"
+  },
+  {
+   "id": "REQ-D-WT-PROCESS",
+   "name": "水处理工艺能力",
+   "name_en": null,
+   "dimension": "D",
+   "kind": "composite",
+   "data_class": "capability",
+   "assessable": false,
+   "components": [],
+   "attribute": null,
+   "op": "holds"
+  },
+  {
+   "id": "REQ-D-WT-STANDARD",
+   "name": "水质标准与法规符合性",
+   "name_en": null,
+   "dimension": "D",
+   "kind": "composite",
+   "data_class": "capability",
+   "assessable": false,
+   "components": [],
    "attribute": null,
    "op": "holds"
   },
@@ -1361,6 +1538,30 @@
    "op": null
   },
   {
+   "id": "REQ-F-HYGIENE-LICENSE",
+   "name": "涉水产品卫生许可批件",
+   "name_en": null,
+   "dimension": "F",
+   "kind": "boolean",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": "F.4",
+   "op": "="
+  },
+  {
+   "id": "REQ-F-SPECIAL-OP-CERT",
+   "name": "特种作业证",
+   "name_en": null,
+   "dimension": "F",
+   "kind": "component",
+   "data_class": "fact",
+   "assessable": false,
+   "components": [],
+   "attribute": "F.5",
+   "op": "holds"
+  },
+  {
    "id": "REQ-F-TRADE-COMPLIANCE-TRAINING",
    "name": "贸易安全合规培训考核",
    "name_en": "Trade-security compliance training",
@@ -1550,24 +1751,24 @@
     },
     {
      "code": "F.JD_TRAVEL",
-     "why": "招聘启事的话术，不是判定数据 → 需要时按岗位补"
+     "why": "v3 起不再丢弃：已结构化为 F.JD_SITE_DUTY（驻场/驻厂），因为是硬条件不是话术"
     },
     {
      "code": "F.JD_ACTIVITY_SEQ / _DURATION / _FORM / _SOP / _AI_FIT",
      "why": "作业明细的列：按需在明细表里带，不单列成模板字段"
     }
    ],
-   "field_count_target": 40,
-   "field_count": 40,
+   "field_count_target": 51,
+   "field_count": 51,
    "levels": {
-    "required": 23,
-    "conditional": 10,
+    "required": 29,
+    "conditional": 15,
     "optional": 7
    },
    "assess": {
-    "internal": 17,
+    "internal": 20,
     "not_judgeable": 6,
-    "judgeable": 17
+    "judgeable": 25
    },
    "new_fields": [
     "F.AVG_TENURE",
@@ -1916,6 +2117,78 @@
        "note": null
       },
       {
+       "code": "F.EXP_PROD_MGMT_YEARS",
+       "label_zh": "生产/运营管理年限",
+       "label_en": "生产/运营管理年限",
+       "dimension": "C",
+       "data_item": "C.8",
+       "assessable": "judgeable",
+       "threshold_shape": "区间(年)",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-C-PROD-MGMT-YEARS"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": "只计带产线/车间的年限;设备制造岗的年限与工程项目年限不可互换"
+      },
+      {
+       "code": "F.EXP_PROJECT_YEARS",
+       "label_zh": "项目管理年限",
+       "label_en": "项目管理年限",
+       "dimension": "C",
+       "data_item": "C.9",
+       "assessable": "judgeable",
+       "threshold_shape": "区间(年) + 项目数",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "岗位含项目交付职责",
+       "source_requirement": [
+        "REQ-C-PROJECT-YEARS"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
+       "code": "F.EXP_SYSTEM_SCALE",
+       "label_zh": "经手系统规模",
+       "label_en": "经手系统规模",
+       "dimension": "C",
+       "data_item": "C.10",
+       "assessable": "judgeable",
+       "threshold_shape": "区间(m³/h) 或 投资额",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-C-SYSTEM-SCALE"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": "单位必须与 JD 侧同口径(产水量/处理量/循环水量),否则比不了"
+      },
+      {
        "code": "F.EXP_DOMAIN",
        "label_zh": "职能域",
        "label_en": "Functional domain",
@@ -1965,6 +2238,78 @@
        "note": null
       },
       {
+       "code": "F.WT_PROCESS",
+       "label_zh": "水处理工艺能力",
+       "label_en": "水处理工艺能力",
+       "dimension": "D",
+       "data_item": "skill_*",
+       "assessable": "judgeable",
+       "threshold_shape": "闭集(工艺清单) any_of",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面坐实",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-D-WT-PROCESS"
+       ],
+       "origin": null,
+       "compare": "jd_only",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
+       "code": "F.WT_EQUIP_MFG",
+       "label_zh": "设备制造能力",
+       "label_en": "设备制造能力",
+       "dimension": "D",
+       "data_item": "skill_*",
+       "assessable": "judgeable",
+       "threshold_shape": "闭集(能力项) any_of",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "岗位含制造/工艺/品质职责",
+       "source_requirement": [
+        "REQ-D-WT-EQUIP-MFG"
+       ],
+       "origin": null,
+       "compare": "jd_only",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
+       "code": "F.WT_WATER_STANDARD",
+       "label_zh": "水质标准与法规",
+       "label_en": "水质标准与法规",
+       "dimension": "D",
+       "data_item": "skill_标准",
+       "assessable": "judgeable",
+       "threshold_shape": "闭集(标准清单) any_of",
+       "value_shape": null,
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-D-WT-STANDARD"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
        "code": "F.CERTIFICATION",
        "label_zh": "资格证书",
        "label_en": "Certificates",
@@ -1979,6 +2324,54 @@
        "conditional_on": null,
        "source_requirement": [
         "REQ-F-TRADE-COMPLIANCE-TRAINING"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
+       "code": "F.HYGIENE_LICENSE",
+       "label_zh": "涉水产品卫生许可批件",
+       "label_en": "涉水产品卫生许可批件",
+       "dimension": "F",
+       "data_item": "F.4",
+       "assessable": "judgeable",
+       "threshold_shape": "布尔 + 批件号",
+       "value_shape": null,
+       "evidence_required": "扫描件",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "产品属涉水产品（供水/生活饮用水）",
+       "source_requirement": [
+        "REQ-F-HYGIENE-LICENSE"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": null
+      },
+      {
+       "code": "F.SPECIAL_OPERATION_CERT",
+       "label_zh": "特种作业证",
+       "label_en": "特种作业证",
+       "dimension": "F",
+       "data_item": "F.5",
+       "assessable": "judgeable",
+       "threshold_shape": "闭集(作业类别)",
+       "value_shape": null,
+       "evidence_required": "扫描件",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "岗位含焊接/电气/压力容器/高处作业",
+       "source_requirement": [
+        "REQ-F-SPECIAL-OP-CERT"
        ],
        "origin": null,
        "compare": "both",
@@ -2064,6 +2457,28 @@
        "cross_side": false,
        "prop": null,
        "note": "原「职责权重」「职责对应能力」折进这里；职责不进判定，只用来核经历"
+      },
+      {
+       "code": "F.JD_DELIVERY_SCOPE",
+       "label_zh": "交付范围",
+       "label_en": "交付范围",
+       "dimension": null,
+       "data_item": null,
+       "assessable": "internal",
+       "threshold_shape": null,
+       "value_shape": null,
+       "evidence_required": null,
+       "missing_means": null,
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [],
+       "origin": null,
+       "compare": "jd_only",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": "写清边界:谁做设计、谁做土建、谁做安装、是否含调试与验收"
       },
       {
        "code": "F.DECISION_AUTHORITY",
@@ -2278,6 +2693,28 @@
        "note": null
       },
       {
+       "code": "F.JD_SITE_DUTY",
+       "label_zh": "驻场/驻厂要求",
+       "label_en": "驻场/驻厂要求",
+       "dimension": null,
+       "data_item": null,
+       "assessable": "internal",
+       "threshold_shape": null,
+       "value_shape": null,
+       "evidence_required": null,
+       "missing_means": null,
+       "requirement_level": "conditional",
+       "conditional_on": "岗位含现场或项目交付职责",
+       "source_requirement": [],
+       "origin": "practice",
+       "compare": "jd_only",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": "与 A.4 通勤配合读:驻场岗问的是能否离家,不是单程几分钟"
+      },
+      {
        "code": "F.JD_WORK_LOCATION",
        "label_zh": "工作地点/厂区",
        "label_en": "Work site / plant",
@@ -2469,6 +2906,28 @@
        "cross_side": false,
        "prop": null,
        "note": null
+      },
+      {
+       "code": "F.JD_PLANT_STAGE",
+       "label_zh": "基地/产线阶段",
+       "label_en": "基地/产线阶段",
+       "dimension": null,
+       "data_item": null,
+       "assessable": "internal",
+       "threshold_shape": null,
+       "value_shape": null,
+       "evidence_required": null,
+       "missing_means": null,
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [],
+       "origin": null,
+       "compare": "jd_only",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": null,
+       "note": "阶段决定放宽尺度:新建看建厂与项目管理,量产看运营与降本"
       }
      ]
     },
@@ -2599,16 +3058,16 @@
      "why": "素质类没有数据项：CV 上不设字段，JD 侧保留一行以示\"列名但不判\""
     }
    ],
-   "field_count_target": 26,
-   "field_count": 26,
+   "field_count_target": 32,
+   "field_count": 32,
    "levels": {
-    "required": 18,
-    "conditional": 2,
+    "required": 21,
+    "conditional": 5,
     "optional": 6
    },
    "assess": {
     "internal": 8,
-    "judgeable": 18
+    "judgeable": 24
    },
    "new_fields": [
     "F.COMMUTE",
@@ -3111,6 +3570,78 @@
        "cross_side": false,
        "prop": "domain",
        "note": null
+      },
+      {
+       "code": "F.EXP_PROD_MGMT_YEARS",
+       "label_zh": "生产/运营管理年限",
+       "label_en": "生产/运营管理年限",
+       "dimension": "C",
+       "data_item": "C.8",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "数值(年) + 认定依据",
+       "evidence_required": "一面 + 段内职责",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-C-PROD-MGMT-YEARS"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "prod_mgmt_years",
+       "note": "只计带产线/车间的年限;设备制造岗的年限与工程项目年限不可互换"
+      },
+      {
+       "code": "F.EXP_PROJECT_YEARS",
+       "label_zh": "项目管理年限",
+       "label_en": "项目管理年限",
+       "dimension": "C",
+       "data_item": "C.9",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "数值(年) + 项目数",
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-C-PROJECT-YEARS"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "project_mgmt_years",
+       "note": null
+      },
+      {
+       "code": "F.EXP_SYSTEM_SCALE",
+       "label_zh": "经手系统规模",
+       "label_en": "经手系统规模",
+       "dimension": "C",
+       "data_item": "C.10",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "区间(m³/h) + 口径",
+       "evidence_required": "原文 or 一面",
+       "missing_means": "未知",
+       "requirement_level": "required",
+       "conditional_on": null,
+       "source_requirement": [
+        "REQ-C-SYSTEM-SCALE"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "system_scale",
+       "note": "单位必须与 JD 侧同口径(产水量/处理量/循环水量),否则比不了"
       }
      ]
     },
@@ -3189,6 +3720,78 @@
        "in_field_schema": true,
        "cross_side": false,
        "prop": "hasCertification",
+       "note": null
+      },
+      {
+       "code": "F.WT_WATER_STANDARD",
+       "label_zh": "水质标准与法规",
+       "label_en": "水质标准与法规",
+       "dimension": "D",
+       "data_item": "skill_标准",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "闭集(标准) × 分档",
+       "evidence_required": "一面",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "JD 写了水质标准/合规要求",
+       "source_requirement": [
+        "REQ-D-WT-STANDARD"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "water_standard",
+       "note": null
+      },
+      {
+       "code": "F.HYGIENE_LICENSE",
+       "label_zh": "涉水产品卫生许可批件",
+       "label_en": "涉水产品卫生许可批件",
+       "dimension": "F",
+       "data_item": "F.4",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "布尔 + 批件号 + 角色",
+       "evidence_required": "扫描件 or 项目角色说明",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "JD 产品属涉水产品",
+       "source_requirement": [
+        "REQ-F-HYGIENE-LICENSE"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "hygiene_license",
+       "note": null
+      },
+      {
+       "code": "F.SPECIAL_OPERATION_CERT",
+       "label_zh": "特种作业证",
+       "label_en": "特种作业证",
+       "dimension": "F",
+       "data_item": "F.5",
+       "assessable": "judgeable",
+       "threshold_shape": null,
+       "value_shape": "闭集(作业类别) + 有效期",
+       "evidence_required": "扫描件",
+       "missing_means": "未知",
+       "requirement_level": "conditional",
+       "conditional_on": "JD 要求特种作业",
+       "source_requirement": [
+        "REQ-F-SPECIAL-OP-CERT"
+       ],
+       "origin": null,
+       "compare": "both",
+       "new_in_standard": false,
+       "in_field_schema": true,
+       "cross_side": false,
+       "prop": "special_op_cert",
        "note": null
       }
      ]
@@ -3480,17 +4083,17 @@
     "in_jd_template": true
    }
   ],
-  "jd_fields": 40,
-  "cv_fields": 26,
-  "jd_target": 40,
-  "cv_target": 26
+  "jd_fields": 51,
+  "cv_fields": 32,
+  "jd_target": 51,
+  "cv_target": 32
  },
  "coverage": {
   "phase": "phase0",
-  "categories": 22,
-  "components": 54,
-  "requirements": 61,
-  "components_with_evidence_role": 15,
+  "categories": 25,
+  "components": 64,
+  "requirements": 69,
+  "components_with_evidence_role": 25,
   "components_evidence_role_missing": [
    "skill_行政",
    "skill_SAP",
@@ -3536,18 +4139,28 @@
    "skill_5S",
    "skill_CATIA",
    "skill_CorelDRAW",
+   "skill_EDI",
+   "skill_EPCIC",
+   "skill_FAT",
    "skill_FMEA",
    "skill_ISO9001",
    "skill_ISO_TS16949",
    "skill_Illustrator",
+   "skill_MWS",
    "skill_Photoshop",
    "skill_ProE_Creo",
+   "skill_RO_UF",
    "skill_Rhino",
    "skill_SAP",
    "skill_SolidWorks",
    "skill_UG_NX",
+   "skill_供应链",
    "skill_切片",
+   "skill_压力容器",
    "skill_外贸业务",
+   "skill_撬装集成",
+   "skill_消毒",
+   "skill_焊接工艺",
    "skill_端子",
    "skill_精益生产",
    "skill_薪酬绩效",
@@ -3559,10 +4172,16 @@
   "requirements_unassessable": [
    "REQ-A-GENDER",
    "REQ-B-FULL-TIME",
+   "REQ-C-PROD-MGMT-YEARS",
+   "REQ-C-PROJECT-YEARS",
+   "REQ-C-SYSTEM-SCALE",
    "REQ-D-AI-TOOLS",
    "REQ-D-ATTENDANCE-SYSTEM",
    "REQ-D-BIZ-ETIQUETTE",
+   "REQ-D-LOCALIZATION",
    "REQ-D-NPI-PROCESS",
+   "REQ-D-WT-PROCESS",
+   "REQ-D-WT-STANDARD",
    "REQ-E-ACCOUNTABILITY",
    "REQ-E-BIZ-INTENT",
    "REQ-E-CAREFUL",
@@ -3581,6 +4200,8 @@
    "REQ-E-STRESS",
    "REQ-E-STRIVING",
    "REQ-E-TEAMWORK",
+   "REQ-F-HYGIENE-LICENSE",
+   "REQ-F-SPECIAL-OP-CERT",
    "REQ-F-TRADE-COMPLIANCE-TRAINING",
    "REQ-G-CONFIDENTIALITY",
    "REQ-G-NO-CRIMINAL-RECORD"

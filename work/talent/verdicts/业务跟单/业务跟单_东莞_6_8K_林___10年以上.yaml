@@ -2,36 +2,18 @@ jd: 业务跟单
 candidate: cand_业务跟单_东莞_6_8K_林___10年以上
 name: 林墨天
 short_id: 业务跟单_东莞_6_8K_林___10年以上
-fingerprint: de3f31da2521a030
-scope: shortlist
+fingerprint: b9d4608229cb86dd
+scope: pick
 counts:
-  满足: 2
-  不满足: 2
+  满足: 3
+  不满足: 1
   未知: 2
   不可判: 3
 judgeable: 6
-verdict: 卡在 C-02「专业限定」
-headline: '结论:**卡在 C-02「专业限定」** ——客户原文「国际贸易、商务管理类相关专业优先」,要求 {''in'': [''国际贸易'', ''商务管理类''],
-  ''open_word'': ''优先''},他是「机械工程」。此外,还有 1 条也不满足;2 条我们没读到数据(标「未知」,不当作不合格);3 条这条 JD
-  没有数据项(标「不可判」,对所有人一样)。'
+verdict: 卡在 C-05「ERP 订单模块 + Excel 数据分析」
+headline: 结论:**卡在 C-05「ERP 订单模块 + Excel 数据分析」** ——客户原文「熟练使用ERP订单管理模块及Excel数据分析」,要求
+  命中率 ≥ 50%(2 项中至少 1 项),他是「命中 Excel」。此外,2 条我们没读到数据(标「未知」,不当作不合格);3 条这条 JD 没有数据项(标「不可判」,对所有人一样)。
 blocked_by:
-- clause: C-02
-  name: 专业限定
-  client_text: 国际贸易、商务管理类相关专业优先
-  client_line: 14
-  value: 机械工程
-  threshold: &id001
-    in:
-    - 国际贸易
-    - 商务管理类
-    open_word: 优先
-  source: &id002
-    kind: 一面记录
-    detail: 一面记录(模拟)
-    evidence: （模拟答案）专业:75% 落在客户点名范围,25% 工商管理 → 机械工程
-    question: 请候选人说明证书上的**专业全称**与院校(例:机电一体化技术)
-    real: false
-  client_gate: null
 - clause: C-05
   name: ERP 订单模块 + Excel 数据分析
   client_text: 熟练使用ERP订单管理模块及Excel数据分析
@@ -45,13 +27,13 @@ absence_evidence:
 - clause: C-04
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 4
-  not_found: &id003
+  not_found: &id001
   - ERP
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 - clause: C-06
   checked: cv_facts.skills(整份简历抽取的技能项)
   n_skills: 4
-  not_found: &id004
+  not_found: &id002
   - 订单交期风险评估
   note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
 unknown:
@@ -107,11 +89,20 @@ rows:
   origin: client
   data_item: B.2 专业
   value: 机械工程
-  threshold: *id001
+  threshold:
+    in:
+    - 国际贸易
+    - 商务管理类
+    open_word: 优先
   op: in
-  state: 不满足
-  why: 专业名没命中白名单（机械工程）
-  source: *id002
+  state: 满足
+  why: 专业名命中 ['机械工程（机械）']（机械工程）
+  source:
+    kind: 一面记录
+    detail: 一面记录(模拟)
+    evidence: （模拟答案）专业:75% 落在客户点名范围,25% 工商管理 → 机械工程
+    question: 请候选人说明证书上的**专业全称**与院校(例:机电一体化技术)
+    real: false
   client_gate: null
   defects:
   - DEF-04
@@ -158,7 +149,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 4
-    not_found: *id003
+    not_found: *id001
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []
@@ -206,7 +197,7 @@ rows:
   absence:
     checked: cv_facts.skills(整份简历抽取的技能项)
     n_skills: 4
-    not_found: *id004
+    not_found: *id002
     note: 抽取器把这份简历读了一遍,抽出的技能项里没有上面这几项;抽取的每条引文都在门禁里校验过是原文子串。
   client_gate: null
   defects: []

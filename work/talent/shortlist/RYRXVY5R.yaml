@@ -1,0 +1,23 @@
+jd: RYRXVY5R
+step: 3 短名单（池内）
+generated_at: '2026-12-08T16:20:08'
+target: 5
+count:
+  pool: 1
+  kept: 1
+  picked: 1
+  excluded: 0
+picked:
+- candidate: GDong_202608
+  satisfied: 3
+  unknown: 0
+  verdicts:
+    REQ-B-EDU-LEVEL: 满足
+    REQ-C-YEARS-DOMAIN: 满足
+    REQ-B-MAJOR: 满足
+    REQ-C-PROD-MGMT-YEARS: 不可判
+    REQ-D-WT-PROCESS: 不可判
+    REQ-D-LOCALIZATION: 不可判
+  essential_fail: []
+excluded: []
+relaxed_out: []

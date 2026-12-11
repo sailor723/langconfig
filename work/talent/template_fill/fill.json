@@ -1,7 +1,475 @@
 {
  "_doc": "5 份客户 JD 试填标准模板的结果（scripts/talent/check_template_fill.py 现算）",
- "template_fields": 40,
+ "template_fields": 51,
  "jds": [
+  {
+   "jd": "RYRXVY5R",
+   "role_type": null,
+   "department": "",
+   "citations": 7,
+   "source_lines": 42,
+   "cells": [
+    {
+     "code": "F.JOB_TITLE",
+     "section": "S1",
+     "state": "原文",
+     "why": "客户抬头「RYRXVY5R」（/root/intake/JD-RYRXVY5R.clean.txt）",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.MGMT_CATEGORY",
+     "section": "S1",
+     "state": "缺",
+     "why": "role_type 缺失",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.DEPARTMENT",
+     "section": "S1",
+     "state": "原文·空值",
+     "why": "隶属部门栏为空",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.REPORTS_TO",
+     "section": "S1",
+     "state": "缺",
+     "why": "原文没有「直接上司」这一栏",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.SUPERVISES",
+     "section": "S1",
+     "state": "缺",
+     "why": "原文没有「直接下属」这一栏",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_JOB_GRADE",
+     "section": "S1",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_JOB_PURPOSE",
+     "section": "S2",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_SUCCESS_CRITERIA",
+     "section": "S2",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.AGE",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "A.2"
+    },
+    {
+     "code": "F.GENDER",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "judgeable",
+     "data_item": "A.1"
+    },
+    {
+     "code": "F.EDU_LEVEL",
+     "section": "S3",
+     "state": "原文",
+     "why": "RY-01「Bachelor’s degree or highe」",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "B.1"
+    },
+    {
+     "code": "F.EDU_MAJOR",
+     "section": "S3",
+     "state": "原文",
+     "why": "RY-03「degrees in marine engineer」",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "B.2"
+    },
+    {
+     "code": "F.EDU_FULLTIME",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "B.3"
+    },
+    {
+     "code": "F.EXP_YEARS",
+     "section": "S3",
+     "state": "原文",
+     "why": "RY-02「at least 3 years of releva」 等 2 条",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.1"
+    },
+    {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
+     "code": "F.EXP_DOMAIN",
+     "section": "S3",
+     "state": "原文",
+     "why": "RY-02「at least 3 years of releva」 等 2 条",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.2"
+    },
+    {
+     "code": "F.SKILL",
+     "section": "S3",
+     "state": "原文",
+     "why": "RY-06「familiarity with marine en」 等 2 条",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
+     "code": "F.CERTIFICATION",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "judgeable",
+     "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
+    },
+    {
+     "code": "F.LANGUAGE_LEVEL",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "judgeable",
+     "data_item": "skill_语言"
+    },
+    {
+     "code": "F.COMPETENCY",
+     "section": "S3",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DUTY_ITEMS",
+     "section": "S4",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.DECISION_AUTHORITY",
+     "section": "S4",
+     "state": "不适用",
+     "why": "条件字段（岗位类别=经理岗），本 JD 是 未知",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.BUDGET_OWNERSHIP",
+     "section": "S4",
+     "state": "不适用",
+     "why": "条件字段（岗位类别=经理岗），本 JD 是 未知",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.CROSS_DEPT",
+     "section": "S4",
+     "state": "不适用",
+     "why": "条件字段（岗位类别=经理岗），本 JD 是 未知",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_ACTIVITY_TEXT",
+     "section": "S5",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_ACTIVITY_FREQ",
+     "section": "S5",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.SHIFT",
+     "section": "S6",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_ENVIRONMENT",
+     "section": "S6",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PHYSICAL_DEMAND",
+     "section": "S6",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PPE",
+     "section": "S6",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_WORK_LOCATION",
+     "section": "S6",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_HEADCOUNT",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.AVAILABILITY",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户 JD 与 HR 都没给（HR 闸门缺数据）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "A.3"
+    },
+    {
+     "code": "F.SALARY",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户 JD 与 HR 都没给（HR 闸门缺数据）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "A.5"
+    },
+    {
+     "code": "F.AVG_TENURE",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户 JD 与 HR 都没给（HR 闸门缺数据）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.4"
+    },
+    {
+     "code": "F.RECENT_SEGMENTS",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户 JD 与 HR 都没给（HR 闸门缺数据）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.7"
+    },
+    {
+     "code": "F.COMMUTE",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户 JD 与 HR 都没给（HR 闸门缺数据）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "A.4"
+    },
+    {
+     "code": "F.JD_HIRING_REASON",
+     "section": "S7",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.CLEARANCE",
+     "section": "S8",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "optional",
+     "assessable": "judgeable",
+     "data_item": "G.1"
+    },
+    {
+     "code": "F.JD_CONFIDENTIALITY",
+     "section": "S8",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "G.2"
+    },
+    {
+     "code": "F.JD_CONTRACT_TYPE",
+     "section": "S8",
+     "state": "缺",
+     "why": "客户原文没有这一项",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    }
+   ]
+  },
   {
    "jd": "专案工程师",
    "role_type": "staff",
@@ -136,6 +604,33 @@
      "data_item": "C.1"
     },
     {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
@@ -154,6 +649,33 @@
      "data_item": "skill_*"
     },
     {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
      "code": "F.CERTIFICATION",
      "section": "S3",
      "state": "缺",
@@ -161,6 +683,24 @@
      "level": "optional",
      "assessable": "judgeable",
      "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
     },
     {
      "code": "F.LANGUAGE_LEVEL",
@@ -187,6 +727,15 @@
      "why": "原文含「工作任务」：16、上司安排的其他工作任务。",
      "level": "required",
      "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
      "data_item": null
     },
     {
@@ -271,6 +820,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.JD_WORK_LOCATION",
      "section": "S6",
      "state": "缺",
@@ -339,6 +897,15 @@
      "state": "缺",
      "why": "客户原文没有这一项",
      "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
      "assessable": "internal",
      "data_item": null
     },
@@ -505,6 +1072,33 @@
      "data_item": "C.1"
     },
     {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
@@ -523,6 +1117,33 @@
      "data_item": "skill_*"
     },
     {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
      "code": "F.CERTIFICATION",
      "section": "S3",
      "state": "缺",
@@ -530,6 +1151,24 @@
      "level": "optional",
      "assessable": "judgeable",
      "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
     },
     {
      "code": "F.LANGUAGE_LEVEL",
@@ -556,6 +1195,15 @@
      "why": "客户原文没有这一项",
      "level": "required",
      "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
      "data_item": null
     },
     {
@@ -640,6 +1288,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.JD_WORK_LOCATION",
      "section": "S6",
      "state": "缺",
@@ -708,6 +1365,15 @@
      "state": "缺",
      "why": "客户原文没有这一项",
      "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
      "assessable": "internal",
      "data_item": null
     },
@@ -874,6 +1540,33 @@
      "data_item": "C.1"
     },
     {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
@@ -892,6 +1585,33 @@
      "data_item": "skill_*"
     },
     {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
      "code": "F.CERTIFICATION",
      "section": "S3",
      "state": "原文",
@@ -899,6 +1619,24 @@
      "level": "optional",
      "assessable": "judgeable",
      "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
     },
     {
      "code": "F.LANGUAGE_LEVEL",
@@ -925,6 +1663,15 @@
      "why": "客户原文没有这一项",
      "level": "required",
      "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
      "data_item": null
     },
     {
@@ -1009,6 +1756,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.JD_WORK_LOCATION",
      "section": "S6",
      "state": "缺",
@@ -1077,6 +1833,15 @@
      "state": "缺",
      "why": "客户原文没有这一项",
      "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
      "assessable": "internal",
      "data_item": null
     },
@@ -1243,6 +2008,33 @@
      "data_item": "C.1"
     },
     {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
@@ -1261,6 +2053,33 @@
      "data_item": "skill_*"
     },
     {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
      "code": "F.CERTIFICATION",
      "section": "S3",
      "state": "缺",
@@ -1268,6 +2087,24 @@
      "level": "optional",
      "assessable": "judgeable",
      "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
     },
     {
      "code": "F.LANGUAGE_LEVEL",
@@ -1294,6 +2131,15 @@
      "why": "原文含「岗位职责」：岗位职责",
      "level": "required",
      "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
      "data_item": null
     },
     {
@@ -1378,6 +2224,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.JD_WORK_LOCATION",
      "section": "S6",
      "state": "缺",
@@ -1446,6 +2301,15 @@
      "state": "缺",
      "why": "客户原文没有这一项",
      "level": "optional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
      "assessable": "internal",
      "data_item": null
     },
@@ -1612,6 +2476,33 @@
      "data_item": "C.1"
     },
     {
+     "code": "F.EXP_PROD_MGMT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.8"
+    },
+    {
+     "code": "F.EXP_PROJECT_YEARS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "C.9"
+    },
+    {
+     "code": "F.EXP_SYSTEM_SCALE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "C.10"
+    },
+    {
      "code": "F.EXP_DOMAIN",
      "section": "S3",
      "state": "原文",
@@ -1630,6 +2521,33 @@
      "data_item": "skill_*"
     },
     {
+     "code": "F.WT_PROCESS",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_EQUIP_MFG",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "skill_*"
+    },
+    {
+     "code": "F.WT_WATER_STANDARD",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "judgeable",
+     "data_item": "skill_标准"
+    },
+    {
      "code": "F.CERTIFICATION",
      "section": "S3",
      "state": "缺",
@@ -1637,6 +2555,24 @@
      "level": "optional",
      "assessable": "judgeable",
      "data_item": "F.3"
+    },
+    {
+     "code": "F.HYGIENE_LICENSE",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.4"
+    },
+    {
+     "code": "F.SPECIAL_OPERATION_CERT",
+     "section": "S3",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "judgeable",
+     "data_item": "F.5"
     },
     {
      "code": "F.LANGUAGE_LEVEL",
@@ -1663,6 +2599,15 @@
      "why": "原文含「岗位职责」：岗位职责",
      "level": "required",
      "assessable": "not_judgeable",
+     "data_item": null
+    },
+    {
+     "code": "F.JD_DELIVERY_SCOPE",
+     "section": "S4",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
      "data_item": null
     },
     {
@@ -1747,6 +2692,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_SITE_DUTY",
+     "section": "S6",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "conditional",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.JD_WORK_LOCATION",
      "section": "S6",
      "state": "缺",
@@ -1819,6 +2773,15 @@
      "data_item": null
     },
     {
+     "code": "F.JD_PLANT_STAGE",
+     "section": "S7",
+     "state": "缺",
+     "why": "模板里这个字段没有试填规则（要补 PROBES）",
+     "level": "required",
+     "assessable": "internal",
+     "data_item": null
+    },
+    {
      "code": "F.CLEARANCE",
      "section": "S8",
      "state": "缺",
@@ -1860,9 +2823,10 @@
     "原文",
     "原文",
     "原文",
+    "原文",
     "原文"
    ],
-   "orig": 5,
+   "orig": 6,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
@@ -1875,6 +2839,7 @@
    "level": "required",
    "assessable": "internal",
    "states": [
+    "缺",
     "原文",
     "原文",
     "原文",
@@ -1884,7 +2849,7 @@
    "orig": 5,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 0,
+   "miss": 1,
    "na": 0
   },
   {
@@ -1894,6 +2859,7 @@
    "level": "required",
    "assessable": "internal",
    "states": [
+    "原文·空值",
     "原文",
     "原文",
     "原文·空值",
@@ -1901,7 +2867,7 @@
     "原文"
    ],
    "orig": 4,
-   "orig_empty": 1,
+   "orig_empty": 2,
    "hr": 0,
    "miss": 0,
    "na": 0
@@ -1913,6 +2879,7 @@
    "level": "required",
    "assessable": "internal",
    "states": [
+    "缺",
     "原文",
     "原文",
     "原文",
@@ -1922,7 +2889,7 @@
    "orig": 5,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 0,
+   "miss": 1,
    "na": 0
   },
   {
@@ -1932,6 +2899,7 @@
    "level": "required",
    "assessable": "internal",
    "states": [
+    "缺",
     "原文",
     "原文",
     "原文·空值",
@@ -1941,7 +2909,7 @@
    "orig": 4,
    "orig_empty": 1,
    "hr": 0,
-   "miss": 0,
+   "miss": 1,
    "na": 0
   },
   {
@@ -1955,12 +2923,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -1974,12 +2943,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -1991,6 +2961,7 @@
    "states": [
     "缺",
     "缺",
+    "缺",
     "原文",
     "原文",
     "缺"
@@ -1998,7 +2969,7 @@
    "orig": 2,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 3,
+   "miss": 4,
    "na": 0
   },
   {
@@ -2010,6 +2981,7 @@
    "states": [
     "缺",
     "缺",
+    "缺",
     "原文",
     "原文",
     "原文"
@@ -2017,7 +2989,7 @@
    "orig": 3,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 2,
+   "miss": 3,
    "na": 0
   },
   {
@@ -2030,13 +3002,14 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "原文",
     "缺"
    ],
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2046,13 +3019,14 @@
    "level": "required",
    "assessable": "judgeable",
    "states": [
+    "原文",
     "缺",
     "原文",
     "原文",
     "原文",
     "原文"
    ],
-   "orig": 4,
+   "orig": 5,
    "orig_empty": 0,
    "hr": 0,
    "miss": 1,
@@ -2065,13 +3039,14 @@
    "level": "required",
    "assessable": "judgeable",
    "states": [
+    "原文",
     "缺",
     "原文",
     "原文",
     "原文",
     "原文"
    ],
-   "orig": 4,
+   "orig": 5,
    "orig_empty": 0,
    "hr": 0,
    "miss": 1,
@@ -2087,13 +3062,14 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "原文",
     "缺"
    ],
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2107,12 +3083,73 @@
     "原文",
     "原文",
     "原文",
+    "原文",
     "原文"
    ],
-   "orig": 5,
+   "orig": 6,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
+   "na": 0
+  },
+  {
+   "code": "F.EXP_PROD_MGMT_YEARS",
+   "label": "生产/运营管理年限",
+   "section": "S3",
+   "level": "required",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.EXP_PROJECT_YEARS",
+   "label": "项目管理年限",
+   "section": "S3",
+   "level": "conditional",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.EXP_SYSTEM_SCALE",
+   "label": "经手系统规模",
+   "section": "S3",
+   "level": "required",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2126,9 +3163,10 @@
     "原文",
     "原文",
     "原文",
+    "原文",
     "原文"
    ],
-   "orig": 5,
+   "orig": 6,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
@@ -2145,12 +3183,73 @@
     "原文",
     "原文",
     "原文",
+    "原文",
     "原文"
    ],
-   "orig": 5,
+   "orig": 6,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
+   "na": 0
+  },
+  {
+   "code": "F.WT_PROCESS",
+   "label": "水处理工艺能力",
+   "section": "S3",
+   "level": "required",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.WT_EQUIP_MFG",
+   "label": "设备制造能力",
+   "section": "S3",
+   "level": "conditional",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.WT_WATER_STANDARD",
+   "label": "水质标准与法规",
+   "section": "S3",
+   "level": "required",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2162,6 +3261,7 @@
    "states": [
     "缺",
     "缺",
+    "缺",
     "原文",
     "缺",
     "缺"
@@ -2169,7 +3269,47 @@
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
+   "na": 0
+  },
+  {
+   "code": "F.HYGIENE_LICENSE",
+   "label": "涉水产品卫生许可批件",
+   "section": "S3",
+   "level": "conditional",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.SPECIAL_OPERATION_CERT",
+   "label": "特种作业证",
+   "section": "S3",
+   "level": "conditional",
+   "assessable": "judgeable",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2183,12 +3323,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "原文"
    ],
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2198,6 +3339,7 @@
    "level": "optional",
    "assessable": "not_judgeable",
    "states": [
+    "缺",
     "原文",
     "原文",
     "原文",
@@ -2207,7 +3349,7 @@
    "orig": 5,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 0,
+   "miss": 1,
    "na": 0
   },
   {
@@ -2217,6 +3359,7 @@
    "level": "required",
    "assessable": "not_judgeable",
    "states": [
+    "缺",
     "原文",
     "缺",
     "缺",
@@ -2226,7 +3369,27 @@
    "orig": 3,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 2,
+   "miss": 3,
+   "na": 0
+  },
+  {
+   "code": "F.JD_DELIVERY_SCOPE",
+   "label": "交付范围",
+   "section": "S4",
+   "level": "required",
+   "assessable": "internal",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2240,13 +3403,14 @@
     "不适用",
     "不适用",
     "不适用",
+    "不适用",
     "不适用"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
-   "na": 5
+   "na": 6
   },
   {
    "code": "F.BUDGET_OWNERSHIP",
@@ -2259,13 +3423,14 @@
     "不适用",
     "不适用",
     "不适用",
+    "不适用",
     "不适用"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
-   "na": 5
+   "na": 6
   },
   {
    "code": "F.CROSS_DEPT",
@@ -2278,13 +3443,14 @@
     "不适用",
     "不适用",
     "不适用",
+    "不适用",
     "不适用"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
    "miss": 0,
-   "na": 5
+   "na": 6
   },
   {
    "code": "F.JD_ACTIVITY_TEXT",
@@ -2294,6 +3460,7 @@
    "assessable": "not_judgeable",
    "states": [
     "缺",
+    "缺",
     "原文",
     "原文",
     "原文",
@@ -2302,7 +3469,7 @@
    "orig": 3,
    "orig_empty": 1,
    "hr": 0,
-   "miss": 1,
+   "miss": 2,
    "na": 0
   },
   {
@@ -2313,6 +3480,7 @@
    "assessable": "not_judgeable",
    "states": [
     "缺",
+    "缺",
     "原文",
     "原文",
     "原文",
@@ -2321,7 +3489,7 @@
    "orig": 3,
    "orig_empty": 1,
    "hr": 0,
-   "miss": 1,
+   "miss": 2,
    "na": 0
   },
   {
@@ -2335,12 +3503,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2354,12 +3523,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2373,12 +3543,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2392,12 +3563,33 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.JD_SITE_DUTY",
+   "label": "驻场/驻厂要求",
+   "section": "S6",
+   "level": "conditional",
+   "assessable": "internal",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2411,12 +3603,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2430,12 +3623,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2449,12 +3643,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "HR 侧"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 1,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2468,12 +3663,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "HR 侧"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 1,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2487,12 +3683,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "HR 侧"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 1,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2506,12 +3703,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "HR 侧"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 1,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2525,12 +3723,13 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "HR 侧"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 1,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2544,12 +3743,33 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
+   "na": 0
+  },
+  {
+   "code": "F.JD_PLANT_STAGE",
+   "label": "基地/产线阶段",
+   "section": "S7",
+   "level": "required",
+   "assessable": "internal",
+   "states": [
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺",
+    "缺"
+   ],
+   "orig": 0,
+   "orig_empty": 0,
+   "hr": 0,
+   "miss": 6,
    "na": 0
   },
   {
@@ -2561,6 +3781,7 @@
    "states": [
     "缺",
     "缺",
+    "缺",
     "原文",
     "缺",
     "缺"
@@ -2568,7 +3789,7 @@
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2579,6 +3800,7 @@
    "assessable": "judgeable",
    "states": [
     "缺",
+    "缺",
     "原文",
     "缺",
     "缺",
@@ -2587,7 +3809,7 @@
    "orig": 1,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 4,
+   "miss": 5,
    "na": 0
   },
   {
@@ -2601,20 +3823,21 @@
     "缺",
     "缺",
     "缺",
+    "缺",
     "缺"
    ],
    "orig": 0,
    "orig_empty": 0,
    "hr": 0,
-   "miss": 5,
+   "miss": 6,
    "na": 0
   }
  ],
  "tally": {
-  "原文": 71,
-  "原文·空值": 4,
+  "原文": 77,
+  "原文·空值": 5,
   "HR 侧": 5,
-  "缺": 105,
-  "不适用": 15
+  "缺": 201,
+  "不适用": 18
  }
 }

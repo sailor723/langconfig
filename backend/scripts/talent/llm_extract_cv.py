@@ -107,7 +107,11 @@ def build_prompt(text: str, skills: list[str]) -> str:
         "}\n"
         "只输出 JSON,不要解释。\n\n简历文本:\n"
     )
-    return head + text[:4000]
+    # 截断会伪装成「材料里没有」：14,998 字的 6 页简历只喂前 4,000 字，
+    # 第 6 页的学历被算法挡在门外，模型却按"读不出来就 null"如实报了 null ——
+    # 门禁看到的是「未知」，人看到的是「这人不写学历」。上限按 deepseek 上下文留余量。
+    LIMIT = 24000
+    return head + text[:LIMIT]
 
 
 def verify(doc: dict, text: str, skills_by_label: dict[str, str]) -> dict:

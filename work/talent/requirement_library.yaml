@@ -50,6 +50,19 @@ requirements:
   value_shape:
     list: 专业名
   components: []
+  # 业务决定（2026-12-08）：专业名含「机械 / mechanical」即视为命中「机械工程」。
+  # D 口径仍是「点名」，只是点名词表承认中英两种写法；不用专业门类。
+  synonyms:
+    - name: 机械工程
+      match: [机械, mechanical]
+    - name: 机电一体化
+      match: [机电, mechatronic]
+    - name: 自动化
+      match: [自动化, automation]
+    - name: 工业工程
+      match: [工业工程, industrial engineering]
+    - name: 电子技术
+      match: [电子, electronic]
   assessable: true
   note: "**判定规则:只按专业名点名(D,2026-11-20 用户定)。**\n\n客户写的 5 个词(机电一体化/电子技术/自动化/工业工程/机械工程)命中即满足,其余一律不满足。**不使用专业门类。**\n\
     \n这条规则是我的判断替代品,代价要写明:\n  · 「材料成型及控制工程」这类真工科**会被判不满足** —— 它不在客户点名的词里\n  · 客户原话有「等」字,严格按点名判等于**把「等」当成空话**。这是\
@@ -890,10 +903,144 @@ requirements:
   rationale: 地点太远的人,入职三个月就跑。这是招聘里最便宜的排除项,放在一面问掉。
   note: '**只做是非题,不做距离计算** —— CV 只有「住石排镇」这种自由文本,算不出通勤时间'
   data_class: fact
+- id: REQ-C-PROD-MGMT-YEARS
+  name: 生产/运营管理年限不低于
+  dimension: C
+  attribute: C.8
+  kind: threshold
+  op: '>='
+  value_shape:
+    num: 年
+  components: []
+  assessable: false
+  note: |
+    只计带产线/带车间的年限,纯项目协调不计。设备制造岗与工程项目岗是两条职业线,
+    用 C.1 总年限代替会把「做了 10 年设备、只管过 1 个项目」的人放进项目岗;
+    反过来也会把只做过项目协调的人放进生产管理岗。
+    简历几乎读不出这一类 → 证据来源是「一面 + 段内职责」,缺了记未知。
+  data_class: fact
+- id: REQ-C-PROJECT-YEARS
+  name: 项目管理年限不低于
+  dimension: C
+  attribute: C.9
+  kind: threshold
+  op: '>='
+  value_shape:
+    num: 年
+    projects: 独立负责项目数
+  components: []
+  assessable: false
+  note: |
+    只算独立负责的项目;配合、协调、只做其中一段的不计。
+    与 REQ-C-PROD-MGMT-YEARS 互斥认定:同一段任职只归一类,不重复计年。
+  data_class: fact
+- id: REQ-C-SYSTEM-SCALE
+  name: 经手系统规模不低于
+  dimension: C
+  attribute: C.10
+  kind: threshold
+  op: '>='
+  value_shape:
+    num: m³/h
+    unit_note: 产水量/处理量/循环水量,两侧必须同口径
+  components: []
+  assessable: false
+  note: |
+    水处理设备的能力是「量级」的函数:10 年小流量软化解决不了 10,000 m³/h 除盐水的工程问题。
+    年限替代不了规模。简历常只写「大型项目」,必须一面坐实数值与单位。
+  data_class: fact
+- id: REQ-D-WT-PROCESS
+  name: 水处理工艺能力
+  dimension: D
+  attribute: null
+  kind: composite
+  op: holds
+  value_shape:
+    processes: 工艺清单
+    tier: 设计过 / 调试过 / 只了解
+  components: []
+  assessable: false
+  note: |
+    RO/UF/NF、离子交换软化、EDI、消毒、MBR/生化、海水淡化、压载水BWMS。
+    组件尚未建(见 component_catalog 的 gaps) → 现在只能按工艺名逐条问,
+    按三档记:设计过(能独立出方案)、调试过(现场调过)、只了解。
+  data_class: capability
+- id: REQ-D-WT-STANDARD
+  name: 水质标准与法规符合性
+  dimension: D
+  attribute: null
+  kind: composite
+  op: holds
+  value_shape:
+    standards: 标准清单
+    tier: 独立签字 / 参与过 / 只了解
+  components: []
+  assessable: false
+  note: |
+    GB 5749、GB/T 50050、GB 8978、NSF/ANSI 61、WRAS/ACS、IMO BWMS Code、USCG、ASME VIII。
+    本行业的合规不是 ISO 认证,是产水是否达标、能不能卖。
+    船用岗必须能说出 BWMS Code 与船级社流程;工业/市政岗要看 GB 5749 与 NSF 61。
+  data_class: capability
+- id: REQ-F-HYGIENE-LICENSE
+  name: 涉水产品卫生许可批件
+  dimension: F
+  attribute: F.4
+  kind: boolean
+  op: '='
+  value_shape:
+    has: 布尔
+    licence_no: 批件号
+    role: 主导 / 参与 / 无
+  components: []
+  assessable: false
+  note: |
+    中国境内供水与生活饮用水设备的投标前置条件,无批件不能投标、不能上市。
+    判的是「有没有主导拿过批件 / 做过型式检验与卫生安全性评价」,不是「有没有证」。
+    候选人多为参与方时记「部分」并注明角色。
+  data_class: fact
+- id: REQ-F-SPECIAL-OP-CERT
+  name: 特种作业证
+  dimension: F
+  attribute: F.5
+  kind: component
+  op: holds
+  value_shape:
+    types: 熔化焊接与热切割 / 低压电工 / 高压电工 / 压力容器操作 / 高处作业 / 叉车
+  components: []
+  assessable: false
+  note: |
+    制造与现场岗的实际准入。管理岗通常不需要;一线岗与现场调试岗必查。
+    过期证等同无证,要看到有效期。
+  data_class: fact
+
+- id: REQ-D-LOCALIZATION
+  name: 进口产品本地化策略与流程
+  dimension: D
+  attribute: null
+  kind: composite
+  op: holds
+  value_shape:
+    strategies: 本地化策略与流程
+    tier: 主导 / 参与 / 只了解
+  components: []
+  assessable: false
+  gap: 组件未建（54 个组件无水处理/本地化类）→ 暂不入自动评分，由一面按三档问
+  note: |
+    进口产品的本地化（localization）与海外属地化投资不是一回事：前者是把进口件在国内
+    做出来（BOM 替代、供应商开发、工艺验证），后者是在海外建产能。
+    JD 原话「Knowledge of localization strategies and procedures for imported products」。
+    由 LLM 在 RYRXVY5R 的起草中提议，人工采纳为新要求。
+  data_class: fact
+
 gaps:
 - id: P5
   what: 5WHY 在 JD 原文里出现,但没有组件
   why: 它从未被抽取成技能。REQ-D-QA-TOOLS 只能落到 4 个组件。
+- id: P7
+  what: 水处理工艺与水质标准没有组件
+  why: component_catalog 的 54 个组件是线束/连接器场景（8D/CPK/客户验厂/CAD/ERP），RO/UF/EDI/消毒/BWMS 与 GB 5749、NSF 61 都没有对应组件，所以这两条要求暂时只能一面问。
+  consequence: REQ-D-WT-PROCESS / REQ-D-WT-STANDARD 记 assessable 为 false，模板照常收，但不进自动评分。
+
 - id: P6
   what: 要求库目前只覆盖了品质经理一份 JD 出现的语义
   why: 其余 9 份 JD 会带来新的要求类型(合规、资质、班制…)。库要随 JD 增长。

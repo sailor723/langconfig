@@ -3781,3 +3781,17 @@
     :requiresSkill :skill_招聘 ;
     :requiresSkill :skill_薪酬绩效 ;
     :requiresSkill :skill_行政 .
+
+# ── promote_cv 追加 ──
+<https://cube.local/ontology/talent_v1#GDong_202608> a <https://cube.local/ontology/talent_v1#Candidate> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#educationRank> 4 .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#yearsExperience> 19 .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_AutoCAD> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_英语> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_Word> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_PowerPoint> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_Excel> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_ISO9001> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_EPCIC> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_MWS> .
+<https://cube.local/ontology/talent_v1#GDong_202608> <https://cube.local/ontology/talent_v1#hasSkill> <https://cube.local/ontology/talent_v1#skill_供应链> .

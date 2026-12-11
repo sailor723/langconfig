@@ -14,7 +14,10 @@ role_type: staff
 counts:
   cite: 9
   text: 8
-  mock: 20
+  mock: 31
+  merged_from_old: 40
+  added: 11
+  dropped_stale: 0
 overrides:
   F.JOB_TITLE:
     state: 客户原文
@@ -241,4 +244,70 @@ overrides:
     basis: mock
     value: 全职（劳动合同制）
     why: 客户未写用工类型；按公司画像
+    needs: 客户/HR 确认
+  F.EXP_PROD_MGMT_YEARS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.EXP_PROJECT_YEARS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.EXP_SYSTEM_SCALE:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_PROCESS:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_EQUIP_MFG:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.WT_WATER_STANDARD:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.HYGIENE_LICENSE:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.SPECIAL_OPERATION_CERT:
+    state: 我方建议·待确认
+    basis: mock
+    value: （待客户补）
+    why: 客户稿没有这一项，也没有画像默认值
+    needs: 客户/HR 确认
+  F.JD_DELIVERY_SCOPE:
+    state: 我方建议·待确认
+    basis: mock
+    value: 成套（供货 + 调试）
+    why: 客户未写交付范围；按公司画像的成套供货口径
+    needs: 客户/HR 确认
+  F.JD_SITE_DUTY:
+    state: 我方建议·待确认
+    basis: mock
+    value: 项目期常驻
+    why: 客户未写驻场要求；按制造现场岗位惯例模拟
+    needs: 客户/HR 确认
+  F.JD_PLANT_STAGE:
+    state: 我方建议·待确认
+    basis: mock
+    value: 扩产（1→N）
+    why: 客户未写基地/产线阶段；按公司当前阶段模拟
     needs: 客户/HR 确认
