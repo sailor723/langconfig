@@ -203,6 +203,9 @@ docs/tutorial/*
 !docs/tutorial/training-day.md
 !docs/tutorial/training-day.html
 !docs/tutorial/training-day.pdf
+!docs/tutorial/dsh-carrier-fde-guide.md
+!docs/tutorial/dsh-carrier-fde-guide.html
+!docs/tutorial/dsh-carrier-fde-guide.pdf
 !docs/assets/
 docs/assets/*
 !docs/assets/*.dot

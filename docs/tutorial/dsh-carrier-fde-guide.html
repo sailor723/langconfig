@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE 培训：DeepSeek Harness × Carrier 工作方法</title>
+<style>
+:root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#4f46e5; --bg:#ffffff; --soft:#f8fafc; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+       font: 16px/1.75 -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+.layout { display:grid; grid-template-columns: 1fr 300px; gap:48px; max-width:1180px; margin:0 auto; padding:56px 32px 120px; }
+article { min-width:0; }
+h1 { font-size:32px; line-height:1.3; margin:0 0 8px; letter-spacing:-.2px; }
+h1 + blockquote { margin-top:20px; }
+h2 { font-size:23px; margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+h3 { font-size:18px; margin:32px 0 10px; }
+h4 { font-size:16px; margin:24px 0 8px; color:#334155; }
+p, li { color:#1e293b; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+blockquote { margin:18px 0; padding:14px 18px; background:var(--soft);
+             border-left:3px solid var(--accent); border-radius:0 6px 6px 0; color:#334155; }
+blockquote p { margin:6px 0; }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+       background:#f1f5f9; padding:2px 5px; border-radius:4px; color:#0f172a; }
+pre { margin:16px 0; padding:14px 16px; background:#0f172a; border-radius:8px; overflow:auto; }
+pre code { background:none; color:#e2e8f0; padding:0; font-size:13px; line-height:1.6; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:40px 0; }
+/* diagrams are rendered at their natural size; cap them so a wide graph does
+   not dominate the page — 70% of the column keeps them readable on a projector */
+img { max-width:70%; height:auto; display:block; margin:20px auto; }
+figure { margin:24px 0; }
+figure svg { max-width:70%; height:auto; display:block; margin:0 auto; }
+figcaption { font-size:.82em; color:#9aa4b2; text-align:center; margin-top:6px; }
+figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+nav { position:sticky; top:40px; align-self:start; font-size:13px; max-height:calc(100vh - 80px); overflow:auto; }
+nav .title { font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-size:11px; margin-bottom:10px; }
+nav a { display:block; padding:3px 0; color:#475569; }
+nav a.h3 { padding-left:14px; color:#64748b; font-size:12.5px; }
+nav a:hover { color:var(--accent); }
+.badge { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:999px;
+         background:#eef2ff; color:#4338ca; margin-left:6px; vertical-align:middle; }
+@media print {
+  .layout { display:block; max-width:none; padding:0; }
+  nav { display:none; }
+  h2 { break-after:avoid; page-break-after:avoid; }
+  table, pre, blockquote, figure { break-inside:avoid; page-break-inside:avoid; }
+  pre { background:#f8fafc; border:1px solid var(--line); }
+  pre code { color:#0f172a; }
+  a { color:inherit; }
+}
+</style>
+</head><body>
+<div class="layout">
+<article><h1 id="fde-培训-deepseek-harness-carrier-工作方法">FDE 培训：DeepSeek Harness × Carrier 工作方法</h1>
+<blockquote>
+<p><strong>一句话</strong>：DSH 负责把业务目标变成 Agent，Carrier 负责把 Agent 跑起来给人用。人的工作只有三件——把目标说清、把判断做对、把结果验掉。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>读者</td>
+<td>FDE（现场交付工程师）新同学：业务出身、IT 出身各半</td>
+</tr>
+<tr>
+<td>时长</td>
+<td>讲授 40 分钟 + 实操 2 小时</td>
+</tr>
+<tr>
+<td>配套</td>
+<td>60 秒培训视频脚本见第七节；术语与文件对照见附录</td>
+</tr>
+<tr>
+<td>版本</td>
+<td>v1 · 2026-12-11</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="一-两个组件-一条分工">一、两个组件，一条分工</h2>
+<p>整套体系只有两件东西，<strong>它们不是同一个产品的两个功能，而是流水线的两端</strong>。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>DeepSeek Harness（DSH）</strong></th>
+<th><strong>Carrier</strong>（本仓库 <code>langconfig</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是什么</td>
+<td>Agent 开发工具</td>
+<td>Agent 运行与管理平台</td>
+</tr>
+<tr>
+<td>在哪跑</td>
+<td>开发者的终端</td>
+<td>服务器，浏览器访问</td>
+</tr>
+<tr>
+<td>手里有什么</td>
+<td>仓库、shell、数据库、浏览器、测试套件</td>
+<td>业务资产：Agent 模板、本体、看板、技能、工具</td>
+</tr>
+<tr>
+<td>干的活</td>
+<td>读资产 → 学习 → 设计 → 写声明 → 跑门禁 → 交付</td>
+<td>承载 Agent、跑工作流、出 UI 与看板、留痕</td>
+</tr>
+<tr>
+<td>谁验收</td>
+<td>开发者自己用证据验</td>
+<td>业务方看数字、看结论</td>
+</tr>
+</tbody>
+</table>
+<p>Carrier 本身可以独立运行，不需要 DSH 在场；但它自己也<strong>造不出新 Agent</strong>——在应用内跑起来的 Agent 只能看到自己的工具结果，看不到平台内部。</p>
+<h3 id="这条分工是踩出来的-不是设计出来的">这条分工是踩出来的，不是设计出来的</h3>
+<pre><code>应用内 Agent 说「这个失败了」
+        ↓                    （它只能说这么多：工具没绑、路径被拒、技能过期，
+DSH 去查：为什么失败           它看不见，也改不了）
+        ↓
+DSH 修平台 → 刷新 → 用一个真实回合验证
+</code></pre>
+<p><strong>关键规矩</strong>：Agent 开始绕开平台缺口时，说明缺口属于 DSH，而不属于 Agent 的提示词。给它多写几句 prompt 是治不好的。</p>
+<blockquote>
+<p><strong>原稿需要改的一处</strong>：产品名叫 <strong>DeepSeek Harness</strong>（缩写 DSH），不是 &quot;Deepsea Harness&quot;。念错在对外场合会显得没读文档。</p>
+</blockquote>
+<hr />
+<h2 id="二-平台里到底有什么-可数">二、平台里到底有什么（可数）</h2>
+<p>别用形容词介绍平台，用能数的东西。以下是本地实例实测值：</p>
+<table>
+<thead>
+<tr>
+<th>资产</th>
+<th>数量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>活动（Activity）</td>
+<td>14 + Settings</td>
+<td>Vault、DeepAgents、Agents、Workflows、Graph、Prompt、Tools、Skills、Ontology、Knowledge、Talent、Analysis、Studio、Learning</td>
+</tr>
+<tr>
+<td>Deep Agent 模板</td>
+<td>82</td>
+<td>含 Ontology Builder、Ontology Editor、Dashboard Agent、Talent 五步等</td>
+</tr>
+<tr>
+<td>技能（Skill）</td>
+<td>121</td>
+<td>113 个内置 + 8 个个人；每个都是&quot;一份可执行的规程&quot;</td>
+</tr>
+<tr>
+<td>原生工具</td>
+<td>74</td>
+<td>数据库、文件、检索、本体、报告</td>
+</tr>
+<tr>
+<td>本体声明（Ontology）</td>
+<td>22 份</td>
+<td>其中 <strong>15 份带看板</strong></td>
+</tr>
+<tr>
+<td>API 路由</td>
+<td>47 组</td>
+<td>前端全部经此访问</td>
+</tr>
+</tbody>
+</table>
+<h3 id="三块已经交付完的看板">三块已经交付完的看板</h3>
+<table>
+<thead>
+<tr>
+<th>看板</th>
+<th>面板</th>
+<th>章节</th>
+<th>指标</th>
+<th>讲的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cream_pilot</code></td>
+<td>43</td>
+<td>8</td>
+<td>109</td>
+<td>稀奶油扩品试点：20 家客户，六个月的转化</td>
+</tr>
+<tr>
+<td><code>esg_labor_v1</code></td>
+<td>34</td>
+<td>11</td>
+<td>106</td>
+<td>合规评分：20 条主张 → 标准指标 → 差距 → 行动计划</td>
+</tr>
+<tr>
+<td><code>esg_os_v1</code></td>
+<td>23</td>
+<td>7</td>
+<td>65</td>
+<td>项目经营：流程图 13 个节点，价值与毛利</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这三块就是教学标本。</strong> 第二步&quot;精读样本 Agent&quot;，读它们；第四步&quot;小步快跑&quot;，照着它们的规模切。</p>
+<hr />
+<h2 id="三-认知前提-这不是魔法">三、认知前提：这不是魔法</h2>
+<h3 id="3-1-先说清不是什么">3.1 先说清不是什么</h3>
+<p>不要期待&quot;数据一输入就自动出结果&quot;。凡是这么演示的，中间一定有人肉补的环节没告诉你。真实过程是<strong>循序渐进、人机持续交互</strong>的。</p>
+<h3 id="3-2-学习方法与向专家请教一致">3.2 学习方法与向专家请教一致</h3>
+<pre><code>理解范式 → 小范围适配试错 → 扩大样本 + 校验反馈 → 掌握方法独立落地
+</code></pre>
+<p>这四段对应第四节的四步，不是巧合。</p>
+<h3 id="3-3-人的三件事-原稿写了两件">3.3 人的三件事（原稿写了两件）</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>事</th>
+<th>说人话</th>
+<th>做不到会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>给目标</strong></td>
+<td>业务上到底要回答什么问题、给谁看、错了算谁的</td>
+<td>Agent 会自己编一个目标，然后认真地把错的事做完</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>做判断</strong></td>
+<td>系统会不停提问，你要给出&quot;这样对/不对&quot;</td>
+<td>它会按最省事的方式理解你的业务，然后一路错到底</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>验结果</strong></td>
+<td>用证据核，不是用眼看</td>
+<td>交付的东西&quot;看起来对&quot;，但没人能复现</td>
+</tr>
+</tbody>
+</table>
+<p>第三件最容易被省掉。所以第五节专门讲<strong>证据</strong>。</p>
+<blockquote>
+<p>编码不用写，流程不用从头设计，但<strong>判断不能外包</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="四-四步实操">四、四步实操</h2>
+<p>每一步给四格：<strong>输入 / 谁在动 / 产物 / 什么算通过</strong>。</p>
+<h3 id="第一步-打通与认知对齐">第一步 · 打通与认知对齐</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>平台已装好的实例（地址 + 账号）</td>
+</tr>
+<tr>
+<td>谁在动</td>
+<td>DSH 读、你核</td>
+</tr>
+<tr>
+<td>产物</td>
+<td>一份平台资产分析报告：有哪些 Agent、各自提示词在管什么、技能怎么组织、本体声明了什么</td>
+</tr>
+<tr>
+<td>什么算通过</td>
+<td>你读完能指出报告里<strong>至少一处和你认知不同</strong>的地方，并说清哪个对</td>
+</tr>
+</tbody>
+</table>
+<p><strong>为什么第一步就要你出手</strong>：报告写得漂亮不等于理解正确。你的第一个动作是挑错，不是点头。</p>
+<p><strong>常见失败</strong>：跳过这步直接提需求 → 后面每一步都在纠正同一批误解。</p>
+<hr />
+<h3 id="第二步-精读样本-agent-双向适配">第二步 · 精读样本 Agent（双向适配）</h3>
+<p>挑 2–3 个样本深度拆：<strong>提示词、技能、工具调用、输出结果</strong>。建议从这三类里选：</p>
+<ul>
+<li>虚拟数据生成（<code>generate-mock-dataset</code>）— 学&quot;数据从哪来&quot;</li>
+<li>本体处理（Ontology Builder）— 学&quot;声明式建模怎么落地&quot;</li>
+<li>Dashboard Agent — 学&quot;数字怎么变成人看得懂的一页&quot;</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>你挑的样本 Agent</td>
+</tr>
+<tr>
+<td>谁在动</td>
+<td>DSH 拆 + 反问你；你答</td>
+</tr>
+<tr>
+<td>产物</td>
+<td>逐层拆解：这段提示词为什么这么写、这个技能为什么拆成这几步、这个工具为什么必须绑</td>
+</tr>
+<tr>
+<td>什么算通过</td>
+<td>你能不看文档，讲清&quot;这个 Agent 为什么这样搭&quot;，并指出一处<strong>你觉得不该这么搭</strong>的地方</td>
+</tr>
+</tbody>
+</table>
+<p><strong>双向收益</strong>：你学到 Agent 的构造思路；DSH 你的思考方式——同一个词在你嘴里和在仓库里差在哪，这一步对齐。</p>
+<p><strong>这一步的交互最密</strong>。它一直在问，你要一直在答。敷衍它会得到一份漂亮的废话。</p>
+<hr />
+<h3 id="第三步-正式方案-交付计划">第三步 · 正式方案 → 交付计划</h3>
+<p>提交真实材料：商业计划书、业务规划、现有报表、客户访谈。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>真材料，不是摘要</td>
+</tr>
+<tr>
+<td>谁在动</td>
+<td>DSH 先理解方案、出计划；你审</td>
+</tr>
+<tr>
+<td>产物</td>
+<td>项目计划：分几期、每期交付什么、每期用什么数据验、什么算做完</td>
+</tr>
+<tr>
+<td>什么算通过</td>
+<td>计划里的每个交付物都挂着一个<strong>你能验的东西</strong>；挂不上的，划掉或改写</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这一节最容易糊</strong>：计划写成&quot;完成 ESG 看板&quot;就是不合格，写成&quot;13 项标准指标先落 3 项有阈值可算的，其余 10 项标缺数据并注明该从哪个系统取&quot;才是合格。</p>
+<p><strong>常见失败</strong>：计划和目标不一致时不好意思说 → 越往后改越贵。</p>
+<hr />
+<h3 id="第四步-小步快跑-start-move-fast">第四步 · 小步快跑（start, move fast）</h3>
+<p>先要一份<strong>范围可控</strong>的宏观计划，再切小样本：</p>
+<table>
+<thead>
+<tr>
+<th>案例</th>
+<th>小样本是什么</th>
+<th>验证过什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户扩品试点</td>
+<td>20 家客户、3 个 KPI</td>
+<td>转化率算得对不对</td>
+</tr>
+<tr>
+<td>ESG 合规</td>
+<td>2 个站点、4 项政策</td>
+<td>主张→证据→评分这条链闭不闭合</td>
+</tr>
+<tr>
+<td>项目经营</td>
+<td>13 个流程节点</td>
+<td>每个节点的产出能不能追到钱</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>上一阶段对齐好的计划</td>
+</tr>
+<tr>
+<td>谁在动</td>
+<td>DSH 建 → 你验 → 通过才部署</td>
+</tr>
+<tr>
+<td>产物</td>
+<td>配套 Agent + 部署到 Carrier + 看板</td>
+</tr>
+<tr>
+<td>什么算通过</td>
+<td>小样本的每个数字<strong>都能被人独立复算一遍</strong></td>
+</tr>
+</tbody>
+</table>
+<p>小样本对了，才生成正式 Agent、分阶段执行。之后 <strong>Carrier 独立跑</strong>：管理、看板、UI 都由它提供，DSH 退到维护位置。</p>
+<p><strong>常见失败</strong>：一上来就要全量。全量不是&quot;多做一点&quot;，是&quot;错得更大，且没人能定位&quot;。</p>
+<hr />
+<h2 id="五-证据-怎么判断-quot-做完了-quot">五、证据：怎么判断&quot;做完了&quot;</h2>
+<p>这一节是整套方法的地基。三条规矩，任何一条被破坏，交付就不可信。</p>
+<h3 id="5-1-not-run-pass">5.1 NOT RUN ≠ PASS</h3>
+<p>没跑过的检查不叫通过。要么跑，要么如实标&quot;未执行&quot;。<strong>不许把&quot;应该没问题&quot;写成&quot;已通过&quot;。</strong></p>
+<h3 id="5-2-说不了就按名拒绝">5.2 说不了就按名拒绝</h3>
+<p>平台支撑不了的数字，<strong>按名字拒绝</strong>，并说明该从哪个系统取。例如：</p>
+<ul>
+<li>13 项标准 KPI 里，只有 3 项有数值阈值可以直接算</li>
+<li>剩下 10 项标&quot;缺数据&quot;，并注明各自的取数系统</li>
+</ul>
+<p>拒绝不是失败，编一个数字才是。</p>
+<h3 id="5-3-声明-编译-门禁-人批准">5.3 声明 → 编译 → 门禁 → 人批准</h3>
+<p>每一份本体、每一块看板都要走这条通道：</p>
+<pre><code>改声明  →  编译（编译不了就按名拒绝）  →  跑门禁（结构性/取样/看板三类）
+        →  暂存（不是发布）  →  人确认后 apply
+</code></pre>
+<p><strong>Agent 只能暂存，不能应用。</strong> 这一步是人为断点，不许自动化。</p>
+<h3 id="5-4-交付前自证三问">5.4 交付前自证三问</h3>
+<ol>
+<li>这个数字，别人能不能用仓库里的命令复现？</li>
+<li>这个结论，能不能指到具体证据（哪条查询、哪一行、哪个文件）？</li>
+<li>有没有哪句话是&quot;我觉得&quot;而不是&quot;我验过&quot;？</li>
+</ol>
+<hr />
+<h2 id="六-两类学员怎么分工">六、两类学员怎么分工</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>业务出身</strong>（IT 基础薄）</th>
+<th><strong>IT 出身</strong>（缺业务领域知识）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>强项</td>
+<td>知道什么算对、什么算离谱</td>
+<td>知道系统边界、知道什么是能做到的</td>
+</tr>
+<tr>
+<td>第一步该多问</td>
+<td>报告里&quot;这个业务动作描述得对不对&quot;</td>
+<td>报告里&quot;这个数据从哪来、真拿得到吗&quot;</td>
+</tr>
+<tr>
+<td>最容易犯</td>
+<td>把&quot;能不能做&quot;当成别人的事</td>
+<td>把&quot;代码跑通了&quot;当成&quot;业务对了&quot;</td>
+</tr>
+<tr>
+<td>交付时负责</td>
+<td>判断题、验收口径</td>
+<td>可复现性、运行逻辑</td>
+</tr>
+<tr>
+<td>共同负责</td>
+<td><strong>验结果</strong>——两个人一起看证据，谁都不能只说&quot;我觉得没问题&quot;</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="六条常见误区">六条常见误区</h3>
+<ol>
+<li><strong>&quot;先让它跑起来，细节回头再说&quot;</strong> — 细节就是业务口径，回头的时候已经返工三轮。</li>
+<li><strong>&quot;它问得太多了，让它自己定&quot;</strong> — 它自己定，一定按最省事的方式定。</li>
+<li><strong>&quot;数字对上了就行&quot;</strong> — 对上了要看是怎么对上的。</li>
+<li><strong>&quot;演示版和正式版差不多&quot;</strong> — 差不多在演示里是优点，在交付里是事故。</li>
+<li><strong>&quot;skill 文件我能改一句&quot;</strong> — 改完不进库、不重载，运行时还是旧的。</li>
+<li><strong>&quot;AI 说这个做不到，那就真做不到&quot;</strong> — 也可能只是工具没绑，回头问 DSH。</li>
+</ol>
+<hr />
+<h2 id="七-60-秒视频脚本">七、60 秒视频脚本</h2>
+<blockquote>
+<p>画面少字、多关键帧连线；旁白标准普通话，语速偏慢。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>画面</th>
+<th>旁白</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–8s</td>
+<td>DSH 与 Carrier 两个图标，一条线连起来；浮字：<strong>人机协同，拒绝魔法预期</strong></td>
+<td>欢迎来到 FDE 培训。很多人以为 AI Agent 是魔法，数据一输入就能自动得出结果。其实不是，它是一套循序渐进、人机协同的流程。</td>
+</tr>
+<tr>
+<td>8–20s</td>
+<td>平台展开资产：Deep Agent 模板、本体、看板、技能、工具；DSH 逐个读取，输出一份分析报告</td>
+<td>Carrier 是 Agent 的运行平台，里面已经有大量成熟的业务资产。DeepSeek Harness 接入之后，先读完这些资产，输出一份分析报告，由你来核对校准。</td>
+</tr>
+<tr>
+<td>20–32s</td>
+<td>一个样本 Agent 被拆开：提示词、技能、工具；来回对话气泡，问答确认</td>
+<td>第二步，挑少量样本 Agent 做深度解析。它会持续提问，你和它高频交互对齐。你学到 Agent 怎么搭，它适应你的思考方式。</td>
+</tr>
+<tr>
+<td>32–42s</td>
+<td>业务方案文档进入，产出一份计划；人工批注、划掉不合格项</td>
+<td>第三步，提交正式业务方案。它先理解需求，输出项目计划。你审这份计划：每个交付物都得挂着一个能验的东西，挂不上就划掉。</td>
+</tr>
+<tr>
+<td>42–52s</td>
+<td>小样本通过验证（少量客户、几个指标），Agent 部署回 Carrier，看板刷新</td>
+<td>第四步，小步快跑。先用范围可控的小样本验证，数字能被人独立复算，再生成 Agent、部署回 Carrier 执行。之后 Carrier 独立运行，提供管理、看板和界面。</td>
+</tr>
+<tr>
+<td>52–60s</td>
+<td>闭环图；左侧&quot;业务定义目标&quot;，右侧&quot;技术把控运行&quot;，中心&quot;人验结果&quot;</td>
+<td>这套方式省掉了复杂编码和从零设计流程。业务提供目标，技术把控运行，所有人共同做好最重要的一件事：判断结果是否正确。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="配音与制作">配音与制作</h3>
+<ul>
+<li><strong>配音</strong>：标准普通话，沉稳专业，语速适中，关键句略顿</li>
+<li><strong>音乐</strong>：低音量商务科技轻音乐，旁白优先</li>
+<li><strong>画面</strong>：少文字，关键词 + 动态连线；不出现代码</li>
+<li><strong>制作</strong>：脚本贴进剪映或 PPT，配音后导出</li>
+</ul>
+<hr />
+<h2 id="附录-a-术语">附录 A · 术语</h2>
+<table>
+<thead>
+<tr>
+<th>词</th>
+<th>意思</th>
+<th>别这么说</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DSH</td>
+<td>DeepSeek Harness，开发端</td>
+<td>Deepsea</td>
+</tr>
+<tr>
+<td>Carrier</td>
+<td>本仓库 <code>langconfig</code>，运行端</td>
+<td>&quot;我们的系统&quot;</td>
+</tr>
+<tr>
+<td>Agent 模板</td>
+<td>一份可复用的 Agent 定义（提示词 + 技能 + 工具 + 模型）</td>
+<td>&quot;机器人&quot;</td>
+</tr>
+<tr>
+<td>技能 Skill</td>
+<td>一份写死步骤的规程，能被 Agent 按需加载</td>
+<td>&quot;插件&quot;</td>
+</tr>
+<tr>
+<td>本体 Ontology</td>
+<td>用声明写下来的业务口径 + 指标 + 看板</td>
+<td>&quot;数据模型&quot;</td>
+</tr>
+<tr>
+<td>门禁 Gate</td>
+<td>自动检查，不通过就不许往下走</td>
+<td>&quot;测试&quot;</td>
+</tr>
+<tr>
+<td>暂存 Staging</td>
+<td>改完先放着，等人批准</td>
+<td>&quot;上线&quot;</td>
+</tr>
+</tbody>
+</table>
+<h2 id="附录-b-到仓库里查什么">附录 B · 到仓库里查什么</h2>
+<table>
+<thead>
+<tr>
+<th>想了解</th>
+<th>打开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平台怎么搭的（五层结构）</td>
+<td><code>docs/system-architecture/system-architecture.md</code></td>
+</tr>
+<tr>
+<td>本体/指标的完整说明</td>
+<td><code>docs/system-architecture/data-agent.md</code></td>
+</tr>
+<tr>
+<td>案例一：客户扩品试点</td>
+<td><code>docs/cases/CREAM-PILOT-CASE.md</code></td>
+</tr>
+<tr>
+<td>案例二：ESG 两页</td>
+<td><code>docs/cases/ESG-CASE.md</code></td>
+</tr>
+<tr>
+<td>招聘流水线怎么跑</td>
+<td><code>docs/talent/PROCESS.md</code></td>
+</tr>
+<tr>
+<td>上手实操（14 个活动）</td>
+<td><code>docs/usage.md</code></td>
+</tr>
+<tr>
+<td>培训主线教材（12 个案例）</td>
+<td><code>docs/tutorial/agent-training-runbook.md</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>最后一句</strong>：这套方法真正的产出不是看板，是<strong>一批评判得了结果的人</strong>。看板会换，判断力不会。</p>
+</article>
+<nav><div class="title">Steps</div><a class="" href="#一-两个组件-一条分工">一、两个组件，一条分工</a><a class="h3" href="#这条分工是踩出来的-不是设计出来的">这条分工是踩出来的，不是设计出来的</a><a class="" href="#二-平台里到底有什么-可数">二、平台里到底有什么（可数）</a><a class="h3" href="#三块已经交付完的看板">三块已经交付完的看板</a><a class="" href="#三-认知前提-这不是魔法">三、认知前提：这不是魔法</a><a class="h3" href="#3-1-先说清不是什么">3.1 先说清不是什么</a><a class="h3" href="#3-2-学习方法与向专家请教一致">3.2 学习方法与向专家请教一致</a><a class="h3" href="#3-3-人的三件事-原稿写了两件">3.3 人的三件事（原稿写了两件）</a><a class="" href="#四-四步实操">四、四步实操</a><a class="h3" href="#第一步-打通与认知对齐">第一步 · 打通与认知对齐</a><a class="h3" href="#第二步-精读样本-agent-双向适配">第二步 · 精读样本 Agent（双向适配）</a><a class="h3" href="#第三步-正式方案-交付计划">第三步 · 正式方案 → 交付计划</a><a class="h3" href="#第四步-小步快跑-start-move-fast">第四步 · 小步快跑（start, move fast）</a><a class="" href="#五-证据-怎么判断-quot-做完了-quot">五、证据：怎么判断&amp;quot;做完了&amp;quot;</a><a class="h3" href="#5-1-not-run-pass">5.1 NOT RUN ≠ PASS</a><a class="h3" href="#5-2-说不了就按名拒绝">5.2 说不了就按名拒绝</a><a class="h3" href="#5-3-声明-编译-门禁-人批准">5.3 声明 → 编译 → 门禁 → 人批准</a><a class="h3" href="#5-4-交付前自证三问">5.4 交付前自证三问</a><a class="" href="#六-两类学员怎么分工">六、两类学员怎么分工</a><a class="h3" href="#六条常见误区">六条常见误区</a><a class="" href="#七-60-秒视频脚本">七、60 秒视频脚本</a><a class="h3" href="#配音与制作">配音与制作</a><a class="" href="#附录-a-术语">附录 A · 术语</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a></nav>
+</div>
+</body></html>
