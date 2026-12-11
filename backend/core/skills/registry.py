@@ -15,6 +15,7 @@ Responsible for:
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import Dict, List, Optional, Set
 from datetime import datetime
 
@@ -116,6 +117,17 @@ class SkillRegistry:
                         loaded_count += 1
                 await session.commit()
 
+            # Prune after indexing, not only on `reload-all`. The index is additive by
+            # construction — it upserts every SKILL.md it finds and never asks whether a row it did
+            # not find still deserves to exist — so a rename leaves the old id behind with a dead
+            # `source_path`, and nothing removes it until someone happens to POST
+            # /api/skills/reload-all. Measured (2026-12-11, ECS): a directory move during an upgrade
+            # stranded ten rows for a month; the Skills page listed each renamed skill twice, the
+            # ghosts carried pre-rename bodies, and an agent prompt still named one of them.
+            # Startup is the moment we already know the filesystem, so make it the moment the table
+            # agrees with it.
+            await self.prune_deleted()
+
             self._initialized = True
             logger.info(f"Skill registry initialized with {loaded_count} skills")
             return loaded_count
@@ -169,6 +181,19 @@ class SkillRegistry:
                     logger.info(f"Adopted legacy skill '{parsed.skill_id}' for owner {owner_id}")
 
             if existing_skill:
+                # `source_path` is where the skill IS, not what it says — keep it true even when the
+                # content has not changed. Gating it on mtime is how a moved install ends up with
+                # rows pointing at a directory that no longer exists: `cp -a` preserves mtimes, so
+                # the file never looks newer, and 104 of 130 rows kept a dead `/root/langconfig.new`
+                # prefix through an upgrade until the next content edit (measured 2026-12-11, ECS).
+                # The skill still ran; "show me its files" and the editor's tree did not.
+                if (existing_skill.source_path or "").strip() != (parsed.source_path or "").strip():
+                    logger.info(
+                        f"Repointing skill '{parsed.skill_id}': {existing_skill.source_path} -> {parsed.source_path}"
+                    )
+                    existing_skill.source_path = parsed.source_path
+                    existing_skill.indexed_at = datetime.utcnow()
+
                 # Update if file changed
                 if existing_skill.file_modified_at < parsed.file_modified_at:
                     existing_skill.name = parsed.name
@@ -294,7 +319,7 @@ class SkillRegistry:
         return count
 
     async def prune_deleted(self) -> List[str]:
-        """Delete the rows of file-backed skills whose file no longer exists.
+        """Delete the rows of builtin skills the filesystem no longer offers.
 
         Measured (2026-11-13): `backend/skills/builtin/db-query/` was renamed to `db-sql-query`, and
         after `POST /api/skills/reload-all` the library listed 116 skills — including the one that
@@ -302,10 +327,25 @@ class SkillRegistry:
         to read its SKILL.md was a 404. A skill that cannot be read is not a skill, and a stale row
         is how a renamed skill becomes two half-skills (the new one unbound, the old one unreadable).
 
-        Personal skills live in the database and are untouched: only a row that CLAIMS a file
-        (`source_path`) and whose file is gone is removed.
+        Keyed on the **id against a fresh scan**, not on `source_path` existence. The path check
+        reads as the obvious rule and is a trap: measured (2026-12-11, ECS), an upgrade copied the
+        install to `/root/langconfig.new` and then moved it to `/root/langconfig`. `cp -a` keeps
+        mtimes, and `_load_and_index_skill` only rewrites a row when the file is newer, so 104 of
+        130 rows kept the dead prefix while their skills sat on disk. Pruning by path would have
+        deleted 104 live skills in one call; what is dead is the id, never the prefix. A stale
+        `source_path` on a live skill is repaired by the indexer, not deleted here.
+
+        Personal skills live in the database and are untouched: only rows claiming `builtin` whose
+        id the builtin scan cannot find are removed.
         """
-        import pathlib as _pathlib
+        try:
+            # The id is the directory basename, exactly as `SkillLoader.load_skill` derives it:
+            # `SkillDiscoveryResult` carries `skill_path` and no id, so deriving it any other way
+            # would compare rows against a key the loader never uses.
+            on_disk = {Path(d.skill_path).name for d in self._loader.discover_all()}
+        except Exception as exc:  # noqa: BLE001 — a broken scan must not empty the catalogue
+            logger.warning(f"Skipping skill prune: filesystem scan failed ({exc})")
+            return []
 
         removed: List[str] = []
         async with AsyncSessionLocal() as session:
@@ -313,17 +353,14 @@ class SkillRegistry:
             for skill in rows:
                 if skill.source_type != SkillSourceType.BUILTIN:
                     continue
-                path = (skill.source_path or "").strip()
-                if not path:
-                    continue
-                if _pathlib.Path(path).exists():
+                if skill.skill_id in on_disk:
                     continue
                 await session.delete(skill)
                 removed.append(skill.skill_id)
                 self._skills.pop(skill.skill_id, None)
             if removed:
                 await session.commit()
-                logger.info(f"Pruned {len(removed)} skill row(s) whose file is gone: {removed}")
+                logger.info(f"Pruned {len(removed)} skill row(s) whose skill is gone from disk: {removed}")
         return removed
 
     async def update_skill(self, skill: Skill) -> bool:
