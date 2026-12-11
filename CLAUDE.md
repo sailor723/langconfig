@@ -35,7 +35,7 @@ npm run build                      # Frontend build check
 | `backend/core/workflows/executor/` | Workflow execution engine (mixin package: `execution.py`, `builder.py`, `nodes.py`) |
 | `backend/core/agents/factory/` | Normal-agent creation (`AgentFactory.create_agent`) |
 | `backend/services/deepagent_factory/` | DeepAgent creation (`DeepAgentFactory.create_deep_agent`) |
-| `backend/api/` | REST API routes (49 routers registered in `main.py`) |
+| `backend/api/` | REST API routes (47 routers registered in `main.py`, 349 `/api/*` paths) |
 | `backend/models/` | SQLAlchemy ORM models |
 | `backend/services/` | Business logic services |
 | `src/features/workflows/` | Workflow canvas UI |
