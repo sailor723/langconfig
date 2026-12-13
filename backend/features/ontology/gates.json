@@ -1,202 +1,212 @@
 {
-  "_doc": "Which gate families hold for which ontology. A family that does not apply is NOT silently skipped: it is absent from this declaration, and the runner prints the declaration it used. Rationale per ontology is below — a gate whose expectations belong to another track (the hand-built retail story, the TPC-H benchmark) must not be the thing that turns a deploy red. `check_chapters` runs against the SERVED app (base URL), not the checkout: it reads the endpoints out of each chapter's own HTML.",
-  "retail": {
-    "why": "the hand-built reference: two lanes, an authored tutorial (eight chapters, now served by the app), its own metric/NL/action families",
-    "standalone": [
-      "check_metrics",
-      "check_guard",
-      "check_i18n",
-      "check_nl",
-      "check_actions",
-      "check_chapters"
-    ]
-  },
-  "clinic": {
-    "why": "built by a DeepAgent from clinic_db: the generic build-track gate applies, and so do samples",
-    "standalone": [
-      "check_clinic"
-    ],
-    "profile": [
-      "check_ontology_generic",
-      "check_samples"
-    ]
-  },
-  "tpch": {
-    "why": "SF0.1 benchmark: it is held to its own gate (profile switches, lane B off), not to the build track",
-    "standalone": [
-      "check_tpch"
-    ]
-  },
-  "abc": {
-    "why": "the cold-chain training set with declared writes and eight training pages: its own gate; its generic gate currently fails on :AtRiskDriver (see known_failures)",
-    "standalone": [
-      "check_abc",
-      "check_chapters"
-    ],
-    "known_failures": [
-      "check_ontology_generic: C1b/R1 — :AtRiskDriver is a definition with no :physicalTable (the ABC ontology declares a refusal concept but no table for it). Declared here rather than hidden: the generic gate is not run for abc, and this is the item that would make it pass."
-    ]
-  },
-  "logistics": {
-    "why": "built by a DeepAgent, with a dashboard declaration and an action fixture: the full build track 结构族自 2026-11-11 起也在声明里：此前它不在，于是 11 列未建模（各表 id + dispatch_decisions.note）与一个定义类缺 :physicalTable 一直红着而套件看不见 —— 「没声明的家族不算没通过」。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard",
-      "check_actions_run"
-    ]
-  },
-  "new_coldchain_v3": {
-    "why": "v3：由 v1 重建，数据层补齐 9 张表 + 10 个列之后，六类 Excel KPI 全部落地。91 个指标编译、0 按名拒绝；17 张面板（六类各至少一图：异常类型/责任方、按车轴荷、出勤按周、按车违章、违章类别、油耗按周、线路完成率、成本构成、实际异常、三条超载口径）+ 17 个 KPI 卡；19 条样例含 8 条 KPI 真值（手写 SQL 第二条路线）与 3 条按名拒绝。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "new_coldchain_v6": {
-    "why": "v6：46 指标的参考版本（Trip/Stop 双粒度、并线前后对照）。结构段补齐后 structure 320 项转绿。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "new_coldchain_v4": {
-    "why": "v4：数据层补齐 9 张表 + 10 个列之后，六类 Excel KPI 全量落地的一版（149 指标、17 面板、13 个 KPI 卡、40 条样例）。结构 330 项检查全绿：28 张业务表逐张建模（nl_events 作为平台表显式排除）、每一列都可达（含 vehicles.total_km）、9 条外键引用逐条成立。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "new_coldchain_v5": {
-    "why": "v5：同一个库上的合并重建（汇报板物种：六家族各一张主图 + 一组 KPI 卡，首次带上 policy 阈值并标注 assumed / refused、cannot_see 5 条、定义类双路线对照）。2026-11-09 为空出重建而删掉本声明、同日重新发布回仓库，但声明没有跟着恢复 —— suite 因此判它「no gate declaration」；2026-11-11 核准后恢复，并按今天的实测更新数字：结构 329 项全绿、通用族全过、样例 1 条 UNRESOLVED（「最近 30 天」需要一个相对时间窗的声明，本库数据止于 2026-10-29）、看板 98 项 0 失败。指标数从重建时的 61 增到 84。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "new_coldchain_v7": {
-    "why": "v7：还没建。它的建造者是 agent 355（`Ontology Builder (new_coldchain_v7)`，datasource `new_coldchain`）；本条目先声明它，是为了让 suite 把「没有 profile」说成一个具名的 NOT RUN，而不是让发布之后才发现这个 key 没有声明（v5 那条红就是这么来的）。一旦 `profiles/new_coldchain_v7/` 落地（`ontology_publish` → 人 apply），把 pending_install 改成本次的 staged id 与门禁结论。",
-    "pending_install": "not started yet — agent 355 will build it; nothing is staged",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "sunhing_v1": {
-    "why": "sunhing_v1：新溢眼镜（新溢眼镜, HKEX:00125）的 28 个 ROE/变革 KPI 第一次以**声明**的形式落地，源库是从 SQLite 忠实迁过来的 PostgreSQL `sunhing_kpi`（23 表 / 2 361 行，迁移核对全过）。这条路线的目的就是消灭原地那套 ad hoc：原来公式与目标值同时存在于 dim_kpi、技能脚本、生成器三处，现在指标必须编译、按名拒绝，门禁替你查覆盖。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ],
-    "installed": "1794405491-7e4275 @ 2026-11-11 22:08 CST：87/87 指标编译、0 按名拒绝；apply 时四族全跑（structure / generic / samples / dashboard）全绿，dashboard 152 项 0 红；commit b3271cbd。覆盖 25/28：22 条有 6 期序列、3 条只有快照（11/14/17 无期间列）、3 条按名拒绝（RS06/RS07 无公式、#18 编译器表达不了跨表同期——缺 severance_lead_events 列或同期关联键）。"
-  },
-  "meeting_v1": {
-    "why": "meeting_v1：集团会议决议闭环本体。源库 meeting_hub 是客户 3562 行 × 14 列的会议导出（中文表头、两个粒度混在一张表：会议头 + 决议事项行）。这本体只对「一条决议事项」负责，场次/人时用声明出来的并列口径；缺金额、部门、结案状态、目标值、议题指纹的一律按名拒绝（7 条）。",
-    "installed": "1794578198-3dd05d：43/43 指标编译、0 按名拒绝；check_structure 39/0 failed、check_ontology_generic 103 PASS / 1 NOT RUN(window gate，profile 有意不声明 :TimeWindow)、check_samples 44 条 / 79 断言 ALL PASS、check_dashboard 100 / 0 failed。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "eff_ops_v1": {
-    "why": "eff_ops_v1：產出標工與效率計算。源库 eff_ops 是 9 张表的产出/标工/工时明细，客户文档（規格 + 任務拆解 + 效率模型）要求按厂×部门给出标工工时与件数。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ],
-    "installed": "1794594091-0bcda2 @ 2026-11-14 02:30 CST / git 5faab52：17/17 指标编译、0 按名拒绝（i 保留为不带 :aggregate 的法定拒绝，带 :refusalReason）；check_structure 92/0 failed、check_ontology_generic R 与 C 全 PASS、check_samples 19 条 / 34 断言 ALL PASS、check_dashboard 38/0 failed（D3/D5 的独立 SQL 身份断言 NOT RUN——它们判的是 logistics 的指标名，未跑不等于通过）。"
-  },
-  "ebl_ops_v1": {
-    "why": "ebl_ops_v1：11 亿营收与防御性毛利守护。源库 ebl_ops 是 14 张表的订单/明细/产能/放行/员工数据；客户方案要求把「11 亿目标、加权毛利 17.5%、低毛利占比 25%、核心客户流失 ≤2 家」变成可编译、可拒绝、可复核的声明。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ],
-    "installed": "1794595288-86e591 首装 @ 2026-11-14 02:44 CST / git 85cb4a2（55/55 编译）；1794596173-d048d8 补看板 @ 2026-11-14 03:02 CST / git b6bc75a：66/66 编译、0 按名拒绝，panel 从 9 补到 39、policy 从 0 补到 3（毛利全年 17.5 / 低毛利占比 25 / 核心客户流失 2），新增 11 个指标（季度营收、产品档毛利率与收入/毛利额、产能利用率族、2026 标量口径）。check_structure 157/0 failed、check_ontology_generic R 与 C 全 PASS、check_samples ALL SAMPLES PASS、check_dashboard 288/0 failed（D3/D5 的独立 SQL 身份断言 NOT RUN，判的是 logistics 的指标名）。"
-  },
-  "talent_v1": {
-    "why": "talent_v1：招聘匹配与推荐（277 份扫描简历 × 10 份职务说明书）。个体（候选人）不在任何表里，「谁适合这个岗位」哪里都没存——TBox 是推理机（OWL 2 DL / HermiT），ABox 是数据，蕴含出来的匹配物化成 talent_db 的 8 张表 + 5 个视图供指标与面板读取。所以除四道 SQL 族门禁，还必须有 check_abox（A1–A7，含反证）与 check_abox_sync（表与推荐行必须等于重新推理的结果，逐行逐分）。",
-    "installed": "1794613145-508c47 @ 2026-11-14 07:44 CST / git 1fbed3a：11 指标编译、0 按名拒绝；13 类（8 表 + 5 视图）、7 个岗位定义类；ABox 277 个体（OCR 277/277，7 对重复件 owl:sameAs，未读到字段记 :missingData）；推理 221 条蕴含、207 行有序推荐（技能 60 / 年限 25 / 学历 15，同分按年限再按 id）；check_structure 114/0 failed、check_ontology_generic R GATES PASS（R2 NOT RUN：truth.json 无 _definitions）、check_samples ALL SAMPLES PASS、check_dashboard 40/0 failed、check_abox 59/0 failed、check_abox_sync 14/0 failed。拒绝按名：4 个无 JD 岗位（行政专员 28 / 技术经理主管 14 / 设计工程师 10 / 实验室技术员 2）与 3 个 JD 未写年限的岗位（人资专员 / 关务报关员 / 工程文员）。数据缺口照实报：年限未读到 129/277（46.6%）、学历 71（25.6%）、技能 18（6.5%）。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard",
-      "check_abox",
-      "check_abox_sync"
-    ]
-  },
-  "store_monthly_v1": {
-    "why": "store_monthly_v1：门店月度经营（trial），由 ontology_register 登记；构建中，发布前不参与仓库门禁。",
-    "pending_install": "registered by ontology_register — not built yet (2026-11-25T05:48:03Z)",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "ticket_ops_v1": {
-    "why": "ticket_ops_v1：客服工单运营（trial），由 ontology_register 登记；构建中，发布前不参与仓库门禁。",
-    "pending_install": "registered by ontology_register — not built yet (2026-11-25T08:23:29Z)",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "tpch_sales_v3": {
-    "why": "tpch_sales_v3：TPC-H 销售与供应链（SF0.1，第三遍·效率对照，demo）。按票建成：结构（8 类/61 列/9 关系，93 checks green）· 指标（33 条，32 可编译，1 条按名拒绝 netRevenueByMonth；14 锚点 + 5 恒等式实测一致）· 看板（10 KPI + 11 面板，112 checks / 0 failed）· 教程（8 步含 5 条按名拒绝）+ truth.json（R2 真跑 2/2）。四族门禁：structure · generic · samples · dashboard。决策：概念定义类保留独立文件 ontology/03-concept-definitions.ttl；window gate 允许如实 NOT RUN（本 profile 无时间维声明）。",
-    "profile": [
-      "check_structure",
-      "check_ontology_generic",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "esg_labor_v1": {
-    "why": "ESG 劳工与人权窄切片：20 个可得分主张、2 站点、mock 数据集。三门全部适用并已各自跑绿（structure 145 / samples ALL PASS / dashboard 70）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_labor_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL，8/8 一致）另行手工跑过，不是跳过。",
-    "profile": [
-      "check_structure",
-      "check_samples",
-      "check_dashboard"
-    ]
-  },
-  "cream_pilot": {
-    "why": "首期商业试点（烘焙稀奶油扩品卖进）：21 张表 + 13 个视图、35 条已声明指标（原先 12 个 KPI 视图一条都没建模，S1f 判红）、首个看板。四门全部适用并已各自跑绿：structure 387 / samples ALL PASS（28 条） / dashboard 152 / R 家族（编译结果 vs 手写 SQL，逐条比对，truth.json 就在 profile 目录里）。**R 家族的 T1（教程）与窗口门禁报 NOT RUN 并逐条列出**：本 profile 不带手写教程（工作台自行派生），也没有指标声明 :supportsSlot :TimeWindow —— 这两条是「没跑」不是「跑过」。",
-    "profile": [
-      "check_structure",
-      "check_samples",
-      "check_dashboard",
-      "check_ontology_generic"
-    ]
-  },
-  "esg_os_v1": {
-    "why": "esg_os_v1：ESG 战略 OS 项目经营（半导体智能装备）。与 esg_labor_v1 同一库、两个本体——那一页问「合规能得几分」，这一页问「这个项目现在能不能继续，凭什么」。三门全部适用并已各自跑绿（structure / samples / dashboard）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_os_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL）另行手工跑过，不是跳过。",
-    "profile": [
-      "check_structure",
-      "check_samples",
-      "check_dashboard"
-    ]
-  }
+ "_doc": "Which gate families hold for which ontology. A family that does not apply is NOT silently skipped: it is absent from this declaration, and the runner prints the declaration it used. Rationale per ontology is below — a gate whose expectations belong to another track (the hand-built retail story, the TPC-H benchmark) must not be the thing that turns a deploy red. `check_chapters` runs against the SERVED app (base URL), not the checkout: it reads the endpoints out of each chapter's own HTML.",
+ "retail": {
+  "why": "the hand-built reference: two lanes, an authored tutorial (eight chapters, now served by the app), its own metric/NL/action families",
+  "standalone": [
+   "check_metrics",
+   "check_guard",
+   "check_i18n",
+   "check_nl",
+   "check_actions",
+   "check_chapters"
+  ]
+ },
+ "clinic": {
+  "why": "built by a DeepAgent from clinic_db: the generic build-track gate applies, and so do samples",
+  "standalone": [
+   "check_clinic"
+  ],
+  "profile": [
+   "check_ontology_generic",
+   "check_samples"
+  ]
+ },
+ "tpch": {
+  "why": "SF0.1 benchmark: it is held to its own gate (profile switches, lane B off), not to the build track",
+  "standalone": [
+   "check_tpch"
+  ]
+ },
+ "abc": {
+  "why": "the cold-chain training set with declared writes and eight training pages: its own gate; its generic gate currently fails on :AtRiskDriver (see known_failures)",
+  "standalone": [
+   "check_abc",
+   "check_chapters"
+  ],
+  "known_failures": [
+   "check_ontology_generic: C1b/R1 — :AtRiskDriver is a definition with no :physicalTable (the ABC ontology declares a refusal concept but no table for it). Declared here rather than hidden: the generic gate is not run for abc, and this is the item that would make it pass."
+  ]
+ },
+ "logistics": {
+  "why": "built by a DeepAgent, with a dashboard declaration and an action fixture: the full build track 结构族自 2026-11-11 起也在声明里：此前它不在，于是 11 列未建模（各表 id + dispatch_decisions.note）与一个定义类缺 :physicalTable 一直红着而套件看不见 —— 「没声明的家族不算没通过」。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard",
+   "check_actions_run"
+  ]
+ },
+ "new_coldchain_v3": {
+  "why": "v3：由 v1 重建，数据层补齐 9 张表 + 10 个列之后，六类 Excel KPI 全部落地。91 个指标编译、0 按名拒绝；17 张面板（六类各至少一图：异常类型/责任方、按车轴荷、出勤按周、按车违章、违章类别、油耗按周、线路完成率、成本构成、实际异常、三条超载口径）+ 17 个 KPI 卡；19 条样例含 8 条 KPI 真值（手写 SQL 第二条路线）与 3 条按名拒绝。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "new_coldchain_v6": {
+  "why": "v6：46 指标的参考版本（Trip/Stop 双粒度、并线前后对照）。结构段补齐后 structure 320 项转绿。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "new_coldchain_v4": {
+  "why": "v4：数据层补齐 9 张表 + 10 个列之后，六类 Excel KPI 全量落地的一版（149 指标、17 面板、13 个 KPI 卡、40 条样例）。结构 330 项检查全绿：28 张业务表逐张建模（nl_events 作为平台表显式排除）、每一列都可达（含 vehicles.total_km）、9 条外键引用逐条成立。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "new_coldchain_v5": {
+  "why": "v5：同一个库上的合并重建（汇报板物种：六家族各一张主图 + 一组 KPI 卡，首次带上 policy 阈值并标注 assumed / refused、cannot_see 5 条、定义类双路线对照）。2026-11-09 为空出重建而删掉本声明、同日重新发布回仓库，但声明没有跟着恢复 —— suite 因此判它「no gate declaration」；2026-11-11 核准后恢复，并按今天的实测更新数字：结构 329 项全绿、通用族全过、样例 1 条 UNRESOLVED（「最近 30 天」需要一个相对时间窗的声明，本库数据止于 2026-10-29）、看板 98 项 0 失败。指标数从重建时的 61 增到 84。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "new_coldchain_v7": {
+  "why": "v7：还没建。它的建造者是 agent 355（`Ontology Builder (new_coldchain_v7)`，datasource `new_coldchain`）；本条目先声明它，是为了让 suite 把「没有 profile」说成一个具名的 NOT RUN，而不是让发布之后才发现这个 key 没有声明（v5 那条红就是这么来的）。一旦 `profiles/new_coldchain_v7/` 落地（`ontology_publish` → 人 apply），把 pending_install 改成本次的 staged id 与门禁结论。",
+  "pending_install": "not started yet — agent 355 will build it; nothing is staged",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "sunhing_v1": {
+  "why": "sunhing_v1：新溢眼镜（新溢眼镜, HKEX:00125）的 28 个 ROE/变革 KPI 第一次以**声明**的形式落地，源库是从 SQLite 忠实迁过来的 PostgreSQL `sunhing_kpi`（23 表 / 2 361 行，迁移核对全过）。这条路线的目的就是消灭原地那套 ad hoc：原来公式与目标值同时存在于 dim_kpi、技能脚本、生成器三处，现在指标必须编译、按名拒绝，门禁替你查覆盖。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ],
+  "installed": "1794405491-7e4275 @ 2026-11-11 22:08 CST：87/87 指标编译、0 按名拒绝；apply 时四族全跑（structure / generic / samples / dashboard）全绿，dashboard 152 项 0 红；commit b3271cbd。覆盖 25/28：22 条有 6 期序列、3 条只有快照（11/14/17 无期间列）、3 条按名拒绝（RS06/RS07 无公式、#18 编译器表达不了跨表同期——缺 severance_lead_events 列或同期关联键）。"
+ },
+ "meeting_v1": {
+  "why": "meeting_v1：集团会议决议闭环本体。源库 meeting_hub 是客户 3562 行 × 14 列的会议导出（中文表头、两个粒度混在一张表：会议头 + 决议事项行）。这本体只对「一条决议事项」负责，场次/人时用声明出来的并列口径；缺金额、部门、结案状态、目标值、议题指纹的一律按名拒绝（7 条）。",
+  "installed": "1794578198-3dd05d：43/43 指标编译、0 按名拒绝；check_structure 39/0 failed、check_ontology_generic 103 PASS / 1 NOT RUN(window gate，profile 有意不声明 :TimeWindow)、check_samples 44 条 / 79 断言 ALL PASS、check_dashboard 100 / 0 failed。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "eff_ops_v1": {
+  "why": "eff_ops_v1：產出標工與效率計算。源库 eff_ops 是 9 张表的产出/标工/工时明细，客户文档（規格 + 任務拆解 + 效率模型）要求按厂×部门给出标工工时与件数。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ],
+  "installed": "1794594091-0bcda2 @ 2026-11-14 02:30 CST / git 5faab52：17/17 指标编译、0 按名拒绝（i 保留为不带 :aggregate 的法定拒绝，带 :refusalReason）；check_structure 92/0 failed、check_ontology_generic R 与 C 全 PASS、check_samples 19 条 / 34 断言 ALL PASS、check_dashboard 38/0 failed（D3/D5 的独立 SQL 身份断言 NOT RUN——它们判的是 logistics 的指标名，未跑不等于通过）。"
+ },
+ "ebl_ops_v1": {
+  "why": "ebl_ops_v1：11 亿营收与防御性毛利守护。源库 ebl_ops 是 14 张表的订单/明细/产能/放行/员工数据；客户方案要求把「11 亿目标、加权毛利 17.5%、低毛利占比 25%、核心客户流失 ≤2 家」变成可编译、可拒绝、可复核的声明。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ],
+  "installed": "1794595288-86e591 首装 @ 2026-11-14 02:44 CST / git 85cb4a2（55/55 编译）；1794596173-d048d8 补看板 @ 2026-11-14 03:02 CST / git b6bc75a：66/66 编译、0 按名拒绝，panel 从 9 补到 39、policy 从 0 补到 3（毛利全年 17.5 / 低毛利占比 25 / 核心客户流失 2），新增 11 个指标（季度营收、产品档毛利率与收入/毛利额、产能利用率族、2026 标量口径）。check_structure 157/0 failed、check_ontology_generic R 与 C 全 PASS、check_samples ALL SAMPLES PASS、check_dashboard 288/0 failed（D3/D5 的独立 SQL 身份断言 NOT RUN，判的是 logistics 的指标名）。"
+ },
+ "talent_v1": {
+  "why": "talent_v1：招聘匹配与推荐（277 份扫描简历 × 10 份职务说明书）。个体（候选人）不在任何表里，「谁适合这个岗位」哪里都没存——TBox 是推理机（OWL 2 DL / HermiT），ABox 是数据，蕴含出来的匹配物化成 talent_db 的 8 张表 + 5 个视图供指标与面板读取。所以除四道 SQL 族门禁，还必须有 check_abox（A1–A7，含反证）与 check_abox_sync（表与推荐行必须等于重新推理的结果，逐行逐分）。",
+  "installed": "1794613145-508c47 @ 2026-11-14 07:44 CST / git 1fbed3a：11 指标编译、0 按名拒绝；13 类（8 表 + 5 视图）、7 个岗位定义类；ABox 277 个体（OCR 277/277，7 对重复件 owl:sameAs，未读到字段记 :missingData）；推理 221 条蕴含、207 行有序推荐（技能 60 / 年限 25 / 学历 15，同分按年限再按 id）；check_structure 114/0 failed、check_ontology_generic R GATES PASS（R2 NOT RUN：truth.json 无 _definitions）、check_samples ALL SAMPLES PASS、check_dashboard 40/0 failed、check_abox 59/0 failed、check_abox_sync 14/0 failed。拒绝按名：4 个无 JD 岗位（行政专员 28 / 技术经理主管 14 / 设计工程师 10 / 实验室技术员 2）与 3 个 JD 未写年限的岗位（人资专员 / 关务报关员 / 工程文员）。数据缺口照实报：年限未读到 129/277（46.6%）、学历 71（25.6%）、技能 18（6.5%）。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard",
+   "check_abox",
+   "check_abox_sync"
+  ]
+ },
+ "store_monthly_v1": {
+  "why": "store_monthly_v1：门店月度经营（trial），由 ontology_register 登记；构建中，发布前不参与仓库门禁。",
+  "pending_install": "registered by ontology_register — not built yet (2026-11-25T05:48:03Z)",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "ticket_ops_v1": {
+  "why": "ticket_ops_v1：客服工单运营（trial），由 ontology_register 登记；构建中，发布前不参与仓库门禁。",
+  "pending_install": "registered by ontology_register — not built yet (2026-11-25T08:23:29Z)",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "tpch_sales_v3": {
+  "why": "tpch_sales_v3：TPC-H 销售与供应链（SF0.1，第三遍·效率对照，demo）。按票建成：结构（8 类/61 列/9 关系，93 checks green）· 指标（33 条，32 可编译，1 条按名拒绝 netRevenueByMonth；14 锚点 + 5 恒等式实测一致）· 看板（10 KPI + 11 面板，112 checks / 0 failed）· 教程（8 步含 5 条按名拒绝）+ truth.json（R2 真跑 2/2）。四族门禁：structure · generic · samples · dashboard。决策：概念定义类保留独立文件 ontology/03-concept-definitions.ttl；window gate 允许如实 NOT RUN（本 profile 无时间维声明）。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "esg_labor_v1": {
+  "why": "ESG 劳工与人权窄切片：20 个可得分主张、2 站点、mock 数据集。三门全部适用并已各自跑绿（structure 145 / samples ALL PASS / dashboard 70）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_labor_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL，8/8 一致）另行手工跑过，不是跳过。",
+  "profile": [
+   "check_structure",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "cream_pilot": {
+  "why": "首期商业试点（烘焙稀奶油扩品卖进）：21 张表 + 13 个视图、35 条已声明指标（原先 12 个 KPI 视图一条都没建模，S1f 判红）、首个看板。四门全部适用并已各自跑绿：structure 387 / samples ALL PASS（28 条） / dashboard 152 / R 家族（编译结果 vs 手写 SQL，逐条比对，truth.json 就在 profile 目录里）。**R 家族的 T1（教程）与窗口门禁报 NOT RUN 并逐条列出**：本 profile 不带手写教程（工作台自行派生），也没有指标声明 :supportsSlot :TimeWindow —— 这两条是「没跑」不是「跑过」。",
+  "profile": [
+   "check_structure",
+   "check_samples",
+   "check_dashboard",
+   "check_ontology_generic"
+  ]
+ },
+ "esg_os_v1": {
+  "why": "esg_os_v1：ESG 战略 OS 项目经营（半导体智能装备）。与 esg_labor_v1 同一库、两个本体——那一页问「合规能得几分」，这一页问「这个项目现在能不能继续，凭什么」。三门全部适用并已各自跑绿（structure / samples / dashboard）。R 家族（check_ontology_generic）**刻意未列**：它要 profile 目录里的 truth.json，而本体的答案门禁按纪律放在 work/esg_os_v1/truth.json（不进 git、不进 agent 可读目录），所以它在 publish 里只能报 NOT RUN。两条路线的对照（编译 vs 手写 SQL）另行手工跑过，不是跳过。",
+  "profile": [
+   "check_structure",
+   "check_samples",
+   "check_dashboard"
+  ]
+ },
+ "xingye_bakery_v1": {
+  "why": "星野烘焙 · 配送与报损：27 家门店 × 12 周的示例本体，输入是 db-ontology-build 技能里的 examples/xingye-bakery（简报 + 确定性生成器 + brief.json）。它存在的意义是「把一份业务文档到看板」这条路走通一遍，因此刻意保留三类做不到：周报损率按名拒绝（报损只有月度汇总）、未识别商品单列而不替业务方归类、目标值缺席（简报 §七 说运营总监没来）。四道 SQL 族门禁全部适用并各自跑绿；R2（定义 vs 手写 SQL）在 profile 里没有 truth.json，因此如实报 NOT RUN。",
+  "installed": "2026-12-13 本机首建：16 条指标编译、1 条按名拒绝（weeklyWasteRate：报损只有月度汇总，无发生时间）；10 类 / 56 属性 / 11 链接（含 6 个派生视图）；check_structure 102/0 failed、check_ontology_generic R GATES PASS（R2 NOT RUN：profile 无 truth.json 的 _definitions）、C compiled 16 · refused by name 1、G GATES PASS、check_samples ALL SAMPLES PASS（期望值来自手写 SQL 的第二条路径）、check_dashboard 45/0 failed。看板：6 KPI / 4 面板 / 1 hole（周报损率，D4 每次验「它仍然是拒绝」）。",
+  "profile": [
+   "check_structure",
+   "check_ontology_generic",
+   "check_samples",
+   "check_dashboard"
+  ]
+ }
 }

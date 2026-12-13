@@ -58,3 +58,19 @@ $P backend/features/ontology/gates/check_dashboard.py --profile "$PWD/$S"
 - **按品类看断货**：品类在 `dim_product`，要跨 `fact_sales` 聚合；本版只做了按品类的销售与报损。
 - **目标值**：简报 §七 说运营总监没来，目标值待定 —— 所以本版没有任何阈值，看板也不说"应该压到多少"。
 - **未识别商品归哪类**：业务方的决定，本版把它单列成「未识别」。
+
+## 这份本体怎么"上线"的（答"要不要 apply"）
+
+| 问题 | 答案 |
+|---|---|
+| 新建一个 key，要不要 apply？ | **不要。** 存在性来自目录：`installed()` 扫 `profiles/*/dashboard.json`，放下就能在 API 与 Ontology 活动里看见（`?refresh=true` 立刻重算） |
+| 那 apply 管什么？ | **改一个已装的 key** 才必须走 `stage → 人 apply(confirmed=True)`：那条通道有逐字节回滚，且 `apply` 没有 `confirmed` 会直接拒绝 |
+| 那新 key 还差什么才算"纳入工程纪律"？ | **`features/ontology/gates.json` 里的一条声明。** 不声明，整套 `scripts/ontology_gates.py` 会报 `has no gate declaration`——因为"没声明的门禁族不等于它过了" |
+| 还差一个产物 | `ontology.html`（P2 检查标题必须等于 profile `title`）。用 `graph_view.py --title "<profile title>"` 生成，标题不一致会红 |
+
+本 profile 的声明与实测（`scripts/ontology_gates.py --key xingye_bakery_v1` → **4 runs · 0 failed · 2 NOT RUN**）：
+
+- `check_structure` 102/0 failed
+- `check_ontology_generic` GATES PASS（R2 无 truth.json 的 `_definitions`、T1 无自带教程 —— 两条 NOT RUN 都点名）
+- `check_samples` ALL SAMPLES PASS
+- `check_dashboard` 45/0 failed
