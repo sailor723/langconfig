@@ -611,21 +611,109 @@ nav a:hover { color:var(--accent); }
 </table>
 <p><strong>动手</strong>：在<strong>自己的项目</strong>里建一个 T1。填四个东西——模型、提示词、工具、要不要 deep。然后问它一个<strong>它答不了</strong>的问题，看它怎么承认答不了。</p>
 <p><strong>什么算通过</strong>：Agent 能答你会的问题；对不会的问题，它<strong>没有编</strong>。</p>
-<h3 id="13-00-14-15-基础教程-给它一份技能">13:00–14:15 · 基础教程②：给它一份技能</h3>
-<p>造一个 T4：把一段业务规程写成 <code>SKILL.md</code>（放 <code>backend/skills/builtin/&lt;id&gt;/</code>），重载，让 Agent 按需加载。</p>
+<h3 id="13-00-14-15-基础教程-deep-agent-家族巡礼-五族-每族一个真例">13:00–14:15 · 基础教程②：deep agent 家族巡礼（五族，每族一个真例）</h3>
+<p>先把两个坐标分清楚，别混：</p>
+<ul>
+<li><strong>案例类别</strong>（流程 / 数据 / 应用，见 0.6）说的是<strong>你这份活是什么</strong>；</li>
+<li><strong>deep agent 家族</strong>（下面五族）说的是<strong>这台 agent 长什么样</strong>。</li>
+</ul>
+<p>同一份活可以长成不同家族；一个家族也能干几类活。今天是认家族，明天才定类别。</p>
+<table>
+<thead>
+<tr>
+<th>族</th>
+<th>结构</th>
+<th>这台实例上的真例</th>
+<th>什么时候选它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>研究族</strong></td>
+<td>待办清单 + 子代理（调研/写作/评审）+ 引用</td>
+<td><code>case-10-deep-research</code>(327)、<code>Research Report Writer</code>(175)、<code>Research Pipeline Builder</code>(178)</td>
+<td>开放问题，交付物是一份带引用的文件</td>
+</tr>
+<tr>
+<td><strong>数据族</strong></td>
+<td>单主体 + 数据技能（本体/迁移/查询/看板）</td>
+<td><code>Dashboard Agent</code>(353)、<code>Ontology Builder</code>(348)、<code>表格建库智能体</code>(375)、<code>data analysis</code>(82)</td>
+<td>把表或数据变成能算、能看的数</td>
+</tr>
+<tr>
+<td><strong>文档与内容族</strong></td>
+<td>单主体 + 体裁技能（文档/幻灯片/博客）</td>
+<td><code>Deep Document Writer</code>(4)、<code>docs-to-deck</code>(183)、<code>case-11-content-builder</code>(328)</td>
+<td>交付物是给人读的东西</td>
+</tr>
+<tr>
+<td><strong>工程族</strong></td>
+<td>单主体 + 勘察/测试/评审技能</td>
+<td><code>Coding Agent</code>(372)、<code>Deep Debugger</code>(3)、<code>Deep Architect</code>(2)</td>
+<td>改代码、查缺陷、做架构</td>
+</tr>
+<tr>
+<td><strong>编排族</strong></td>
+<td>主体 + 路由或交接中间件 + 技能池</td>
+<td><code>Orchestrator</code>(124)、<code>smart-agent</code>(73)、<code>skill_gen_agent</code>(69)</td>
+<td>一个入口分派给多个专家，或一段对话换角色</td>
+</tr>
+</tbody>
+</table>
+<p><strong>每族十分钟，只看三样</strong>（不要读全部提示词）：</p>
+<ol>
+<li><strong>结构</strong>：几个子代理？有没有待办？中间件是什么（<code>task</code> / <code>handoff</code> / 无）？</li>
+<li><strong>知识装在哪</strong>：<code>config.skills</code> 里挂了什么——这是它&quot;会什么&quot;的唯一来源。</li>
+<li><strong>交付物长什么样</strong>：点一次运行记录，看它最后交出的是文件、数字，还是结论。</li>
+</ol>
+<p><strong>你像哪族 → 你可能是哪类案例</strong>（只是启发，不是判定）：</p>
+<table>
+<thead>
+<tr>
+<th>你像这族</th>
+<th>大概率是这类案例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>研究族</td>
+<td>任何一类，但最容易落成<strong>数据类</strong>（带引用的分析）</td>
+</tr>
+<tr>
+<td>数据族</td>
+<td><strong>数据类</strong></td>
+</tr>
+<tr>
+<td>文档与内容族</td>
+<td><strong>应用类</strong>（对着文档做判断、出交付物）</td>
+</tr>
+<tr>
+<td>工程族</td>
+<td>少见——除非你的案例就是&quot;改这个仓库&quot;</td>
+</tr>
+<tr>
+<td>编排族</td>
+<td><strong>流程类</strong>（多步、多角色、有卡口）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>什么算通过</strong>：你能说清&quot;我这组的活，最像哪一族&quot;，并指出<strong>一个你觉得不该这么搭</strong>的地方。</p>
+<h3 id="14-15-15-15-基础教程-给它一份技能-deep-agent-的知识都在这儿">14:15–15:15 · 基础教程③：给它一份技能（deep agent 的知识都在这儿）</h3>
+<p>上一节你看到每台 deep agent 的 <code>config.skills</code> 就是它&quot;会什么&quot;。现在自己写一份：把一段业务规程写成 <code>SKILL.md</code>（放 <code>backend/skills/builtin/&lt;id&gt;/</code>），重载，让 Agent 按需加载。</p>
 <pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8765/api/skills/reload-all
 </code></pre>
-<p>两个必须讲清的坑：</p>
+<p>三个必须讲清的坑：</p>
 <ol>
 <li><strong>改文件才改得动技能</strong>（库里的行是索引，文件才是产物）；改完不重载，运行时还是旧的。</li>
 <li><strong>技能里不许出现手打的数字</strong>——数字来自配置或用户输入。</li>
+<li><strong>改名要改三处</strong>：目录名、<strong>所有指向它的引用</strong>（提示词正文、子代理名、<code>skill_params</code> 的键）、以及门禁。少改一处，agent 就去读一个不存在的地址，然后含糊地说&quot;我找不到&quot;。</li>
 </ol>
-<p><strong>再讲一个真事</strong>：技能改名的时候，光改目录和库是不够的——提示词正文、子代理名、<code>skill_params</code> 的键，四处都要改，否则 agent 会去读一个不存在的地址，然后含糊地说&quot;我找不到&quot;。所以这个仓库里有五道门禁专门盯这件事（<code>backend/tests/test_agent_prompt_skill_refs.py</code>）。</p>
+<p>第 3 条有实物：这个仓库有五道门禁专门盯它（<code>backend/tests/test_agent_prompt_skill_refs.py</code>），我这周清出来的四处静默指针就是它的反例。</p>
 <p><strong>什么算通过</strong>：改一次 <code>SKILL.md</code>、重载，Agent 行为<strong>跟着变</strong>；并讲清为什么&quot;只改库不改文件&quot;行不通。</p>
-<h3 id="14-15-15-30-基础教程-一条工作流">14:15–15:30 · 基础教程③：一条工作流</h3>
+<h3 id="15-15-15-45-基础教程-一条工作流-可砍">15:15–15:45 · 基础教程④：一条工作流（可砍）</h3>
 <p>连一条两步的工作流（或加一道人工审批 HITL），跑一次真实输入。</p>
 <p><strong>什么算通过</strong>：能看到每一步的输入输出；审批卡住时，流程真的停在那儿等人点。</p>
-<h3 id="15-30-16-15-装-dsh-今天唯一亲手装的东西-明天要用它装-carrier">15:30–16:15 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）</h3>
+<h3 id="15-45-16-30-装-dsh-今天唯一亲手装的东西-明天要用它装-carrier">15:45–16:30 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）</h3>
 <pre><code class="language-bash">node -v                          # 需要 20+
 npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
 </code></pre>
@@ -640,7 +728,7 @@ npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
 <blockquote>
 <p>为什么现在就要考这三问：<strong>明天你要把整台 Carrier 的安装交给它</strong>。一个还不能老实念命令输出的 DSH，你不敢交。</p>
 </blockquote>
-<h3 id="16-15-17-00-布置作业">16:15–17:00 · 布置作业</h3>
+<h3 id="16-30-17-00-布置作业">16:30–17:00 · 布置作业</h3>
 <p>两件：</p>
 <ol>
 <li><strong>一个真实业务问题</strong>：一页纸，按下面通用十问自答一遍，允许写「不知道」。</li>
@@ -1207,6 +1295,37 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tr>
 </tbody>
 </table>
+<p><strong>deep agent 五族 → 各自的技能底座</strong>（Day 1 下午会对照着看）：</p>
+<table>
+<thead>
+<tr>
+<th>族</th>
+<th>技能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>研究族</td>
+<td><code>research-skills</code>、<code>research-execution</code>、<code>research-planner</code>、<code>web-search</code>、<code>report-generator</code></td>
+</tr>
+<tr>
+<td>数据族</td>
+<td><code>db-ontology-*</code>、<code>db-sql-query</code>、<code>db-excel-to-postgres</code>、<code>db-sqlite-to-postgres</code>、<code>generate-mock-dataset</code></td>
+</tr>
+<tr>
+<td>文档与内容族</td>
+<td><code>presentation-skills</code>、<code>document-deliverables</code>、<code>blog-post</code>、<code>social-media</code></td>
+</tr>
+<tr>
+<td>工程族</td>
+<td><code>codebase-recon</code>、<code>tdd</code>、<code>implement</code>、<code>code-review</code>、<code>debugging</code>、<code>git-workflow</code></td>
+</tr>
+<tr>
+<td>编排族</td>
+<td><code>agent-builder</code>（T1–T6）、<code>skill-generator</code>、<code>a-share-research</code>、<code>global-equity-research</code></td>
+</tr>
+</tbody>
+</table>
 <h2 id="附录-b-到仓库里查什么">附录 B · 到仓库里查什么</h2>
 <table>
 <thead>
@@ -1345,27 +1464,33 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tr>
 <tr>
 <td>13:00</td>
-<td>基础教程② 给它一份技能</td>
-<td>作业对照 + 追问工作坊</td>
+<td>基础教程② <strong>deep agent 五族巡礼</strong></td>
+<td>五分钟名单已定 + 追问工作坊</td>
 <td>二十分钟：拿两份带洞的交付让学生判</td>
 </tr>
 <tr>
 <td>14:15</td>
-<td>基础教程③ 一条工作流（可砍）</td>
+<td>基础教程③ 给它一份技能</td>
 <td>填机会卡</td>
 <td>跑门禁、建完、修红</td>
 </tr>
 <tr>
-<td>15:30</td>
+<td>15:15</td>
+<td>基础教程④ 一条工作流（可砍）</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>15:45</td>
 <td><strong>装 DSH</strong> + 三个考问</td>
-<td>评审会（封顶 5 例 × 10 分钟）</td>
+<td>评审会（封顶 5 组 × 10 分钟）</td>
 <td>演示与复算挑战</td>
 </tr>
 <tr>
-<td>16:15</td>
+<td>16:30</td>
 <td>布置作业 + 答疑</td>
 <td>准入检查</td>
-<td>交接（右侧同学复算）+ 毕业判定</td>
+<td>交接（右边那组复算）+ 毕业判定</td>
 </tr>
 <tr>
 <td>17:00</td>
@@ -1377,6 +1502,6 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </table>
 <p><strong>一句话记住三天</strong>：Day 1 <strong>看到</strong>，Day 2 <strong>装好并想清楚</strong>，Day 3 <strong>做出来并验掉</strong>。</p>
 </article>
-<nav><div class="title">Steps</div><a class="" href="#零-开课前">零、开课前</a><a class="h3" href="#0-1-五段内容-三天排完">0.1 五段内容，三天排完</a><a class="h3" href="#0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</a><a class="h3" href="#0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</a><a class="h3" href="#0-4-时间超了砍什么-写死-别让讲师当场拍脑袋">0.4 时间超了砍什么（写死，别让讲师当场拍脑袋）</a><a class="h3" href="#0-5-共享实例怎么不互相踩-day-1-的前提">0.5 共享实例怎么不互相踩（Day 1 的前提）</a><a class="h3" href="#0-6-不预设案例类别-这条影响三天的教法">0.6 不预设案例类别（这条影响三天的教法）</a><a class="h3" href="#0-7-课前-把案例提前收上来-这一节决定了后面能不能排得动">0.7 课前：把案例提前收上来（这一节决定了后面能不能排得动）</a><a class="" href="#第一天-线上-6-小时-在一台装好的实例上认识-agent">第一天 · 线上（6 小时）：在一台装好的实例上认识 Agent</a><a class="h3" href="#09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</a><a class="h3" href="#09-20-10-20-逛那台装好的实例-零安装">09:20–10:20 · 逛那台装好的实例（零安装）</a><a class="h3" href="#10-35-12-00-基础教程-agent-与-deep-agent-以及六种模板">10:35–12:00 · 基础教程①：agent 与 deep agent，以及六种模板</a><a class="h3" href="#13-00-14-15-基础教程-给它一份技能">13:00–14:15 · 基础教程②：给它一份技能</a><a class="h3" href="#14-15-15-30-基础教程-一条工作流">14:15–15:30 · 基础教程③：一条工作流</a><a class="h3" href="#15-30-16-15-装-dsh-今天唯一亲手装的东西-明天要用它装-carrier">15:30–16:15 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）</a><a class="h3" href="#16-15-17-00-布置作业">16:15–17:00 · 布置作业</a><a class="" href="#第二天-线下-7-小时-上午把环境装起来-下午把话说清楚">第二天 · 线下（7 小时）：上午把环境装起来，下午把话说清楚</a><a class="h3" href="#09-00-10-00-装-dsh-给它的六条指令">09:00–10:00 · 装 DSH + 给它的六条指令</a><a class="h3" href="#10-00-10-45-让-dsh-装-carrier">10:00–10:45 · 让 DSH 装 Carrier</a><a class="h3" href="#10-45-11-30-验收与质证-这一段才是学员的活">10:45–11:30 · 验收与质证（这一段才是学员的活）</a><a class="h3" href="#11-30-12-00-它说好了-好了">11:30–12:00 · 「它说好了 ≠ 好了」</a><a class="h3" href="#13-00-13-05-五分钟-名单已定-先看两个反面例子">13:00–13:05 · 五分钟：名单已定，先看两个反面例子</a><a class="h3" href="#13-05-14-20-追问工作坊">13:05–14:20 · 追问工作坊</a><a class="h3" href="#14-20-15-15-填机会卡">14:20–15:15 · 填机会卡</a><a class="h3" href="#15-30-16-45-评审会-当天最重要的一段">15:30–16:45 · 评审会（当天最重要的一段）</a><a class="h3" href="#16-45-17-00-准入检查">16:45–17:00 · 准入检查</a><a class="" href="#第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</a><a class="h3" href="#09-00-09-30-分组开工">09:00–09:30 · 分组开工</a><a class="h3" href="#09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</a><a class="h3" href="#11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</a><a class="h3" href="#12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</a><a class="h3" href="#13-00-13-20-二十分钟-拿两份真实交付让学生判">13:00–13:20 · 二十分钟：拿两份真实交付让学生判</a><a class="h3" href="#13-20-15-00-跑门禁-建完-修红">13:20–15:00 · 跑门禁、建完、修红</a><a class="h3" href="#15-00-16-00-演示与复算挑战-每组八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（每组八分钟，顺序固定）</a><a class="h3" href="#16-00-16-45-交接">16:00–16:45 · 交接</a><a class="h3" href="#16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</a><a class="" href="#附录-a-技能地图">附录 A · 技能地图</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-两张要打印的表">附录 C · 两张要打印的表</a><a class="h3" href="#c-1-机会卡空白模板">C.1 机会卡空白模板</a><a class="h3" href="#c-2-案例预报模板-t-7-交-每组一页">C.2 案例预报模板（T-7 交，每组一页）</a><a class="" href="#附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</a></nav>
+<nav><div class="title">Steps</div><a class="" href="#零-开课前">零、开课前</a><a class="h3" href="#0-1-五段内容-三天排完">0.1 五段内容，三天排完</a><a class="h3" href="#0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</a><a class="h3" href="#0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</a><a class="h3" href="#0-4-时间超了砍什么-写死-别让讲师当场拍脑袋">0.4 时间超了砍什么（写死，别让讲师当场拍脑袋）</a><a class="h3" href="#0-5-共享实例怎么不互相踩-day-1-的前提">0.5 共享实例怎么不互相踩（Day 1 的前提）</a><a class="h3" href="#0-6-不预设案例类别-这条影响三天的教法">0.6 不预设案例类别（这条影响三天的教法）</a><a class="h3" href="#0-7-课前-把案例提前收上来-这一节决定了后面能不能排得动">0.7 课前：把案例提前收上来（这一节决定了后面能不能排得动）</a><a class="" href="#第一天-线上-6-小时-在一台装好的实例上认识-agent">第一天 · 线上（6 小时）：在一台装好的实例上认识 Agent</a><a class="h3" href="#09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</a><a class="h3" href="#09-20-10-20-逛那台装好的实例-零安装">09:20–10:20 · 逛那台装好的实例（零安装）</a><a class="h3" href="#10-35-12-00-基础教程-agent-与-deep-agent-以及六种模板">10:35–12:00 · 基础教程①：agent 与 deep agent，以及六种模板</a><a class="h3" href="#13-00-14-15-基础教程-deep-agent-家族巡礼-五族-每族一个真例">13:00–14:15 · 基础教程②：deep agent 家族巡礼（五族，每族一个真例）</a><a class="h3" href="#14-15-15-15-基础教程-给它一份技能-deep-agent-的知识都在这儿">14:15–15:15 · 基础教程③：给它一份技能（deep agent 的知识都在这儿）</a><a class="h3" href="#15-15-15-45-基础教程-一条工作流-可砍">15:15–15:45 · 基础教程④：一条工作流（可砍）</a><a class="h3" href="#15-45-16-30-装-dsh-今天唯一亲手装的东西-明天要用它装-carrier">15:45–16:30 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）</a><a class="h3" href="#16-30-17-00-布置作业">16:30–17:00 · 布置作业</a><a class="" href="#第二天-线下-7-小时-上午把环境装起来-下午把话说清楚">第二天 · 线下（7 小时）：上午把环境装起来，下午把话说清楚</a><a class="h3" href="#09-00-10-00-装-dsh-给它的六条指令">09:00–10:00 · 装 DSH + 给它的六条指令</a><a class="h3" href="#10-00-10-45-让-dsh-装-carrier">10:00–10:45 · 让 DSH 装 Carrier</a><a class="h3" href="#10-45-11-30-验收与质证-这一段才是学员的活">10:45–11:30 · 验收与质证（这一段才是学员的活）</a><a class="h3" href="#11-30-12-00-它说好了-好了">11:30–12:00 · 「它说好了 ≠ 好了」</a><a class="h3" href="#13-00-13-05-五分钟-名单已定-先看两个反面例子">13:00–13:05 · 五分钟：名单已定，先看两个反面例子</a><a class="h3" href="#13-05-14-20-追问工作坊">13:05–14:20 · 追问工作坊</a><a class="h3" href="#14-20-15-15-填机会卡">14:20–15:15 · 填机会卡</a><a class="h3" href="#15-30-16-45-评审会-当天最重要的一段">15:30–16:45 · 评审会（当天最重要的一段）</a><a class="h3" href="#16-45-17-00-准入检查">16:45–17:00 · 准入检查</a><a class="" href="#第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</a><a class="h3" href="#09-00-09-30-分组开工">09:00–09:30 · 分组开工</a><a class="h3" href="#09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</a><a class="h3" href="#11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</a><a class="h3" href="#12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</a><a class="h3" href="#13-00-13-20-二十分钟-拿两份真实交付让学生判">13:00–13:20 · 二十分钟：拿两份真实交付让学生判</a><a class="h3" href="#13-20-15-00-跑门禁-建完-修红">13:20–15:00 · 跑门禁、建完、修红</a><a class="h3" href="#15-00-16-00-演示与复算挑战-每组八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（每组八分钟，顺序固定）</a><a class="h3" href="#16-00-16-45-交接">16:00–16:45 · 交接</a><a class="h3" href="#16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</a><a class="" href="#附录-a-技能地图">附录 A · 技能地图</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-两张要打印的表">附录 C · 两张要打印的表</a><a class="h3" href="#c-1-机会卡空白模板">C.1 机会卡空白模板</a><a class="h3" href="#c-2-案例预报模板-t-7-交-每组一页">C.2 案例预报模板（T-7 交，每组一页）</a><a class="" href="#附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</a></nav>
 </div>
 </body></html>

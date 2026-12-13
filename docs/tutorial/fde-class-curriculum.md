@@ -238,30 +238,66 @@ DSH（开发端）  ──写 Agent、跑门禁、验结果──►  Carrier（
 
 **什么算通过**：Agent 能答你会的问题；对不会的问题，它**没有编**。
 
-### 13:00–14:15 · 基础教程②：给它一份技能
+### 13:00–14:15 · 基础教程②：deep agent 家族巡礼（五族，每族一个真例）
 
-造一个 T4：把一段业务规程写成 `SKILL.md`（放 `backend/skills/builtin/<id>/`），重载，让 Agent 按需加载。
+先把两个坐标分清楚，别混：
+
+- **案例类别**（流程 / 数据 / 应用，见 0.6）说的是**你这份活是什么**；
+- **deep agent 家族**（下面五族）说的是**这台 agent 长什么样**。
+
+同一份活可以长成不同家族；一个家族也能干几类活。今天是认家族，明天才定类别。
+
+| 族 | 结构 | 这台实例上的真例 | 什么时候选它 |
+|---|---|---|---|
+| **研究族** | 待办清单 + 子代理（调研/写作/评审）+ 引用 | `case-10-deep-research`(327)、`Research Report Writer`(175)、`Research Pipeline Builder`(178) | 开放问题，交付物是一份带引用的文件 |
+| **数据族** | 单主体 + 数据技能（本体/迁移/查询/看板） | `Dashboard Agent`(353)、`Ontology Builder`(348)、`表格建库智能体`(375)、`data analysis`(82) | 把表或数据变成能算、能看的数 |
+| **文档与内容族** | 单主体 + 体裁技能（文档/幻灯片/博客） | `Deep Document Writer`(4)、`docs-to-deck`(183)、`case-11-content-builder`(328) | 交付物是给人读的东西 |
+| **工程族** | 单主体 + 勘察/测试/评审技能 | `Coding Agent`(372)、`Deep Debugger`(3)、`Deep Architect`(2) | 改代码、查缺陷、做架构 |
+| **编排族** | 主体 + 路由或交接中间件 + 技能池 | `Orchestrator`(124)、`smart-agent`(73)、`skill_gen_agent`(69) | 一个入口分派给多个专家，或一段对话换角色 |
+
+**每族十分钟，只看三样**（不要读全部提示词）：
+
+1. **结构**：几个子代理？有没有待办？中间件是什么（`task` / `handoff` / 无）？
+2. **知识装在哪**：`config.skills` 里挂了什么——这是它"会什么"的唯一来源。
+3. **交付物长什么样**：点一次运行记录，看它最后交出的是文件、数字，还是结论。
+
+**你像哪族 → 你可能是哪类案例**（只是启发，不是判定）：
+
+| 你像这族 | 大概率是这类案例 |
+|---|---|
+| 研究族 | 任何一类，但最容易落成**数据类**（带引用的分析） |
+| 数据族 | **数据类** |
+| 文档与内容族 | **应用类**（对着文档做判断、出交付物） |
+| 工程族 | 少见——除非你的案例就是"改这个仓库" |
+| 编排族 | **流程类**（多步、多角色、有卡口） |
+
+**什么算通过**：你能说清"我这组的活，最像哪一族"，并指出**一个你觉得不该这么搭**的地方。
+
+### 14:15–15:15 · 基础教程③：给它一份技能（deep agent 的知识都在这儿）
+
+上一节你看到每台 deep agent 的 `config.skills` 就是它"会什么"。现在自己写一份：把一段业务规程写成 `SKILL.md`（放 `backend/skills/builtin/<id>/`），重载，让 Agent 按需加载。
 
 ```bash
 curl -s -X POST http://127.0.0.1:8765/api/skills/reload-all
 ```
 
-两个必须讲清的坑：
+三个必须讲清的坑：
 
 1. **改文件才改得动技能**（库里的行是索引，文件才是产物）；改完不重载，运行时还是旧的。
 2. **技能里不许出现手打的数字**——数字来自配置或用户输入。
+3. **改名要改三处**：目录名、**所有指向它的引用**（提示词正文、子代理名、`skill_params` 的键）、以及门禁。少改一处，agent 就去读一个不存在的地址，然后含糊地说"我找不到"。
 
-**再讲一个真事**：技能改名的时候，光改目录和库是不够的——提示词正文、子代理名、`skill_params` 的键，四处都要改，否则 agent 会去读一个不存在的地址，然后含糊地说"我找不到"。所以这个仓库里有五道门禁专门盯这件事（`backend/tests/test_agent_prompt_skill_refs.py`）。
+第 3 条有实物：这个仓库有五道门禁专门盯它（`backend/tests/test_agent_prompt_skill_refs.py`），我这周清出来的四处静默指针就是它的反例。
 
 **什么算通过**：改一次 `SKILL.md`、重载，Agent 行为**跟着变**；并讲清为什么"只改库不改文件"行不通。
 
-### 14:15–15:30 · 基础教程③：一条工作流
+### 15:15–15:45 · 基础教程④：一条工作流（可砍）
 
 连一条两步的工作流（或加一道人工审批 HITL），跑一次真实输入。
 
 **什么算通过**：能看到每一步的输入输出；审批卡住时，流程真的停在那儿等人点。
 
-### 15:30–16:15 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）
+### 15:45–16:30 · 装 DSH（今天唯一亲手装的东西，明天要用它装 Carrier）
 
 ```bash
 node -v                          # 需要 20+
@@ -280,7 +316,7 @@ npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
 
 > 为什么现在就要考这三问：**明天你要把整台 Carrier 的安装交给它**。一个还不能老实念命令输出的 DSH，你不敢交。
 
-### 16:15–17:00 · 布置作业
+### 16:30–17:00 · 布置作业
 
 两件：
 
@@ -608,6 +644,16 @@ cd backend && .venv/bin/python scripts/set_agent_prompt.py --help
 | 应用类 | `talent-intake`、`talent-jd-draft`、`talent-jd-final`、`talent-cv-shortlist`、`talent-interview`、`talent-final-pick` |
 | 交付前自证 | `evidence-first-delivery`、`document-deliverables` |
 
+**deep agent 五族 → 各自的技能底座**（Day 1 下午会对照着看）：
+
+| 族 | 技能 |
+|---|---|
+| 研究族 | `research-skills`、`research-execution`、`research-planner`、`web-search`、`report-generator` |
+| 数据族 | `db-ontology-*`、`db-sql-query`、`db-excel-to-postgres`、`db-sqlite-to-postgres`、`generate-mock-dataset` |
+| 文档与内容族 | `presentation-skills`、`document-deliverables`、`blog-post`、`social-media` |
+| 工程族 | `codebase-recon`、`tdd`、`implement`、`code-review`、`debugging`、`git-workflow` |
+| 编排族 | `agent-builder`（T1–T6）、`skill-generator`、`a-share-research`、`global-equity-research` |
+
 ## 附录 B · 到仓库里查什么
 
 | 想了解 | 打开 |
@@ -677,10 +723,11 @@ cd backend && .venv/bin/python scripts/set_agent_prompt.py --help
 | 10:45 | — | 验收与质证（学员自己敲四条命令） | — |
 | 11:00 | 基础教程① agent/deep + 建一个 T1 | — | 把 Agent 落到 Carrier + **第一次真实回合** |
 | 11:30 | — | 「它说好了 ≠ 好了」 | — |
-| 13:00 | 基础教程② 给它一份技能 | 作业对照 + 追问工作坊 | 二十分钟：拿两份带洞的交付让学生判 |
-| 14:15 | 基础教程③ 一条工作流（可砍） | 填机会卡 | 跑门禁、建完、修红 |
-| 15:30 | **装 DSH** + 三个考问 | 评审会（封顶 5 例 × 10 分钟） | 演示与复算挑战 |
-| 16:15 | 布置作业 + 答疑 | 准入检查 | 交接（右侧同学复算）+ 毕业判定 |
+| 13:00 | 基础教程② **deep agent 五族巡礼** | 五分钟名单已定 + 追问工作坊 | 二十分钟：拿两份带洞的交付让学生判 |
+| 14:15 | 基础教程③ 给它一份技能 | 填机会卡 | 跑门禁、建完、修红 |
+| 15:15 | 基础教程④ 一条工作流（可砍） | — | — |
+| 15:45 | **装 DSH** + 三个考问 | 评审会（封顶 5 组 × 10 分钟） | 演示与复算挑战 |
+| 16:30 | 布置作业 + 答疑 | 准入检查 | 交接（右边那组复算）+ 毕业判定 |
 | 17:00 | 散 | 散 | 散 + 两周陪跑起算 |
 
 **一句话记住三天**：Day 1 **看到**，Day 2 **装好并想清楚**，Day 3 **做出来并验掉**。
