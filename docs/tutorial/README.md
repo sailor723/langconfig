@@ -7,7 +7,7 @@
 | 1 | **`agent-training-runbook.md`** | 主线教材：12 个案例，从 `create_agent` 到深度研究/内容创作/CSV·Excel 分析，每个案例都有实测证据 | 上课、复建、验收 |
 | 2 | `deep-research-agents.md` | 深度研究的**报告模板**：骨架、写作规则、引用规范、agent 契约 | 写案例 10 时对照 |
 | 3 | **`dsh-carrier-fde-guide.md`** | FDE 培训总纲：DSH 与 Carrier 的分工、平台资产清单、四步实操（每步带「什么算通过」）、证据链、60 秒视频脚本 | 新同学入门第一课、对客介绍 |
-| 4 | **`fde-class-curriculum.md`** | FDE **认证课**：六模块（装机器 / 追问 / 机会卡 / 三条业务线 / 验收 / 陪跑），每模块带「什么算通过」与常见失败 | 带班上课、自己复建 |
+| 4 | **`fde-class-curriculum.md`** | FDE **认证课 · 三天（1 线上 + 2 线下）**：装 DSH 与 Carrier → 基础 Agent 教程 → 追问与机会卡 → 用 DSH 建 Deep Agent → 跑起来验掉；含时间表、机会卡模板、五维打分、准入与毕业标准 | 带班上课、自己复建 |
 | 5 | `training-day.md` | **给组织者**：当天的环境、账号、开场与收尾，含一条可直接发群里的消息 | 办培训班之前 |
 
 生成物：`agent-training-runbook.html`（由 `scripts/build_training_html.py` 从 md 构建，图内联，**别手改**）。

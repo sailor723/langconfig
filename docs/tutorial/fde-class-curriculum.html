@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FDE 认证课：从装一台机器到一个能交付的 Agent</title>
+<title>FDE 认证课 · 三天（1 天线上 + 2 天线下）</title>
 <style>
 :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#4f46e5; --bg:#ffffff; --soft:#f8fafc; }
 * { box-sizing: border-box; }
@@ -55,80 +55,133 @@ nav a:hover { color:var(--accent); }
 </style>
 </head><body>
 <div class="layout">
-<article><h1 id="fde-认证课-从装一台机器到一个能交付的-agent">FDE 认证课：从装一台机器到一个能交付的 Agent</h1>
+<article><h1 id="fde-认证课-三天-1-天线上-2-天线下">FDE 认证课 · 三天（1 天线上 + 2 天线下）</h1>
 <blockquote>
-<p><strong>这份文档是什么</strong>：Carrier（<code>langconfig</code>）上的 FDE 完整训练流程。六个模块、三天课、两周陪跑，每个模块都写着「什么算通过」。
-<strong>配套阅读</strong>：<code>dsh-carrier-fde-guide.md</code> 是总纲（为什么是这两件东西、方法论地基）；本文是<strong>怎么练</strong>。</p>
+<p><strong>这份文档是什么</strong>：Carrier（<code>langconfig</code>）+ DeepSeek Harness（DSH）的 FDE 认证课全套议程与讲师要点。三个整天，每个时段都写着「什么算通过」。
+<strong>配套</strong>：<code>dsh-carrier-fde-guide.md</code> 讲这是什么、为什么；本文讲<strong>怎么练、什么顺序练</strong>。</p>
 </blockquote>
 <hr />
-<h2 id="零-先把话说清">零、先把话说清</h2>
-<h3 id="0-1-这门课的毕业标准">0.1 这门课的毕业标准</h3>
-<p>不是&quot;听过&quot;，是三件东西同时成立：</p>
+<h2 id="零-开课前">零、开课前</h2>
+<h3 id="0-1-五段内容-三天排完">0.1 五段内容，三天排完</h3>
 <table>
 <thead>
 <tr>
-<th>#</th>
-<th>毕业标准</th>
-<th>怎么证明</th>
+<th>段</th>
+<th>内容</th>
+<th>落在</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
-<td>能在自己的机器上装起来并跑通</td>
-<td>一条 <code>bash start.sh</code> 之后，<code>/signin</code> 打得开、三块看板出数</td>
+<td>①</td>
+<td>装环境：DSH 与 Carrier 两端</td>
+<td><strong>Day 1 上午</strong>（线上）</td>
 </tr>
 <tr>
-<td>2</td>
-<td>能把一个模糊业务说法追问到可交付</td>
-<td>交出一张填满的机会卡，评审会通过</td>
+<td>②</td>
+<td>基础 Agent 教程：在 Carrier 上造 Agent</td>
+<td><strong>Day 1 下午</strong>（线上）</td>
 </tr>
 <tr>
-<td>3</td>
-<td>能独立交付一条业务线</td>
-<td>从机会卡到 Agent 上线，数字能被别人复算一遍</td>
+<td>③</td>
+<td>追问（grill）+ 机会卡</td>
+<td><strong>Day 2 上午</strong>（线下）</td>
+</tr>
+<tr>
+<td>④</td>
+<td>用 DSH + Carrier 做出 Deep Agent</td>
+<td><strong>Day 2 下午 → Day 3 上午</strong>（线下）</td>
+</tr>
+<tr>
+<td>⑤</td>
+<td>跑起来 + 验掉</td>
+<td><strong>Day 3 下午</strong>（线下）</td>
 </tr>
 </tbody>
 </table>
-<h3 id="0-2-课程地图">0.2 课程地图</h3>
-<pre><code>模块 A  装机器            ── 半天 · 一个人能跑起来
-模块 B  追问出案例        ── 半天 · 把&quot;我想用 AI&quot;变成一句话业务问题
-模块 C  机会卡与评审会     ── 半天 · 决定做不做、做哪一类、做多大
-模块 D  三条业务线的建法   ── 一天 · 流程 / 数据 / 应用，各一条打通
-模块 E  验收、演示、交接   ── 半天 · 让别人能自己跑
-模块 F  两周陪跑           ── 从&quot;我做的&quot;到&quot;业务在用的&quot;
-</code></pre>
-<p><strong>模块 A→C 是&quot;想清楚&quot;，D 是&quot;做出来&quot;，E→F 是&quot;交得掉&quot;。</strong> 顺序不能换：先想清楚的课，省掉后面三轮返工。</p>
-<h3 id="0-3-教的人要注意">0.3 教的人要注意</h3>
+<p><strong>为什么这样排</strong>：线上那天只做能&quot;跟着敲&quot;的事（装环境、造 Agent）——线上讲方法论没人听得进去；线下两天做必须有白板、有对峙、有当场翻脸的事（追问、评审、演示）。</p>
+<h3 id="0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</h3>
 <table>
 <thead>
 <tr>
-<th>教什么</th>
-<th>不要教什么</th>
+<th>项</th>
+<th>要求</th>
+<th>为什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>业务问题怎么问、验收怎么定</td>
-<td>引擎内部实现</td>
+<td>笔记本</td>
+<td>自己的一台，装过 Node.js 20+ 与 Docker</td>
+<td>线上那天两端都要装起来</td>
 </tr>
 <tr>
-<td>声明写什么、门禁卡在哪</td>
-<td>编译器怎么生成 SQL</td>
+<td>网络</td>
+<td>能访问 npm / pypi（或提前配好镜像）</td>
+<td><code>npx dsh web</code> 与 <code>uv sync</code> 都要拉包</td>
 </tr>
 <tr>
-<td>三类活各自的最小闭环</td>
-<td>平台支持的全部可能性</td>
+<td>权限</td>
+<td>能装软件、能起容器</td>
+<td>装不上就没法跟课</td>
+</tr>
+<tr>
+<td>模型钥匙</td>
+<td>一个可用的模型 API Key</td>
+<td>Carrier 的 <code>.env</code> 里<strong>没有</strong>钥匙，要在设置界面填</td>
+</tr>
+<tr>
+<td>业务素材</td>
+<td>一个真实业务问题（不必想清，带原始材料即可）</td>
+<td>Day 2 追问用它</td>
+</tr>
+<tr>
+<td>助教</td>
+<td>每 8 人一个</td>
+<td>线上装环境，1 个讲师带不动 20 台机器</td>
 </tr>
 </tbody>
 </table>
-<p>学员里一半业务出身、一半 IT 出身。<strong>任何一节里同时出现&quot;业务上这是什么决定&quot;和&quot;技术上靠什么保证&quot;，才算讲完。</strong></p>
+<h3 id="0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</h3>
+<ul>
+<li>白板两块（一块写流程、一块挂机会卡）</li>
+<li>打印：机会卡空白模板 × 人数 × 3、五维打分表 × 人数、通用十问 × 人数</li>
+<li>座位：Day 3 按「流程类 / 数据类 / 应用类」分三桌，每桌不超过 5 人</li>
+</ul>
 <hr />
-<h2 id="模块-a-装一台机器">模块 A · 装一台机器</h2>
-<h3 id="目标">目标</h3>
-<p>半天之内，每个学员在自己机器上跑起来一台，并且<strong>知道怎么再装第二台</strong>。</p>
-<h3 id="a-1-先讲一个概念-什么东西会跟着版本走">A.1 先讲一个概念：什么东西会跟着版本走</h3>
-<p>这一节比命令重要。Carrier 换机器时，七样东西各有各的走法：</p>
+<h2 id="第一天-线上-6-小时-装两端-造第一个-agent">第一天 · 线上（6 小时）：装两端 + 造第一个 Agent</h2>
+<blockquote>
+<p>线上那天的铁律：<strong>每个人自己敲，讲师不做演示机器。</strong> 讲师的屏幕只用来放「卡住了怎么办」。</p>
+</blockquote>
+<h3 id="09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</h3>
+<pre><code>DSH（开发端）  ──写 Agent、跑门禁、验结果──►  Carrier（运行端）
+               ◄──读资产、读数据、看真实回合──
+</code></pre>
+<p>一句话认知：<strong>DSH 负责把业务目标变成 Agent，Carrier 负责把 Agent 跑起来给人用。</strong></p>
+<p>要讲清的三句：</p>
+<ol>
+<li>Carrier 能独立跑，但它自己也造不出新 Agent——应用里的 Agent 只看得见自己的工具结果。</li>
+<li>平台缺口归 DSH 修，不归 Agent 的提示词修。Agent 开始绕路，就是信号。</li>
+<li>人的工作有三件：给目标、做判断、<strong>验结果</strong>。第三件最常被省掉，所以后两天有一整天在讲它。</li>
+</ol>
+<h3 id="09-20-10-20-装-dsh">09:20–10:20 · 装 DSH</h3>
+<pre><code class="language-bash">node -v                          # 需要 20+
+npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
+</code></pre>
+<p>想改 DSH 本身时从源码装：</p>
+<pre><code class="language-bash">git clone https://github.com/deepseek-ai/deepseek-harness.git
+cd deepseek-harness &amp;&amp; pnpm install &amp;&amp; pnpm run build &amp;&amp; pnpm dsh web
+</code></pre>
+<p>打开 <code>127.0.0.1:3080</code> 之后<strong>必须做的一步</strong>：<strong>Settings → Models</strong> 填模型 Key。不填，页面能开、问题不能答。</p>
+<p>然后让它答三个问题，确认它真能干活：</p>
+<ol>
+<li>「列出当前目录下的文件和前 20 行 README」</li>
+<li>「这个仓库用什么语言写后端？」</li>
+<li>「跑一下 <code>git log -5 --oneline</code>，把结果念给我」</li>
+</ol>
+<p><strong>什么算通过</strong>：三个都答得出来，且第 3 个是命令的<strong>真实输出</strong>，不是它编的。</p>
+<h3 id="10-35-11-35-装-carrier">10:35–11:35 · 装 Carrier</h3>
+<p>七层东西各自怎么跟着版本搬家——这一节比命令重要，先讲：</p>
 <table>
 <thead>
 <tr>
@@ -141,74 +194,63 @@ nav a:hover { color:var(--accent); }
 <tr>
 <td>代码</td>
 <td><code>git clone</code> / <code>git pull</code></td>
-<td>技能目录 <code>backend/skills/**</code> 是跟踪的</td>
+<td><code>backend/skills/**</code> 是跟踪的</td>
 </tr>
 <tr>
 <td>库表结构</td>
 <td><code>alembic upgrade head</code></td>
-<td>新库盖章到 head，老库要做真升级</td>
+<td>新库盖章，老库要真升级</td>
 </tr>
 <tr>
 <td>Agent</td>
 <td><code>seeds/in/deep_agents_merge.sql</code></td>
-<td><strong>只增不减</strong>：只插不在的名字</td>
+<td><strong>只增不减</strong></td>
 </tr>
 <tr>
 <td>工具</td>
 <td><code>custom_tools_merge.sql</code> + <code>seed_builtin_tools.py</code></td>
-<td>按 <code>tool_id</code> 取并集，已有的行不覆盖</td>
+<td>按 id 取并集，不覆盖已有行</td>
 </tr>
 <tr>
 <td>模型</td>
 <td><code>models_seed.csv</code> + <code>upsert_model.py</code></td>
-<td>光有 CSV 没有视觉模型</td>
+<td>光有 CSV 没视觉模型</td>
 </tr>
 <tr>
 <td>技能</td>
 <td>文件系统 → 库同步</td>
-<td><strong>文件就是产物</strong>，改文件才改得动技能</td>
+<td><strong>文件就是产物</strong></td>
 </tr>
 <tr>
 <td>设置</td>
 <td><code>settings_seed.json</code> 三方合并</td>
-<td>只并团队值，你改过的本地值不会被覆盖</td>
+<td>不覆盖你改过的本地值</td>
 </tr>
 <tr>
 <td><strong>凭据</strong></td>
 <td><strong>永不</strong></td>
-<td>导出时按 schema 把所有 <code>role=&quot;secret&quot;</code> 字段剥掉，并在文件里列出剥了什么</td>
+<td>导出时按 schema 剥掉，并列出剥了什么</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p>讲这一节时的原话可以是：「装一台机器不难，难的是三个月后另一台机器为什么和你不一样。这张表就是答案。」</p>
-</blockquote>
-<h3 id="a-2-path-a-本机开发装-学员这条">A.2 Path A · 本机开发装（学员这条）</h3>
+<p>装：</p>
 <pre><code class="language-bash">git clone &lt;repo&gt; langconfig &amp;&amp; cd langconfig
 npm install
-cd backend &amp;&amp; uv sync &amp;&amp; cd ..          # 建 backend/.venv，Python 3.13
-docker compose up -d postgres            # pgvector/pg16，宿主端口 = POSTGRES_PORT
-cp env_example .env                      # 只有基础设施：库、端口、工作区、追踪
+cd backend &amp;&amp; uv sync &amp;&amp; cd ..
+docker compose up -d postgres
+cp env_example .env
 cd backend &amp;&amp; .venv/bin/python scripts/seeds/in/seed_all.py &amp;&amp; cd ..
-bash start.sh                            # Postgres + 后端 :8765 + 前端 :1421
+bash start.sh                    # 后端 :8765 + 前端 :1421
 </code></pre>
-<p><strong>必讲的一条</strong>：<code>.env</code> 里<strong>没有</strong>模型钥匙。钥匙在设置界面里输入、加密存库。种子里恢复模型目录和 Agent，但<strong>不恢复任何凭据</strong>——所以第一次打开必须走配置向导，否则 Agent 答不了话。</p>
-<h3 id="a-3-path-b-团队包-ecs-装-知道有这回事即可">A.3 Path B · 团队包 / ECS 装（知道有这回事即可）</h3>
-<ul>
-<li><strong>团队 zip</strong>：给没有 git 的机器，解压 + 恢复团队基线库。</li>
-<li><strong>阿里云 ECS</strong>：国内网络走这条，Caddy 反代 + sslip.io 域名 + 局域网门禁。</li>
-<li>学员只需要记住：<strong>同一份代码，三种落地方式；换机器时按 A.1 那张表搬。</strong></li>
-</ul>
-<h3 id="a-4-什么算通过">A.4 什么算通过</h3>
-<p>一条命令装完之后，逐个敲：</p>
-<pre><code class="language-bash">curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8765/signin        # 200
-curl -s http://127.0.0.1:8765/api/chat/health                                # 健康
-curl -s http://127.0.0.1:8765/api/skills | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;   # 121（数量随版本）
-curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;  # 34
-cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_document_enrichment.py --ignore=tests/test_pageindex_full_content_loader.py
+<p>验收（四条命令 + 一条人工）：</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8765/signin     # 200
+curl -s http://127.0.0.1:8765/api/chat/health
+curl -s http://127.0.0.1:8765/api/skills | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;
+curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;   # 34
 </code></pre>
-<p><strong>再加一条人工的</strong>：打开三块看板（<code>cream_pilot</code> 43 面板 / <code>esg_labor_v1</code> 34 / <code>esg_os_v1</code> 23），各点一个流程图节点，问自己&quot;这个数字我能解释吗&quot;。</p>
-<h3 id="a-5-常见失败">A.5 常见失败</h3>
+<p>人工：打开三块看板（<code>cream_pilot</code> 43 面板 / <code>esg_labor_v1</code> 34 / <code>esg_os_v1</code> 23），各点一个流程图节点，问自己「这个数字我能解释吗」。</p>
+<h3 id="11-35-12-00-自己修一次-这一节不许跳过">11:35–12:00 · 自己修一次（这一节不许跳过）</h3>
+<p>讲师课前在环境里留坑，或者让学员互相踩。最常见的四个：</p>
 <table>
 <thead>
 <tr>
@@ -218,178 +260,225 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 </thead>
 <tbody>
 <tr>
-<td>后端起来但 Agent 不答话</td>
-<td>没配模型钥匙（<code>.env</code> 里没有，去设置界面）</td>
+<td>后端起来，Agent 不答话</td>
+<td><code>.env</code> 里没有模型钥匙——去设置界面填</td>
 </tr>
 <tr>
-<td>技能列表 121 条里有一条点开是空的</td>
-<td>技能目录被改过名，库里留了旧行（<code>scripts/prune_ghost_skills.py</code>）</td>
+<td>技能列表里某条点开是空的</td>
+<td>技能目录改过名，库里留了旧行（<code>scripts/prune_ghost_skills.py</code>）</td>
 </tr>
 <tr>
 <td>看板 404</td>
 <td>前端没 <code>npm run build</code>，或后端没重启</td>
 </tr>
 <tr>
-<td>端口占着</td>
-<td>先 <code>lsof -nP -iTCP:8765 -sTCP:LISTEN</code> 看是谁</td>
+<td>端口被占</td>
+<td><code>lsof -nP -iTCP:8765 -sTCP:LISTEN</code> 看是谁</td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h2 id="模块-b-追问出业务案例">模块 B · 追问出业务案例</h2>
-<h3 id="目标-1">目标</h3>
-<p>把「我们想用 AI 做点事」变成<strong>一句话业务问题</strong>，并且这句话任何人都能拿去判断对错。</p>
-<h3 id="b-1-为什么必须追问">B.1 为什么必须追问</h3>
-<p>因为下一步要花几天时间。定义没定的东西，做出来的结果一定&quot;看起来对&quot;。</p>
-<p><strong>规矩</strong>：追问不结束，不许动手建。追问结束的标志是——<strong>没有默默假设了</strong>。</p>
-<h3 id="b-2-怎么追问-这套方法平台里就有">B.2 怎么追问（这套方法平台里就有）</h3>
-<p>用「追问到底」的方式：<strong>分轮次提编号问题，每题附一个推荐答案</strong>，你只需要回答&quot;同意/改成这个/为什么不对&quot;。</p>
-<ul>
-<li>为什么每题要给推荐答案：让业务方从&quot;填空题&quot;变成&quot;判断题&quot;，一次能答二十题。</li>
-<li>什么时候停：<strong>前沿清空</strong>——再问下去也问不出新信息了。</li>
-</ul>
-<p>平台里对应的技能（模块 D 会用到）：<code>grilling</code>（追问计划/设计/指标）、<code>grill-me</code>（一场不留情面的访谈）、<code>loop-me</code>（就一个工作流盘问出规格）、<code>to-questionnaire</code>（把答不完的事变成给业务方填的问卷）。</p>
-<h3 id="b-3-通用十问-每个案例都要过">B.3 通用十问（每个案例都要过）</h3>
-<ol>
-<li>这个决定<strong>谁</strong>做？他现在靠什么做？</li>
-<li>做错一次的代价是什么？（钱、时间、风险、信任）</li>
-<li><strong>哪个数字</strong>会因为这件事改变？现在是多少，改变后是多少算成功？</li>
-<li>这个数字现在<strong>怎么算出来的</strong>？谁在算？</li>
-<li>数据在哪？谁掌着？拿到要多久？</li>
-<li>有没有&quot;数据根本不存在&quot;的部分？那部分谁来补？</li>
-<li>这件事<strong>多久做一次</strong>？（一次性 vs 每天）</li>
-<li>现在这件事花多少人多少时间？换掉之后人做什么？</li>
-<li>失败了怎么办？谁会发现？怎么回滚？</li>
-<li>如果只能做一个最小的版本，<strong>先做哪一块</strong>？</li>
-</ol>
-<h3 id="b-4-三类案例各自多问什么">B.4 三类案例各自多问什么</h3>
-<p><strong>流程类（guideline / process / workflow）</strong></p>
-<ul>
-<li>这套流程现在写成文字了吗？在哪？</li>
-<li>有几步？每步的<strong>输入和输出</strong>分别是什么？</li>
-<li>哪些步是&quot;人必须签字&quot;的？签的是什么？</li>
-<li>现在有几步是合并着走的？（合并=将来最容易出争议的地方）</li>
-<li>例外怎么处理？谁批准例外？</li>
-</ul>
-<p><strong>数据类（data agent）</strong></p>
-<ul>
-<li>有多少张表 / 多少个视图？谁是 DBA？</li>
-<li><strong>每个指标的定义有唯一版本吗？</strong>（没有的话，先建定义，不要建看板）</li>
-<li>哪些指标有阈值可算，哪些&quot;缺数据&quot;？缺的该从哪个系统取？</li>
-<li>数据多久更新一次？迟到怎么办？</li>
-<li>口径变了，谁通知？</li>
-</ul>
-<p><strong>应用类（application，例如 talent）</strong></p>
-<ul>
-<li>现在这活是谁在做？他们的一天长什么样？</li>
-<li>判断是&quot;人做决定&quot;还是&quot;人复核系统&quot;？</li>
-<li>判定有几种状态？（<strong>不同状态不许合并</strong>）</li>
-<li>敏感数据有哪些？谁能看？</li>
-<li>上线后谁维护？出问题找谁？</li>
-</ul>
-<h3 id="b-5-什么算通过">B.5 什么算通过</h3>
-<p>交出一份<strong>追问记录</strong>，包含：</p>
-<ul>
-<li>每个问题和他给的答案（含&quot;不知道，我去问&quot;）</li>
-<li><strong>标出的假设清单</strong>：哪些是他说&quot;应该吧&quot;的，必须列出来</li>
-<li>一句话业务问题</li>
-</ul>
-<p>最后这句话必须能被陌生人读懂，例如：</p>
-<blockquote>
-<p><strong>合格</strong>：「烘焙稀奶油扩品试点，20 家客户，六个月内能不能把复购转化率从 X 提到 Y——这个决定下一轮铺货给谁。」</p>
-<p><strong>不合格</strong>：「想做个数据看板看看销售。」</p>
-</blockquote>
-<h3 id="b-6-常见失败">B.6 常见失败</h3>
-<ul>
-<li><strong>问了三个问题就开始建</strong>：你以为的&quot;显然&quot;是他没说的假设。</li>
-<li><strong>只问业务不问数据</strong>：一半的案例死在&quot;数据拿不到&quot;。</li>
-<li><strong>把用户的话直接抄进需求</strong>：他的话是线索，不是定义。</li>
-</ul>
-<hr />
-<h2 id="模块-c-机会卡与评审会">模块 C · 机会卡与评审会</h2>
-<blockquote>
-<p><strong>这一节是新东西</strong>：仓库里没有&quot;机会卡&quot;这个概念（我确认过 <code>docs/</code> 与 <code>work/</code> 里没有）。下面这张卡是按平台实际要求倒推设计的，用之前请当工作稿。</p>
-</blockquote>
-<h3 id="c-1-机会卡-一页-正反两面">C.1 机会卡（一页，正反两面）</h3>
-<p><strong>正面 —— 业务方看得懂的</strong></p>
+<p><strong>什么算通过</strong>：至少独立解决一个，并能说出「为什么是这个原因」。</p>
+<h3 id="13-00-14-00-基础教程-agent-与-deep-agent-以及六种模板">13:00–14:00 · 基础教程①：agent 与 deep agent，以及六种模板</h3>
+<p>先讲这张表（学员这辈子只会记这一张）：</p>
 <table>
 <thead>
 <tr>
-<th>栏目</th>
-<th>填什么</th>
-<th>反例</th>
+<th></th>
+<th>agent</th>
+<th>deep agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示词</td>
+<td>你写的 + Carrier 自动补规则</td>
+<td>只认你写的那段</td>
+</tr>
+<tr>
+<td>自带工具</td>
+<td>你勾的</td>
+<td>另外自带读写文件、<code>glob</code>/<code>grep</code>、<code>task</code></td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>不读</td>
+<td>每次运行都读</td>
+</tr>
+<tr>
+<td>技能</td>
+<td><code>skill</code> 工具按需加载</td>
+<td>先自动编目，再按需读全文</td>
+</tr>
+<tr>
+<td>HITL / RAG / 结构化输出</td>
+<td>中间件提供</td>
+<td>能配，默认不带</td>
+</tr>
+</tbody>
+</table>
+<p>每个 Agent 面板上有 <code>use_deepagents</code> 开关，默认关。<strong>它决定装配怎么装，不改变模型能力。改了开关要开新聊天</strong>——旧会话不会迁移。</p>
+<p>六种结构模板（选型比填空重要）：</p>
+<table>
+<thead>
+<tr>
+<th>模板</th>
+<th>长什么样</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1 单智能体</td>
+<td>一个 agent + 2–4 个工具</td>
+<td>单一任务</td>
+</tr>
+<tr>
+<td>T2 主管 + 专家</td>
+<td><code>task</code> + N 个专家</td>
+<td>活横跨几个不同领域</td>
+</tr>
+<tr>
+<td>T3 交接机</td>
+<td>一个 agent + <code>handoff</code> 中间件</td>
+<td>一段对话换角色</td>
+</tr>
+<tr>
+<td>T4 技能驱动</td>
+<td>agent + <code>skills</code> 列表 + <code>skill</code> 工具</td>
+<td>知识长期存在又很少用到</td>
+</tr>
+<tr>
+<td>T5 研究流水线</td>
+<td>deep agent + 待办 + 研究子代理</td>
+<td>开放问题，交付一份带引用的文件</td>
+</tr>
+<tr>
+<td>T6 数据问答</td>
+<td>上传 → sqlite → SQL</td>
+<td>一张表先放进去，问题随后才来</td>
+</tr>
+</tbody>
+</table>
+<p><strong>动手</strong>：在 Carrier 上造一个 T1。填四个东西——模型、提示词、工具、要不要 deep。然后问它一个<strong>它答不了</strong>的问题，看它怎么承认答不了。</p>
+<p><strong>什么算通过</strong>：Agent 能答你会的问题；对不会的问题，它<strong>没有编</strong>。</p>
+<h3 id="14-00-15-00-基础教程-给它一份技能">14:00–15:00 · 基础教程②：给它一份技能</h3>
+<p>造一个 T4：把一段业务规程写成 <code>SKILL.md</code>（放 <code>backend/skills/builtin/&lt;id&gt;/</code>），重载，让 Agent 按需加载。</p>
+<pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8765/api/skills/reload-all
+</code></pre>
+<p>两个必须讲清的坑：</p>
+<ol>
+<li><strong>改文件才改得动技能</strong>（库里的行是索引，文件才是产物）；改完不重载，运行时还是旧的。</li>
+<li><strong>技能里不许出现手打的数字</strong>——数字来自配置或用户输入。</li>
+</ol>
+<p><strong>什么算通过</strong>：改一次 <code>SKILL.md</code>、重载，Agent 行为<strong>跟着变</strong>；并讲清为什么&quot;只改库不改文件&quot;行不通。</p>
+<h3 id="15-15-16-15-基础教程-一条工作流">15:15–16:15 · 基础教程③：一条工作流</h3>
+<p>在 Carrier 上连一条两步工作流（或加一道人工审批 HITL），跑一次真实输入。</p>
+<p><strong>什么算通过</strong>：能看到每一步的输入输出；审批卡住时，流程真的停在那儿等人点。</p>
+<h3 id="16-15-17-00-布置作业">16:15–17:00 · 布置作业</h3>
+<p>两件：</p>
+<ol>
+<li><strong>一个真实业务问题</strong>：一页纸，按下面通用十问自答一遍，允许写「不知道」。</li>
+<li><strong>把 DSH 与 Carrier 都留着能跑</strong>：Day 2 线下要用。</li>
+</ol>
+<p>通用十问（Day 2 现场照着问）：</p>
+<blockquote>
+<p>谁做决定 / 做错一次的代价 / 哪个数字会变 / 这个数现在怎么算 / 数据在哪谁来给 / 哪部分数据根本不存在 / 多久做一次 / 现在花多少人力时间 / 失败怎么发现怎么回滚 / 只能做最小版本时先做哪块</p>
+</blockquote>
+<hr />
+<h2 id="第二天-线下-7-小时-追问-机会卡-评审">第二天 · 线下（7 小时）：追问 → 机会卡 → 评审</h2>
+<blockquote>
+<p>线下第一天的价值不在讲，在<strong>对峙</strong>：让业务方那句「我想用 AI 做点事」在被追问二十分钟后，变成一句能验收的话。</p>
+</blockquote>
+<h3 id="09-00-10-00-作业复盘">09:00–10:00 · 作业复盘</h3>
+<p>讲师挑三份作业讲，只讲一类问题：<strong>把「想法」当成了「问题」</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>不合格</th>
+<th>合格</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>「想做个数据看板看看销售」</td>
+<td>「20 家客户，六个月内转化率能不能从 X 到 Y——这个决定下轮铺货给谁」</td>
+</tr>
+<tr>
+<td>「提升招聘效率」</td>
+<td>「品质经理岗位，270 人池（277 份）→ 第 3 步留 164、剔 101，四档判定不许合并」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="10-00-11-15-追问工作坊">10:00–11:15 · 追问工作坊</h3>
+<p><strong>讲师先示范 15 分钟</strong>：抓一个学员的问题，当场追问到底。示范要让人看到三件事——</p>
+<ol>
+<li>分轮次、编号提问，<strong>每题附一个推荐答案</strong>（让人做判断题，不做填空题）</li>
+<li>每一轮都收敛：上一轮答案里冒出的新名词，下一轮必须定死</li>
+<li><strong>前沿清空就停</strong>——再问下去也问不出新信息</li>
+</ol>
+<p>然后两人一组，各 25 分钟互问。</p>
+<p>三类案例各自多问什么：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>追加问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>流程类</strong></td>
+<td>现在写成文字了吗、有几步、哪几步必须人签字、哪几步现在合并着走、例外谁批</td>
+</tr>
+<tr>
+<td><strong>数据类</strong></td>
+<td>多少表多少视图、每个指标定义唯一吗、哪些有阈值哪些缺数据缺的在哪、多久更新一次、口径变了谁通知</td>
+</tr>
+<tr>
+<td><strong>应用类</strong></td>
+<td>现在谁在做、他的一天什么形状、人做决定还是人复核、判定有几种状态、敏感数据谁能看</td>
+</tr>
+</tbody>
+</table>
+<p><strong>什么算通过</strong>：交出一份追问记录，含<strong>假设清单</strong>——他说「应该吧」的每一条都列出来。</p>
+<h3 id="11-15-12-00-填机会卡">11:15–12:00 · 填机会卡</h3>
+<p>一页卡，正面业务、背面交付：</p>
+<table>
+<thead>
+<tr>
+<th>正面（业务方看得懂）</th>
+<th>背面（交付方看得懂）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>一句话问题</td>
-<td>从模块 B 出来那句话</td>
-<td>「提升数据能力」</td>
+<td>决策与数字（现在多少 → 目标多少，<strong>算法</strong>）</td>
 </tr>
 <tr>
-<td>谁做决定</td>
-<td>岗位，不是部门</td>
-<td>「业务」</td>
+<td>谁做决定（岗位，不是部门）</td>
+<td>数据三类：有 / 拿得到（谁给·几天）/ 不存在（谁补）</td>
 </tr>
 <tr>
-<td>现在怎么解决</td>
-<td>现状动作 + 花多少人力时间</td>
-<td>「靠经验」</td>
+<td>现在怎么解决（含人力时间）</td>
+<td>验收证据：演示什么、哪个数要能被人<strong>独立复算</strong></td>
 </tr>
 <tr>
-<td>换成什么动作</td>
-<td>人从&quot;算什么&quot;变成&quot;看什么、判什么&quot;</td>
-<td>「自动化」</td>
-</tr>
-<tr>
-<td>交付形态</td>
-<td>流程类 / 数据类 / 应用类</td>
-<td>「什么都想要」</td>
-</tr>
-<tr>
-<td>小样本</td>
-<td>具体到数量和范围</td>
-<td>「先做个 demo」</td>
-</tr>
-</tbody>
-</table>
-<p><strong>背面 —— 交付方看得懂的</strong></p>
-<table>
-<thead>
-<tr>
-<th>栏目</th>
-<th>填什么</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>决策与数字</td>
-<td>哪个数会变；现在多少；目标多少；<strong>怎么算的</strong></td>
-</tr>
-<tr>
-<td>数据三类</td>
-<td>有 / 没有但拿得到（谁给、几天）/ 根本不存在（谁来补）</td>
-</tr>
-<tr>
-<td>验收证据</td>
-<td>演示什么；哪个数字要能被<strong>别人独立复算</strong></td>
-</tr>
-<tr>
+<td>换成什么动作（人从&quot;算什么&quot;变&quot;判什么&quot;）</td>
 <td>门禁清单</td>
-<td>这个案例要过哪几道自动检查</td>
 </tr>
 <tr>
-<td>风险与止损</td>
-<td>什么情况下砍掉，砍的判据是什么</td>
+<td>交付形态：流程 / 数据 / 应用</td>
+<td>风险与止损：砍的判据是什么</td>
 </tr>
 <tr>
-<td>签字</td>
-<td>业务方 + 交付方，各一个名字</td>
+<td>小样本范围（具体到数量）</td>
+<td>签字：业务一个名字 + 交付一个名字</td>
 </tr>
 </tbody>
 </table>
-<h3 id="c-2-评审会怎么开-半天-一次过五个案例">C.2 评审会怎么开（半天，一次过五个案例）</h3>
-<p>每个案例 <strong>15 分钟</strong>：讲 7 分钟、问 5 分钟、判 3 分钟。判完必须落一个结论，三选一：</p>
+<h3 id="13-00-14-30-评审会-当天最重要的一段">13:00–14:30 · 评审会（当天最重要的一段）</h3>
+<p><strong>每个案例 12 分钟</strong>：讲 5、问 4、判 3。判完必须落一个结论：</p>
 <table>
 <thead>
 <tr>
@@ -402,12 +491,12 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 <tr>
 <td><strong>做</strong></td>
 <td>五维都过线</td>
-<td>进模块 D</td>
+<td>进 Day 3</td>
 </tr>
 <tr>
 <td><strong>换角度</strong></td>
 <td>有价值但切口不对</td>
-<td>重填机会卡，下周再审</td>
+<td>重填卡，课后再审</td>
 </tr>
 <tr>
 <td><strong>不做</strong></td>
@@ -416,334 +505,240 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 </tr>
 </tbody>
 </table>
-<h3 id="c-3-五维打分-1-5-分-全-3-分以上才-做">C.3 五维打分（1–5 分，全 3 分以上才「做」）</h3>
+<p>五维打分（1–5，<strong>全 3 分以上才「做」</strong>）：</p>
 <table>
 <thead>
 <tr>
 <th>维度</th>
-<th>3 分是什么样</th>
-<th>1 分是什么样</th>
+<th>3 分</th>
+<th>1 分</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>决策价值</strong></td>
-<td>有个具体的决定会因此改变</td>
+<td>决策价值</td>
+<td>有个决定会因此改变</td>
 <td>「了解一下情况」</td>
 </tr>
 <tr>
-<td><strong>数据可得</strong></td>
-<td>主数据有，缺的部分知道去哪要</td>
-<td>「可能需要接一下 ERP」</td>
+<td>数据可得</td>
+<td>主数据有，缺的知道去哪要</td>
+<td>「可能要接一下 ERP」</td>
 </tr>
 <tr>
-<td><strong>可验性</strong></td>
+<td>可验性</td>
 <td>核心数字能被人独立复算</td>
 <td>「看效果吧」</td>
 </tr>
 <tr>
-<td><strong>规模可控</strong></td>
+<td>规模可控</td>
 <td>小样本能明确到数量</td>
-<td>「先把全公司跑起来」</td>
+<td>「先全公司跑起来」</td>
 </tr>
 <tr>
-<td><strong>复用性</strong></td>
-<td>第二个客户/场景能直接改</td>
+<td>复用性</td>
+<td>第二个场景能直接改</td>
 <td>一次性定制</td>
 </tr>
 </tbody>
 </table>
-<p><strong>两条硬规矩</strong>：</p>
+<p><strong>两条硬规矩</strong>（会当场拦人，讲师要顶住）：</p>
 <ol>
-<li><strong>可验性 1 分的案例，不做。</strong> 你没法证明它对，也就没法交付。</li>
-<li><strong>数据可得 1 分的案例，不写代码，先写&quot;数据从哪来&quot;。</strong> 这一条能省掉最多的白干。</li>
+<li><strong>可验性 1 分的不做</strong>——你没法证明它，就没法交付。</li>
+<li><strong>数据可得 1 分的不写代码</strong>，先写「数据从哪来」。这条能省掉最多的白干。</li>
 </ol>
-<h3 id="c-4-什么算通过">C.4 什么算通过</h3>
-<p>五个案例过评审会，至少两个判「做」，且<strong>每一个「做」的案例背面六栏都填满</strong>（空一格就是没想清楚）。</p>
-<hr />
-<h2 id="模块-d-三条业务线怎么建">模块 D · 三条业务线怎么建</h2>
-<blockquote>
-<p>三条线的共同骨架：<strong>声明写下来 → 自动检查 → 人批准 → 上线 → 数字被人复算</strong>。
-差别只在&quot;声明写的是什么&quot;。</p>
-</blockquote>
-<h3 id="d-0-三条线的分工">D.0 三条线的分工</h3>
+<h3 id="14-45-16-00-从卡到最小闭环">14:45–16:00 · 从卡到最小闭环</h3>
+<p>没过评审的也能动手：只做<strong>一个数字或一段流程</strong>。</p>
 <table>
 <thead>
 <tr>
-<th></th>
-<th><strong>a 流程类</strong></th>
-<th><strong>b 数据类</strong></th>
-<th><strong>c 应用类</strong></th>
+<th>类型</th>
+<th>最小闭环长什么样</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>声明的是什么</td>
-<td>步骤、状态、判定规则</td>
-<td>指标、口径、看板</td>
-<td>角色、文档体裁、判定</td>
+<td>流程类</td>
+<td>一个卡口：拿一份真实旧单子走一遍，能被正确拦住</td>
 </tr>
 <tr>
-<td>产物</td>
-<td>可执行流程 + 状态机</td>
-<td>本体 + 看板 + 报告</td>
-<td>一个能跑的五步流水线</td>
+<td>数据类</td>
+<td>一个指标：声明 → 编译 → 出数 → 有人复算过</td>
 </tr>
 <tr>
-<td>谁来判对错</td>
-<td>走一遍看卡不卡得住</td>
-<td>复算一个数字</td>
-<td>抽一份样本对一遍</td>
-</tr>
-<tr>
-<td>平台里的参照</td>
-<td><code>docs/talent/PROCESS.md</code>、ESG 项目经营 13 节点</td>
-<td><code>docs/cases/CREAM-PILOT-CASE.md</code>、<code>ESG-CASE.md</code></td>
-<td>talent 五步 + PII 清洗</td>
-</tr>
-<tr>
-<td>规模上限</td>
-<td>节点别超过十几个</td>
-<td>先 3 个指标，别贪</td>
-<td>先一个岗位</td>
+<td>应用类</td>
+<td>一步：接料或短名单，抽一份历史样本对一遍</td>
 </tr>
 </tbody>
 </table>
-<hr />
-<h3 id="d-a-流程类-把-quot-我们一直这么做-quot-写成能跑的流程">D.a 流程类：把&quot;我们一直这么做&quot;写成能跑的流程</h3>
-<p><strong>教的是四件事</strong>：步骤、状态、判定、例外。</p>
-<p><strong>参照案例（真实交付的）</strong>：</p>
+<h3 id="16-00-17-00-准入检查">16:00–17:00 · 准入检查</h3>
+<p>讲师逐个过，三条准入（缺一条不许进 Day 3）：</p>
 <ul>
-<li><strong>talent 五步</strong>（<code>docs/talent/PROCESS.md</code>）：接料 → JD 拆原子要求 → 与业务定稿 → 简历短名单 → 一面 → 终选。四个判定状态<strong>任何一步都不许合并</strong>。</li>
-<li><strong>ESG 项目经营</strong>：十三条流程图节点，每个节点的产出要能追到钱；两个政策卡口的漏斗是同一批 8 个格子切成两刀。</li>
-<li><strong>数据从哪来</strong>：talent 里把数据分成三类，<strong>&quot;没有&quot;的含义完全不同</strong>——这一类分法值得直接抄到别的案例。</li>
+<li>[ ] 机会卡背面六栏填满（空一格 = 没想清楚）</li>
+<li>[ ] 核心数字能一句话说清<strong>怎么算</strong></li>
+<li>[ ] 小样本范围能说出数量</li>
 </ul>
-<p><strong>建法</strong>：</p>
-<pre><code>把口述流程写成步骤表（每步：输入 / 输出 / 谁签）
-      ↓
-标出判定状态（几个格子，各叫什么，不许合并）
-      ↓
-标出例外与卡口（哪一步可以退回，退回带什么理由）
-      ↓
-跑一遍干跑（拿真实的历史一单，人工走一遍）
-      ↓
-写成技能，让 Agent 按步执行（技能 = 一份写死步骤的规程）
+<hr />
+<h2 id="第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</h2>
+<blockquote>
+<p>三桌：流程类 / 数据类 / 应用类，每桌不超过 5 人。讲师按桌轮转，不集中讲。</p>
+</blockquote>
+<h3 id="09-00-09-30-分组开工">09:00–09:30 · 分组开工</h3>
+<p>按准入结果分桌；每桌选一张<strong>最有代表性的卡</strong>作公共案例，其余各自做。</p>
+<h3 id="09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</h3>
+<p>学员在 DSH 里做的<strong>第一件事不是写代码</strong>，是让它读：</p>
+<pre><code>1. 「把 Carrier 里现有的 Agent 模板列出来，哪些和我的案例最像」
+2. 「读这几个技能（贴 name），讲清它们的步骤为什么这么分」
+3. 「按我这张机会卡，出一份规格：问题、决定、交付物、验收、不做什么」
 </code></pre>
-<p><strong>什么算通过</strong>：拿一份<strong>真实的旧单子</strong>走一遍，能在卡口被正确拦住；拦住时给出的理由，业务方认。</p>
-<p><strong>常见失败</strong>：把流程写成了 PPT。判据很简单——<strong>流程图上每个箭头，都要能回答&quot;过不去的时候谁说了算&quot;</strong>。</p>
-<hr />
-<h3 id="d-b-数据类-先把口径写死-再谈看板">D.b 数据类：先把口径写死，再谈看板</h3>
-<p><strong>教的是这条链</strong>：</p>
-<pre><code>业务口径 → 声明（TTL + dashboard.json） → 编译 → 门禁 → 人批准 → 看板
+<p>产物是<strong>规格</strong>，不是代码。规格里必须有两样：</p>
+<ul>
+<li><strong>不做什么</strong>（范围之外，写清楚）</li>
+<li><strong>怎么验</strong>（验收证据，逐条）</li>
+</ul>
+<p>技能对应：<code>grilling</code> → <code>to-spec</code> → <code>to-tickets</code>。</p>
+<p><strong>什么算通过</strong>：规格里每条验收都能对应到卡片背面的某一栏；对不上的删掉。</p>
+<h3 id="11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</h3>
+<p>三条线各自的落地形态：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>落到哪</th>
+<th>关键动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流程类</td>
+<td>技能 + Agent</td>
+<td>把流程写成一个 <code>SKILL.md</code>（步骤、判定状态、卡口、例外），Agent 挂这个技能</td>
+</tr>
+<tr>
+<td>数据类</td>
+<td>本体声明 + 看板</td>
+<td>结构声明 → 指标声明 → 看板声明，每加一个就编译一次</td>
+</tr>
+<tr>
+<td>应用类</td>
+<td>Agent + 多步技能</td>
+<td>五步各一个技能，判定状态不许合并，敏感数据先清洗</td>
+</tr>
+</tbody>
+</table>
+<p>用 DSH 写成 <code>deep_agent_templates</code> 里的一行（或改已有的那一行）；<strong>提示词正文从行里重建，不手改机器尾巴</strong>：</p>
+<pre><code class="language-bash">cd backend &amp;&amp; .venv/bin/python scripts/set_agent_prompt.py --help
 </code></pre>
-<p><strong>为什么中间要有门禁</strong>：因为&quot;看起来对的数字&quot;是这类活最大的风险。三道自动检查各管一段——结构对不对、抽样数字对不对、看板说的话和数字对不对得上。</p>
-<p><strong>两条铁律</strong>：</p>
+<h3 id="12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</h3>
+<p><strong>不是「看起来对了」，是用一个真实回合证明它跑起来了。</strong> 打开 Carrier，<strong>新建聊天</strong>（改了 <code>use_deepagents</code> 或提示词，旧会话不迁移），输入一个真实问题。</p>
+<p><strong>什么算通过</strong>：回答里出现了只有它读了你的技能/数据才可能知道的内容。</p>
+<h3 id="13-30-15-00-跑门禁-建完-修红">13:30–15:00 · 跑门禁、建完、修红</h3>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>门禁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>流程类</td>
+<td>干跑一单：卡口能拦住、理由业务方认</td>
+</tr>
+<tr>
+<td>数据类</td>
+<td>结构 / 取样 / 看板三类门禁全绿（红就改声明，<strong>不改门禁</strong>）</td>
+</tr>
+<tr>
+<td>应用类</td>
+<td>抽一份历史样本，人跑一遍 vs 系统跑一遍，判定一致</td>
+</tr>
+</tbody>
+</table>
+<p>四条通用的：</p>
+<ul>
+<li><strong>改声明，不改引擎</strong>：平台不支持 → 按名拒绝 → 提需求</li>
+<li><strong>NOT RUN ≠ PASS</strong>：没跑过的检查不叫通过</li>
+<li><strong>说不了就按名拒绝</strong>，并说明该从哪个系统取</li>
+<li><strong>暂存等人批</strong>：Agent 只能暂存，不能应用</li>
+</ul>
+<h3 id="15-00-16-00-演示与复算挑战-八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（八分钟，顺序固定）</h3>
 <ol>
-<li><strong>说不了就按名拒绝。</strong> 平台支撑不了的指标，按名字拒绝，并说明该从哪个系统取。编一个数字比拒绝坏得多。</li>
-<li><strong>NOT RUN ≠ PASS。</strong> 没跑过的检查不叫通过。</li>
+<li><strong>问题</strong>（30 秒）：一句话业务问题</li>
+<li><strong>现在 vs 之后</strong>（1 分钟）：人的动作变了什么</li>
+<li><strong>数字</strong>（2 分钟）：挑一个核心数字，<strong>当场示范怎么复算</strong></li>
+<li><strong>边界</strong>（1 分钟）：哪些做到了、哪些按名拒绝、拒绝的去哪补</li>
+<li><strong>下一步</strong>（30 秒）</li>
 </ol>
-<p><strong>从小样本开始</strong>（教学用的三个真实规模）：</p>
-<table>
-<thead>
-<tr>
-<th>案例</th>
-<th>小样本</th>
-<th>最后长成</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>客户扩品</td>
-<td>20 家客户 + 3 个 KPI</td>
-<td>43 面板 8 节 109 指标</td>
-</tr>
-<tr>
-<td>ESG 合规</td>
-<td>2 个站点 + 4 项政策</td>
-<td>34 面板 11 节 106 指标</td>
-</tr>
-<tr>
-<td>项目经营</td>
-<td>13 个流程节点</td>
-<td>23 面板 7 节 65 指标</td>
-</tr>
-</tbody>
-</table>
-<p><strong>一个真事，讲给学员听</strong>：ESG 那 13 项标准指标，最后只有 3 项有数值阈值可以算，其余 10 项标&quot;缺数据&quot;并注明该从哪个系统取。<strong>这不是失败，这是合格的交付</strong>——它告诉业务方&quot;这十项你现在量不了，要量得去补哪个系统&quot;。</p>
-<p><strong>建法（学员动手顺序）</strong>：</p>
-<ol>
-<li>从数据里把表结构读出来，数清楚有多少张表、多少个视图</li>
-<li>写结构声明（有哪些对象、哪些关系）</li>
-<li>写指标声明（每个指标：怎么算、几行、拒绝的理由）</li>
-<li>每加一个指标就编译一次，<strong>编译不过就改声明，不许改引擎</strong></li>
-<li>指标齐了再写看板声明，一块块加，每块都要能回答&quot;这块回答哪个问题&quot;</li>
-<li>跑门禁，红的改声明，不改门禁</li>
-<li>暂存，等人批准（<strong>Agent 只能暂存，不能应用</strong>）</li>
-</ol>
-<p><strong>什么算通过</strong>：挑一个核心数字，<strong>不看代码、只按声明重算一遍</strong>，结果一致。</p>
-<p><strong>常见失败</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>原因</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>指标编译报错说&quot;公式里出现了 least&quot;</td>
-<td>把派生逻辑写进指标了，应该落到视图里</td>
-</tr>
-<tr>
-<td>分组指标顺序乱</td>
-<td>声明里没写排序规则</td>
-</tr>
-<tr>
-<td>「未实测」和「未达标」混在一起</td>
-<td>这两个必须是独立一档，否则分数被拉低</td>
-</tr>
-<tr>
-<td>看板找不到</td>
-<td>面板写在最后一块，业务方从来不往下滚</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h3 id="d-c-应用类-一个能跑的五步流水线-以-talent-为例">D.c 应用类：一个能跑的五步流水线（以 talent 为例）</h3>
-<p><strong>教的是&quot;把 Agent 当同事用&quot;</strong>：</p>
-<table>
-<thead>
-<tr>
-<th>步</th>
-<th>干什么</th>
-<th>人的位置</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0 接料</td>
-<td>一份 JD + 一池简历 → 落盘、写池清单</td>
-<td>确认料齐不齐</td>
-</tr>
-<tr>
-<td>1 拆要求</td>
-<td>JD → 一条条能指着原话说的原子要求</td>
-<td>定稿：客户原文 vs 我方填补，<strong>两把尺子不许混</strong></td>
-</tr>
-<tr>
-<td>2 入池</td>
-<td>每份简历 OCR → 抽取（带逐字引文）→ 落盘</td>
-<td>看失败清单</td>
-</tr>
-<tr>
-<td>3 短名单</td>
-<td>池内筛选</td>
-<td>圈人</td>
-</tr>
-<tr>
-<td>4 一面</td>
-<td>按&quot;这个人还缺哪几项&quot;问</td>
-<td>打电话</td>
-</tr>
-<tr>
-<td>5 终选</td>
-<td>选出几个人交给业务领导面</td>
-<td>拍板</td>
-</tr>
-</tbody>
-</table>
-<p><strong>三条留给学员的规矩</strong>：</p>
-<ol>
-<li><strong>判定有几种状态，不许合并。</strong>（talent 里是四个状态）</li>
-<li><strong>敏感数据先清洗再进模型。</strong> 剥图、代名化、泛化，都要有自动检查兜底。</li>
-<li><strong>数字不许手打。</strong> 目标人数是用户输入，不是技能里的常量。</li>
-</ol>
-<p><strong>什么算通过</strong>：抽一份历史样本，<strong>人跑一遍 vs 系统跑一遍</strong>，判定一致；不一致的地方能说清是谁的错。</p>
-<hr />
-<h3 id="d-4-三条线共用的四个动作">D.4 三条线共用的四个动作</h3>
-<p>不管哪条线，学员每天都会做这四件事，要在课上练熟：</p>
-<table>
-<thead>
-<tr>
-<th>动作</th>
-<th>一句话</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>改声明，不改引擎</strong></td>
-<td>平台不支持 → 按名拒绝 → 提需求，不要在业务代码里绕</td>
-</tr>
-<tr>
-<td><strong>每步都留证据</strong></td>
-<td>命令、查询、文件行号；&quot;我觉得&quot;不算证据</td>
-</tr>
-<tr>
-<td><strong>门禁红了改声明</strong></td>
-<td>改门禁让它绿，等于把报警器拆了</td>
-</tr>
-<tr>
-<td><strong>暂存等人批</strong></td>
-<td>人永远是最后一道闸</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="模块-e-验收-演示-交接">模块 E · 验收、演示、交接</h2>
-<h3 id="e-1-三份交付物">E.1 三份交付物</h3>
+<p><strong>扣分项</strong>：说「大概」「应该是」「看起来」；演示里出现手打的数字；被问「这个数怎么来的」答不上来。</p>
+<p><strong>复算挑战</strong>：讲师随机指定一个数字，学员换一个同学，用仓库里的命令复算一遍，结果必须一致。</p>
+<h3 id="16-00-16-45-交接">16:00–16:45 · 交接</h3>
+<p>三份交付物：</p>
 <table>
 <thead>
 <tr>
 <th>交付物</th>
 <th>给谁</th>
-<th>内容</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>看板 / 流程 / 应用本身</strong></td>
+<td>看板 / 流程 / 应用本身</td>
 <td>业务方</td>
-<td>能自己点、自己用</td>
 </tr>
 <tr>
-<td><strong>一页纸简报</strong></td>
+<td>一页纸简报（结论、关键数字、下一步）</td>
 <td>业务领导</td>
-<td>结论、关键数字、下一步（两个真实范本：ESG 案例里的合规官版与 Sponsor 版）</td>
 </tr>
 <tr>
-<td><strong>复现说明</strong></td>
+<td>复现说明（怎么重跑、数怎么重算、坏了看哪里）</td>
 <td>接手的人</td>
-<td>怎么重跑、数字怎么重算、坏了看哪里</td>
 </tr>
 </tbody>
 </table>
-<h3 id="e-2-演示排练-每人-8-分钟">E.2 演示排练（每人 8 分钟）</h3>
-<p>顺序固定，不许跳：</p>
-<ol>
-<li><strong>问题</strong>（30 秒）：一句话业务问题</li>
-<li><strong>现在 vs 之后</strong>（1 分钟）：人的动作变了什么</li>
-<li><strong>数字</strong>（2 分钟）：挑一个核心数字，<strong>当场示范怎么复算</strong></li>
-<li><strong>边界</strong>（1 分钟）：哪些做到了、哪些按名拒绝、拒绝的该去哪个系统补</li>
-<li><strong>下一步</strong>（30 秒）</li>
-</ol>
-<p><strong>扣分项</strong>：说&quot;大概&quot;&quot;应该是&quot;&quot;看起来&quot;；演示里出现手打的数字；被问到&quot;这个数怎么来的&quot;答不上来。</p>
-<h3 id="e-3-交接清单-缺一条不算交接">E.3 交接清单（缺一条不算交接）</h3>
+<p>五条交接清单（缺一条不算交接）：</p>
 <ul>
-<li>[ ] 复现说明里每一条命令，<strong>接手的人自己跑过</strong></li>
-<li>[ ] 核心数字的复算路径写在文档里，不是记在人脑子里</li>
-<li>[ ] 拒绝清单（哪些做不了、为什么、去哪补）写下来</li>
+<li>[ ] 复现说明里每条命令，<strong>接手的人自己跑过</strong></li>
+<li>[ ] 核心数字的复算路径写在文档里，不记在脑子里</li>
+<li>[ ] 拒绝清单（做不了什么、为什么、去哪补）写下来</li>
 <li>[ ] 谁维护、出问题找谁，写名字不写部门</li>
-<li>[ ] 门禁现在是绿的，<strong>并且知道下次怎么跑</strong></li>
+<li>[ ] 门禁现在是绿的，并知道下次怎么跑</li>
 </ul>
-<hr />
-<h2 id="模块-f-两周陪跑">模块 F · 两周陪跑</h2>
-<p>课程结束不等于交付。两周里每周一次复盘，只看三件事：</p>
+<h3 id="16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</h3>
+<p>三条毕业标准，全中才算过：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>标准</th>
+<th>怎么证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>自己装起来跑通</td>
+<td>Day 1 的验收命令全绿</td>
+</tr>
+<tr>
+<td>2</td>
+<td>把模糊说法追问到可交付</td>
+<td>机会卡评审通过</td>
+</tr>
+<tr>
+<td>3</td>
+<td>独立交付一条业务线</td>
+<td>数字被<strong>另一个人</strong>复算过</td>
+</tr>
+</tbody>
+</table>
+<p>之后 <strong>两周陪跑</strong>，每周一次复盘，只看三件事：</p>
 <table>
 <thead>
 <tr>
 <th>周</th>
 <th>看什么</th>
-<th>不合格的表现</th>
+<th>不合格</th>
 </tr>
 </thead>
 <tbody>
@@ -754,19 +749,18 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 </tr>
 <tr>
 <td>第 2 周</td>
-<td>小样本数字能不能被业务方复算</td>
+<td>小样本数字业务方能复算吗</td>
 <td>业务方说「我看不懂这个数怎么来的」</td>
 </tr>
 </tbody>
 </table>
-<p><strong>陪跑期的唯一目标</strong>：让业务方自己开口说&quot;这个数我可以拿去开会&quot;。</p>
 <hr />
-<h2 id="附录-a-技能地图-课上会点到">附录 A · 技能地图（课上会点到）</h2>
+<h2 id="附录-a-技能地图">附录 A · 技能地图</h2>
 <table>
 <thead>
 <tr>
 <th>阶段</th>
-<th>平台里的技能</th>
+<th>技能</th>
 </tr>
 </thead>
 <tbody>
@@ -780,11 +774,11 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 </tr>
 <tr>
 <td>建 Agent</td>
-<td><code>agent-builder</code>、<code>skill-generator</code>、<code>langchain-agents</code>、<code>langgraph-workflows</code></td>
+<td><code>agent-builder</code>（T1–T6）、<code>skill-generator</code>、<code>langchain-agents</code>、<code>langgraph-workflows</code></td>
 </tr>
 <tr>
 <td>数据类</td>
-<td><code>db-excel-to-postgres</code>、<code>db-sql-query</code>、<code>generate-mock-dataset</code>、<code>db-ontology-build</code>、<code>db-ontology-metrics</code>、<code>db-ontology-dashboard</code>、<code>db-ontology-ask</code></td>
+<td><code>generate-mock-dataset</code>、<code>db-excel-to-postgres</code>、<code>db-sql-query</code>、<code>db-ontology-build</code>、<code>db-ontology-metrics</code>、<code>db-ontology-dashboard</code>、<code>db-ontology-ask</code></td>
 </tr>
 <tr>
 <td>应用类</td>
@@ -796,9 +790,6 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p>技能是&quot;一份写死步骤的规程&quot;。<strong>改技能要改文件并且重载</strong>，运行时不会自己发现。</p>
-</blockquote>
 <h2 id="附录-b-到仓库里查什么">附录 B · 到仓库里查什么</h2>
 <table>
 <thead>
@@ -821,11 +812,11 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 <td><code>docs/system-architecture/data-agent.md</code></td>
 </tr>
 <tr>
-<td>案例一：客户扩品</td>
+<td>案例一：客户扩品（43 面板）</td>
 <td><code>docs/cases/CREAM-PILOT-CASE.md</code></td>
 </tr>
 <tr>
-<td>案例二：ESG 两页</td>
+<td>案例二：ESG 两页（34 / 23 面板）</td>
 <td><code>docs/cases/ESG-CASE.md</code></td>
 </tr>
 <tr>
@@ -844,6 +835,10 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 <td>12 个案例主线教材</td>
 <td><code>docs/tutorial/agent-training-runbook.md</code></td>
 </tr>
+<tr>
+<td>DSH 用法</td>
+<td><code>https://github.com/deepseek-ai/deepseek-harness</code>（<code>README</code> + <code>docs/user/guide/</code>）</td>
+</tr>
 </tbody>
 </table>
 <h2 id="附录-c-机会卡空白模板">附录 C · 机会卡空白模板</h2>
@@ -853,7 +848,7 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 谁做决定：
 现在怎么解决（含人力/时间）：
 换成什么动作：
-交付形态：[  ]流程类   [  ]数据类   [  ]应用类
+交付形态：[  ]流程类  [  ]数据类  [  ]应用类
 小样本范围：
 ──────────────────── 背面 ────────────
 决策与数字：   现在 ____ → 目标 ____ ，算法：
@@ -862,10 +857,83 @@ cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_do
 门禁清单：
 风险与止损：   砍的判据：
 签字：         业务 ____   交付 ____
-评审结论：     [  ]做   [  ]换角度   [  ]不做   （五维：__ __ __ __ __）
+评审结论：     [  ]做  [  ]换角度  [  ]不做   （五维：__ __ __ __ __）
 ────────────────────────────────────────
 </code></pre>
+<h2 id="附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>线上 Day 1</th>
+<th>线下 Day 2</th>
+<th>线下 Day 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>09:00</td>
+<td>开场：一条分工</td>
+<td>作业复盘：想法≠问题</td>
+<td>分组，按准入开工</td>
+</tr>
+<tr>
+<td>09:30</td>
+<td>—</td>
+<td>—</td>
+<td>用 DSH 读资产、出规格</td>
+</tr>
+<tr>
+<td>10:00</td>
+<td>装 DSH</td>
+<td>追问工作坊（讲师示范）</td>
+<td>↑</td>
+</tr>
+<tr>
+<td>11:00</td>
+<td>装 Carrier</td>
+<td>填机会卡</td>
+<td>把 Agent 落到 Carrier</td>
+</tr>
+<tr>
+<td>12:00</td>
+<td>自己修一次</td>
+<td>—</td>
+<td><strong>第一次真实回合</strong></td>
+</tr>
+<tr>
+<td>13:00</td>
+<td>基础教程① agent/deep</td>
+<td>评审会</td>
+<td>跑门禁、建完、修红</td>
+</tr>
+<tr>
+<td>14:00</td>
+<td>基础教程② 技能</td>
+<td>↑</td>
+<td>↑</td>
+</tr>
+<tr>
+<td>15:00</td>
+<td>基础教程③ 工作流</td>
+<td>从卡到最小闭环</td>
+<td>演示与复算挑战</td>
+</tr>
+<tr>
+<td>16:00</td>
+<td>布置作业</td>
+<td>准入检查</td>
+<td>交接 + 毕业判定</td>
+</tr>
+<tr>
+<td>17:00</td>
+<td>答疑</td>
+<td>散</td>
+<td>散</td>
+</tr>
+</tbody>
+</table>
 </article>
-<nav><div class="title">Steps</div><a class="" href="#零-先把话说清">零、先把话说清</a><a class="h3" href="#0-1-这门课的毕业标准">0.1 这门课的毕业标准</a><a class="h3" href="#0-2-课程地图">0.2 课程地图</a><a class="h3" href="#0-3-教的人要注意">0.3 教的人要注意</a><a class="" href="#模块-a-装一台机器">模块 A · 装一台机器</a><a class="h3" href="#目标">目标</a><a class="h3" href="#a-1-先讲一个概念-什么东西会跟着版本走">A.1 先讲一个概念：什么东西会跟着版本走</a><a class="h3" href="#a-2-path-a-本机开发装-学员这条">A.2 Path A · 本机开发装（学员这条）</a><a class="h3" href="#a-3-path-b-团队包-ecs-装-知道有这回事即可">A.3 Path B · 团队包 / ECS 装（知道有这回事即可）</a><a class="h3" href="#a-4-什么算通过">A.4 什么算通过</a><a class="h3" href="#a-5-常见失败">A.5 常见失败</a><a class="" href="#模块-b-追问出业务案例">模块 B · 追问出业务案例</a><a class="h3" href="#目标-1">目标</a><a class="h3" href="#b-1-为什么必须追问">B.1 为什么必须追问</a><a class="h3" href="#b-2-怎么追问-这套方法平台里就有">B.2 怎么追问（这套方法平台里就有）</a><a class="h3" href="#b-3-通用十问-每个案例都要过">B.3 通用十问（每个案例都要过）</a><a class="h3" href="#b-4-三类案例各自多问什么">B.4 三类案例各自多问什么</a><a class="h3" href="#b-5-什么算通过">B.5 什么算通过</a><a class="h3" href="#b-6-常见失败">B.6 常见失败</a><a class="" href="#模块-c-机会卡与评审会">模块 C · 机会卡与评审会</a><a class="h3" href="#c-1-机会卡-一页-正反两面">C.1 机会卡（一页，正反两面）</a><a class="h3" href="#c-2-评审会怎么开-半天-一次过五个案例">C.2 评审会怎么开（半天，一次过五个案例）</a><a class="h3" href="#c-3-五维打分-1-5-分-全-3-分以上才-做">C.3 五维打分（1–5 分，全 3 分以上才「做」）</a><a class="h3" href="#c-4-什么算通过">C.4 什么算通过</a><a class="" href="#模块-d-三条业务线怎么建">模块 D · 三条业务线怎么建</a><a class="h3" href="#d-0-三条线的分工">D.0 三条线的分工</a><a class="h3" href="#d-a-流程类-把-quot-我们一直这么做-quot-写成能跑的流程">D.a 流程类：把&amp;quot;我们一直这么做&amp;quot;写成能跑的流程</a><a class="h3" href="#d-b-数据类-先把口径写死-再谈看板">D.b 数据类：先把口径写死，再谈看板</a><a class="h3" href="#d-c-应用类-一个能跑的五步流水线-以-talent-为例">D.c 应用类：一个能跑的五步流水线（以 talent 为例）</a><a class="h3" href="#d-4-三条线共用的四个动作">D.4 三条线共用的四个动作</a><a class="" href="#模块-e-验收-演示-交接">模块 E · 验收、演示、交接</a><a class="h3" href="#e-1-三份交付物">E.1 三份交付物</a><a class="h3" href="#e-2-演示排练-每人-8-分钟">E.2 演示排练（每人 8 分钟）</a><a class="h3" href="#e-3-交接清单-缺一条不算交接">E.3 交接清单（缺一条不算交接）</a><a class="" href="#模块-f-两周陪跑">模块 F · 两周陪跑</a><a class="" href="#附录-a-技能地图-课上会点到">附录 A · 技能地图（课上会点到）</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-机会卡空白模板">附录 C · 机会卡空白模板</a></nav>
+<nav><div class="title">Steps</div><a class="" href="#零-开课前">零、开课前</a><a class="h3" href="#0-1-五段内容-三天排完">0.1 五段内容，三天排完</a><a class="h3" href="#0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</a><a class="h3" href="#0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</a><a class="" href="#第一天-线上-6-小时-装两端-造第一个-agent">第一天 · 线上（6 小时）：装两端 + 造第一个 Agent</a><a class="h3" href="#09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</a><a class="h3" href="#09-20-10-20-装-dsh">09:20–10:20 · 装 DSH</a><a class="h3" href="#10-35-11-35-装-carrier">10:35–11:35 · 装 Carrier</a><a class="h3" href="#11-35-12-00-自己修一次-这一节不许跳过">11:35–12:00 · 自己修一次（这一节不许跳过）</a><a class="h3" href="#13-00-14-00-基础教程-agent-与-deep-agent-以及六种模板">13:00–14:00 · 基础教程①：agent 与 deep agent，以及六种模板</a><a class="h3" href="#14-00-15-00-基础教程-给它一份技能">14:00–15:00 · 基础教程②：给它一份技能</a><a class="h3" href="#15-15-16-15-基础教程-一条工作流">15:15–16:15 · 基础教程③：一条工作流</a><a class="h3" href="#16-15-17-00-布置作业">16:15–17:00 · 布置作业</a><a class="" href="#第二天-线下-7-小时-追问-机会卡-评审">第二天 · 线下（7 小时）：追问 → 机会卡 → 评审</a><a class="h3" href="#09-00-10-00-作业复盘">09:00–10:00 · 作业复盘</a><a class="h3" href="#10-00-11-15-追问工作坊">10:00–11:15 · 追问工作坊</a><a class="h3" href="#11-15-12-00-填机会卡">11:15–12:00 · 填机会卡</a><a class="h3" href="#13-00-14-30-评审会-当天最重要的一段">13:00–14:30 · 评审会（当天最重要的一段）</a><a class="h3" href="#14-45-16-00-从卡到最小闭环">14:45–16:00 · 从卡到最小闭环</a><a class="h3" href="#16-00-17-00-准入检查">16:00–17:00 · 准入检查</a><a class="" href="#第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</a><a class="h3" href="#09-00-09-30-分组开工">09:00–09:30 · 分组开工</a><a class="h3" href="#09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</a><a class="h3" href="#11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</a><a class="h3" href="#12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</a><a class="h3" href="#13-30-15-00-跑门禁-建完-修红">13:30–15:00 · 跑门禁、建完、修红</a><a class="h3" href="#15-00-16-00-演示与复算挑战-八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（八分钟，顺序固定）</a><a class="h3" href="#16-00-16-45-交接">16:00–16:45 · 交接</a><a class="h3" href="#16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</a><a class="" href="#附录-a-技能地图">附录 A · 技能地图</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-机会卡空白模板">附录 C · 机会卡空白模板</a><a class="" href="#附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</a></nav>
 </div>
 </body></html>
