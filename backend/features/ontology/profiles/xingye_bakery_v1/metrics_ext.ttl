@@ -1,0 +1,130 @@
+# =====================================================================
+# xingye_bakery 本体 · metrics_ext.ttl —— 计算覆盖层
+#
+# 分工：02-meaning.ttl 说"什么意思"（定义、分子分母是谁），本文件只说"怎么算"。
+# 三条硬约束（与其它 profile 一致）：
+#   ① 带 :formula 的指标必须有 :grain；
+#   ② 每个指标必须有 :universe；
+#   ③ :where 只指向 02-meaning.ttl 声明过的类。
+#
+# 每个数字都在本机实测过，写在 :businessDescription 里 —— 没跑过的数不写。
+# =====================================================================
+@prefix : <https://cube.local/ontology/xingye#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ---------------------------------------------------------------------
+# 一、计数与规模
+# ---------------------------------------------------------------------
+:stores a owl:DatatypeProperty ; :unit "家" ; rdfs:label "门店数" ; :askedAs "门店数" ;
+    :aggregate "count" ; :grain :Store ; :universe :Store ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 27。简报 §一「我们开了 27 家门店」。" .
+
+:products a owl:DatatypeProperty ; :unit "个" ; rdfs:label "商品数" ; :askedAs "商品数" ;
+    :aggregate "count" ; :grain :Product ; :universe :Product ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 12 个商品，分 4 个品类。" .
+
+# ---------------------------------------------------------------------
+# 二、销售（唯一能按天/按周切的口径，因为只有 sold_at 有时间）
+# ---------------------------------------------------------------------
+:salesAmount a owl:DatatypeProperty ; :unit "元" ; rdfs:label "销售额" ; :askedAs "销售额" ;
+    :aggregate "sum" ; :formula "amount" ; :grain :Sale ; :universe :Sale ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 全部 49,897 笔销售的金额合计（含 120 笔未识别商品 —— 它们也是钱，只是不知道卖的是什么）。" .
+
+:soldQty a owl:DatatypeProperty ; :unit "件" ; rdfs:label "销售件数" ; :askedAs "销售件数" ;
+    :aggregate "sum" ; :formula "qty" ; :grain :Sale ; :universe :Sale ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 件。" .
+
+:salesAmountByCategory a owl:DatatypeProperty ; :unit "元" ; rdfs:label "按品类的销售额" ; :askedAs "按品类看销售额" ;
+    :aggregate "sum" ; :formula "sold_amount" ; :grain :MonthSales ; :universe :MonthSales ;
+    :groupBy :salesCategory ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 按品类分组，含「未识别」这一类。它回答简报 §四·3「按品类看哪个最亏」的销售侧。" .
+
+:salesAmountByCity a owl:DatatypeProperty ; :unit "元" ; rdfs:label "按城市的销售额" ; :askedAs "按城市看销售额" ;
+    :aggregate "sum" ; :formula "sold_amount" ; :grain :StoreSales ; :universe :StoreSales ;
+    :groupBy :cityOfSales ;
+    :additivity "additive" ;
+    :businessDescription "table:v_store_sales —— 按城市分组，7 行。简报 §四·4「同一个城市里门店之间差多少」的第一个抓手：先把城市之间的差看掉，再看城市内部。" .
+
+# ---------------------------------------------------------------------
+# 三、断货（定义在 02-meaning，判定在视图，指标只对结果计数）
+# ---------------------------------------------------------------------
+:demandSlots a owl:DatatypeProperty ; :unit "个" ; rdfs:label "有销售的商品·日组合数" ; :askedAs "有销售的组合数" ;
+    :aggregate "sum" ; :formula "demand_slots" ; :grain :StoreWeek ; :universe :StoreWeek ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 24,860。它是断货率的分母：只有「有需求」的格子才可能断货。" .
+
+:stockoutEvents a owl:DatatypeProperty ; :unit "次" ; rdfs:label "断货次数" ; :askedAs "断货次数" ;
+    :aggregate "count" ; :grain :StoreSkuDay ; :universe :StoreSkuDay ;
+    :where :StockoutSlot ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 1,836（7.38% 的有销售组合）。含实发为 0（781）与无要货行（1,055）两种失败。" .
+
+:stockoutNoOrderRow a owl:DatatypeProperty ; :unit "次" ; rdfs:label "断货（要货系统无记录）" ; :askedAs "没有要货行的断货" ;
+    :aggregate "count" ; :grain :StoreSkuDay ; :universe :StoreSkuDay ;
+    :where :NoOrderRowSlot ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 1,055。这一半断货的原因不在工厂，在登记：电话补送没进系统。" .
+
+:stockoutRate a owl:DatatypeProperty ; rdfs:label "断货率" ; :askedAs "断货率" ;
+    :aggregate "ratio_of_sums" ; :grain :StoreWeek ; :universe :StoreWeek ;
+    :additivity "ratio" ;
+    :businessDescription "table:xingye_bakery —— 断货次数 / 有销售的商品·日组合 = 7.38%。先各自求和再相除，不逐行算比再平均。" .
+
+:stockoutEventsByWeek a owl:DatatypeProperty ; rdfs:label "每周断货次数" ; :askedAs "每周断货次数" ;
+    :unit "次" ;
+    :aggregate "sum" ; :formula "stockout_events" ; :grain :StoreWeek ; :universe :StoreWeek ;
+    :groupBy :weekStart ; :orderBy "week_start" ;
+    :additivity "additive" ;
+    :businessDescription "table:v_store_week —— 按周（周一起算）求和，12 行。这里是**按时间排序**，不是按值排序：时间轴有它自己的顺序，用值排序会读成「哪周最糟」。" .
+
+# ---------------------------------------------------------------------
+# 四、报损（只有月颗粒 —— 这是全文最硬的约束）
+# ---------------------------------------------------------------------
+:wasteCost a owl:DatatypeProperty ; :unit "元" ; rdfs:label "报损成本" ; :askedAs "报损成本" ;
+    :aggregate "sum" ; :formula "waste_amount_cost" ; :grain :MonthlyWaste ; :universe :MonthlyWaste ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 全部 282 条月度报损的成本合计（成本价口径，简报 §五）。" .
+
+:wasteCostByCategory a owl:DatatypeProperty ; :unit "元" ; rdfs:label "按品类的报损成本" ; :askedAs "按品类看报损" ;
+    :aggregate "sum" ; :formula "waste_amount_cost" ; :grain :MonthlyWaste ; :universe :MonthlyWaste ;
+    :groupBy :wasteCategory ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 按品类分组，4 行。简报 §四·3「按品类看哪个最亏」。**只有月颗粒**：报损记录没有发生时间。" .
+
+:wasteRateSalesAmount a owl:DatatypeProperty ; :unit "元" ; rdfs:label "报损率分母（月销售额）" ; :askedAs "报损率的分母" ;
+    :aggregate "sum" ; :formula "sales_amount" ; :grain :MonthWasteRate ; :universe :MonthWasteRate ;
+    :additivity "additive" ;
+    :businessDescription "table:v_month_waste_rate 的 sales_amount 列。它是报损率的分母，与分子同月同颗粒；单独声明成一个指标，是因为比率要靠指标名找分子分母，而不是靠列名。" .
+
+:monthlyWasteRate a owl:DatatypeProperty ; rdfs:label "月报损率"  ; :askedAs "报损率" ;
+    :aggregate "ratio_of_sums" ; :grain :MonthWasteRate ; :universe :MonthWasteRate ;
+    :additivity "ratio" ;
+    :businessDescription "table:xingye_bakery —— 月报损成本 / 月销售额 = 1.16%（3 个月）。分子分母同月同颗粒。" .
+
+# ---------------------------------------------------------------------
+# 五、系统账（说明"为什么有些数不能信"的三个数）
+# ---------------------------------------------------------------------
+:topupQty a owl:DatatypeProperty ; :unit "件" ; rdfs:label "电话补送量" ; :askedAs "电话补送了多少" ;
+    :aggregate "sum" ; :formula "topup_qty" ; :grain :OrderTopup ; :universe :OrderTopup ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 2,480 件、1,007 行：实发大于申请的部分。它说明「要货量」不等于「真实出货量」，也说明断货率的分母需要业务决定（简报 §三）。" .
+
+:unknownSkuSales a owl:DatatypeProperty ; :unit "元" ; rdfs:label "未识别商品销售额" ; :askedAs "未扫上码的销售" ;
+    :aggregate "sum" ; :formula "sold_amount" ; :grain :MonthSales ; :universe :MonthSales ;
+    :where :UnidentifiedSalesSlot ;
+    :additivity "additive" ;
+    :businessDescription "table:xingye_bakery —— 120 笔没扫上码的销售合计。它进不了任何品类口径，所以在按品类看之前必须先决定「归哪类 / 排除」。" .
+
+# ---------------------------------------------------------------------
+# 六、拒绝声明（不是指标：有 :askedAs 能匹配到问题，但只给拒绝理由）
+#     简报 §四·2 要「每家店每周的报损率」，简报 §三 说报损只有月度汇总 ——
+#     这两句话在同一个文档里互相矛盾，本体的职责是把矛盾说出来，而不是抹平它。
+# ---------------------------------------------------------------------
+:weeklyWasteRate a owl:DatatypeProperty ; rdfs:label "周报损率" ; :askedAs "周报损率" ;
+    :refusalReason "报损只有月度汇总（fact_waste_month 只有 month，没有发生时间），分子无法落到周颗粒；按周给出来的任何数都是把月度金额硬摊到周上，不是实测。要按周只能先让门店改成逐笔记报损。" .

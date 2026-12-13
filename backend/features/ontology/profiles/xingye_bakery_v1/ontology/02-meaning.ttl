@@ -1,0 +1,42 @@
+# =====================================================================
+# xingye_bakery 本体 · 02-meaning.ttl —— 一个词是什么意思
+#
+# 这里只写"什么意思"，不写"怎么算"（怎么算在 metrics_ext.ttl）。
+# 每条口径都标明出处：简报原文（brief.md §x）或一次实测。
+#
+# 三个定义（都用 :physicalPredicate，因为 OWL 表达不了"这一列等于真/等于某个值"）：
+#   ① 断货 = 实发为 0，含"压根没有要货行" —— 简报 §五 的原话
+#   ② 断货的另一种失败 = 没有要货行（电话补送没登系统）—— 简报 §二
+#   ③ 未识别商品 = 品类落在「未识别」上 —— 简报 §三
+#
+# 一个被拒绝的请求：周报损率。报损只有月粒度（:MonthlyWaste 只有 month，没有日），
+# 所以它在 metrics_ext.ttl 里是一条 :refusalReason，不是一个指标。
+# =====================================================================
+@prefix : <https://cube.local/ontology/xingye#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------- 一、断货
+:StockoutSlot a owl:Class ; rdfs:label "断货槽位" ; rdfs:subClassOf :StoreSkuDay ;
+    :physicalPredicate "is_stockout" ;
+    :businessDescription "简报 §五 的定义：当天该商品有销售记录、但要货记录里实发量为 0。本库把它落成视图列 is_stockout，含两种失败：实发为 0（781 个），以及压根没有要货行（1,055 个）。合计 1,836。" .
+
+:NoOrderRowSlot a owl:Class ; rdfs:label "无要货行的槽位" ; rdfs:subClassOf :StoreSkuDay ;
+    :physicalPredicate "has_no_order_row" ;
+    :businessDescription "POS 有销售、但要货系统里没有这一行（简报 §二：电话补送不总是登进系统）。1,055 个。它与「实发为 0」是两种不同的失败：一种没登系统，一种是工厂没货 —— 所以分开报，不合并。" .
+
+# ---------------------------------------------------------------- 二、未识别商品
+:UnidentifiedSalesSlot a owl:Class ; rdfs:label "未识别商品的销售" ; rdfs:subClassOf :MonthSales ;
+    :physicalPredicate "category = '未识别'" ;
+    :businessDescription "收银时没扫上码的那批销售（简报 §三）。月视图里它们单独成一类，不并进任何真实品类：合并与否是业务方的决定，本体不替它决定。" .
+
+# ---------------------------------------------------------------- 三、比率（含义：谁的比谁）
+:stockoutRate a owl:DatatypeProperty ; rdfs:label "断货率" ;
+    :unit "percent" ; :numerator :stockoutEvents ; :denominator :demandSlots ; :scale "100.0" ;
+    :businessDescription "断货次数 / 有销售的商品·日组合 = 1,836 / 24,860 = 7.38%。分母是「有需求的格子」，不是「总配送次数」 —— 后者会把没上架的商品也算成没断货。**这是 S0 里必须问的一题**（简报 §三 只定了分子没定分母），本体的答案记在这里。" .
+
+:monthlyWasteRate a owl:DatatypeProperty ; rdfs:label "月报损率" ;
+    :unit "percent" ; :numerator :wasteCost ; :denominator :wasteRateSalesAmount ; :scale "100.0" ;
+    :businessDescription "月报损成本 / 月销售额 = 1.16%（全期）。分子分母都在月颗粒上：报损只有月度汇总，所以这个比率只能按月，任何更细的时间切法都做不到。" .
+

@@ -1,0 +1,224 @@
+# =====================================================================
+# xingye_bakery 本体 · 01-structure.ttl —— 对象、键、列
+#
+# 数据源: xingye_bakery（27 家门店 · 2026-03-02 起 12 周）
+# 底稿:   scaffold_ttl.py（examples/xingye-bakery/xingye_bakery.brief.json）+ 人工修订
+#
+# 人工改掉的五件事（每条都是 scaffold 猜不到的）：
+#   ① 类名改成业务里的词：:Sale / :StoreOrder / :MonthlyWaste / :Store / :Product
+#   ② 每列补 :businessDescription —— 含义不是从列名能看出来的。每句都有出处：
+#      简报原文，或一次实测（取值分布 / NULL 率 / 行数）
+#   ③ 外键只做链接，不重复声明成数据属性
+#   ④ is_franchise 是恒定列（27 行全 false）：仍须覆盖，但写明"不可作维度"
+#   ⑤ 报损的品类是纸上登记的品类名，不是商品表的外键：它没有 sku，只有品类
+#
+# 只读：本文件没有任何 :state "action"。
+# =====================================================================
+@prefix : <https://cube.local/ontology/xingye#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------- 对象
+:Store a owl:Class ; rdfs:label "门店" ;
+    :physicalTable "dim_store" ; :primaryKey "store_no" ;
+    :businessDescription "27 家门店（简报 §一），7 个城市。面积与有没有现烤间是业务方怀疑的两个解释变量。" .
+
+:Product a owl:Class ; rdfs:label "商品" ;
+    :physicalTable "dim_product" ; :primaryKey "sku" ;
+    :businessDescription "12 个商品，分 4 个品类（面包 / 蛋糕 / 西点 / 饮品）。成本价与零售价都在这里，报损按成本价算。" .
+
+:Sale a owl:Class ; rdfs:label "销售流水" ;
+    :physicalTable "fact_sales" ; :primaryKey "sale_id" ;
+    :businessDescription "收银系统逐笔销售，49,897 行，时间到分钟。有 120 行没扫上码（sku 为空），它们进不了商品口径。" .
+
+:StoreOrder a owl:Class ; rdfs:label "门店要货" ;
+    :physicalTable "fact_store_daily_request" ; :primaryKey "stock_date, store_no, sku" ;
+    :businessDescription "每天每店每商品一行，23,805 行：申请量与实发量。复合主键（日期 + 门店 + 商品）。电话补送不总是登进系统 —— 有 1,007 行实发大于申请。" .
+
+:MonthlyWaste a owl:Class ; rdfs:label "月度报损" ;
+    :physicalTable "fact_waste_month" ; :primaryKey "month, store_no, category" ;
+    :businessDescription "报损原先记在纸上，月底汇总成一张表：只有月份、门店、品类、数量、估算金额。没有发生时间 —— 所以任何按周、按日的报损都做不到，只能按月。" .
+
+# ---- 派生视图（判定与拉平放在这里，指标只对结果求聚合）
+:StoreWeek a owl:Class ; rdfs:label "门店周（派生）" ;
+    :physicalTable "v_store_week" ; :primaryKey "store_no, week_start" ;
+    :businessDescription "324 行 = 27 家门店 × 12 周，周一起算。断货率的分母（有销售的商品·日组合）与分子（其中判为断货的）在同一行，于是它是一个同颗粒比率。" .
+
+:MonthSales a owl:Class ; rdfs:label "月销售（派生）" ;
+    :physicalTable "v_month_sales" ; :primaryKey "month_start, store_no, category" ;
+    :businessDescription "385 行 = 3 个月 × 门店 × 品类。未扫上码的商品单列成「未识别」，不并进任何真实品类 —— 合并与否是业务方的决定，视图不替它决定。" .
+
+:MonthWasteRate a owl:Class ; rdfs:label "月报损率（派生）" ;
+    :physicalTable "v_month_waste_rate" ; :primaryKey "month_start" ;
+    :businessDescription "3 行 = 3 个月。报损成本与销售额被拉平到同一个 grain（月），所以报损率是一个定义，而不是两次扫描的巧合。全期 1.16%。" .
+
+:StoreSales a owl:Class ; rdfs:label "门店销售（派生）" ;
+    :physicalTable "v_store_sales" ; :primaryKey "store_no" ;
+    :businessDescription "27 行 = 每家门店一行的销售合计，并带上城市。让「按城市看销售额」成为一个同颗粒聚合，而不是跨表拼。" .
+
+:OrderTopup a owl:Class ; rdfs:label "电话补送（派生）" ;
+    :physicalTable "v_order_topup" ; :primaryKey "stock_date, store_no, sku" ;
+    :businessDescription "1,007 行、合计 2,480 件：实发大于申请的那些行。它们说明「要货量」不等于「真实出货量」，也说明断货率的分母需要一个业务决定。" .
+
+:StoreSkuDay a owl:Class ; rdfs:label "商品·日槽位（派生）" ;
+    :physicalTable "v_store_sku_day" ; :primaryKey "store_no, sku, sale_date" ;
+    :businessDescription "24,860 行 = 每一家有销售的（门店 × 商品 × 日）。断货判定就落在这一层：is_stockout 把「实发为 0」和「压根没有要货行」两种失败合成一个可数的格子。它同时是周视图的输入。" .
+
+# ---------------------------------------------------------------- 属性：Store（7 列）
+:storeNo a owl:DatatypeProperty ; rdfs:label "门店编号" ; rdfs:domain :Store ; rdfs:range xsd:string ;
+    :physicalColumn "store_no" ; :businessDescription "主键，形如 S001。门店系统里的店号。" .
+:storeName a owl:DatatypeProperty ; rdfs:label "门店名" ; rdfs:domain :Store ; rdfs:range xsd:string ;
+    :physicalColumn "store_name" ; :businessDescription "城市 + 序号，例如「上海01店」。门店系统维护。" .
+:city a owl:DatatypeProperty ; rdfs:label "城市" ; rdfs:domain :Store ; rdfs:range xsd:string ;
+    :physicalColumn "city" ; :businessDescription "7 个取值（上海 / 苏州 / 无锡 / 杭州 / 南京 / 常州 / 宁波）。简报 §四·4 要「同一个城市里门店之间差多少」，切片就靠它。" .
+:openedOn a owl:DatatypeProperty ; rdfs:label "开业日期" ; rdfs:domain :Store ; rdfs:range xsd:date ;
+    :physicalColumn "opened_on" ; :businessDescription "门店开业日。实测早于本数据窗口 60–900 天，所以窗口内的销售都来自已开业门店，不需要按新店过滤。" .
+:areaSqm a owl:DatatypeProperty ; rdfs:label "营业面积（平方米）" ; rdfs:domain :Store ; rdfs:range xsd:decimal ;
+    :physicalColumn "area_sqm" ; :businessDescription "平方米，45–135。业务方怀疑面积能解释门店之间的差异（简报 §四·4）。" .
+:hasBakeryRoom a owl:DatatypeProperty ; rdfs:label "有现烤间" ; rdfs:domain :Store ; rdfs:range xsd:boolean ;
+    :physicalColumn "has_bakery_room" ; :businessDescription "有没有现烤间。7 家有、20 家没有。现烤间会改变报损结构（面包类当天卖不掉），是第二个解释变量。" .
+:isFranchise a owl:DatatypeProperty ; rdfs:label "是否加盟" ; rdfs:domain :Store ; rdfs:range xsd:boolean ;
+    :physicalColumn "is_franchise" ; :businessDescription "恒定列：27 行全是 false（目前全是直营）。可以声明、可以查，但不要拿它切片 —— 一个取值的维度只会得到一张空表。" .
+
+# ---------------------------------------------------------------- 属性：Product（6 列）
+:sku a owl:DatatypeProperty ; rdfs:label "商品编码" ; rdfs:domain :Product ; rdfs:range xsd:string ;
+    :physicalColumn "sku" ; :businessDescription "主键，形如 BR001。商品系统里的编码。" .
+:productName a owl:DatatypeProperty ; rdfs:label "商品名" ; rdfs:domain :Product ; rdfs:range xsd:string ;
+    :physicalColumn "product_name" ; :businessDescription "12 个商品名（牛奶吐司 / 草莓瑞士卷 / 美式咖啡 …）。" .
+:productCategory a owl:DatatypeProperty ; rdfs:label "品类" ; rdfs:domain :Product ; rdfs:range xsd:string ;
+    :physicalColumn "category" ; :businessDescription "4 个品类：面包 / 蛋糕 / 西点 / 饮品。简报 §四·3「按品类看哪个最亏」的切片单位。" .
+:unitCost a owl:DatatypeProperty ; rdfs:label "成本价" ; rdfs:domain :Product ; rdfs:range xsd:decimal ;
+    :physicalColumn "unit_cost" ; :businessDescription "单位：元/件。报损金额按它算，不按零售价（简报 §五，财务口径）。" .
+:unitPrice a owl:DatatypeProperty ; rdfs:label "零售价" ; rdfs:domain :Product ; rdfs:range xsd:decimal ;
+    :physicalColumn "unit_price" ; :businessDescription "单位：元/件。用于销售额口径，不用于报损。" .
+:shelfLifeDays a owl:DatatypeProperty ; rdfs:label "保质期（天）" ; rdfs:domain :Product ; rdfs:range xsd:integer ;
+    :physicalColumn "shelf_life_days" ; :businessDescription "1–3 天。饮品与西点只有 1 天，所以它们的报损几乎无法跨日腾挪。" .
+
+# ---------------------------------------------------------------- 属性：Sale（5 列）
+:saleId a owl:DatatypeProperty ; rdfs:label "流水号" ; rdfs:domain :Sale ; rdfs:range xsd:integer ;
+    :physicalColumn "sale_id" ; :businessDescription "收银流水自增号。不含业务含义，只用于唯一标识一笔销售。" .
+:soldAt a owl:DatatypeProperty ; rdfs:label "销售时间" ; rdfs:domain :Sale ; rdfs:range xsd:dateTime ;
+    :physicalColumn "sold_at" ; :businessDescription "到分钟。这是全库唯一能按天、按周切的销售时间（报损那边没有时间，见 :MonthlyWaste）。" .
+:soldQty a owl:DatatypeProperty ; rdfs:label "销售数量" ; rdfs:domain :Sale ; rdfs:range xsd:integer ;
+    :physicalColumn "qty" ; :businessDescription "件数。求和之前先确认退单在不在 —— 本数据没有退单记录。" .
+:soldAmount a owl:DatatypeProperty ; rdfs:label "销售金额" ; rdfs:domain :Sale ; rdfs:range xsd:decimal ;
+    :physicalColumn "amount" ; :businessDescription "元，按零售价（优惠后实收）。销售额口径的分子。" .
+
+# ---------------------------------------------------------------- 属性：StoreOrder（4 列）
+:stockDate a owl:DatatypeProperty ; rdfs:label "要货日期" ; rdfs:domain :StoreOrder ; rdfs:range xsd:date ;
+    :physicalColumn "stock_date" ; :businessDescription "这一批货的到店日，与销售的 sale_date 同日对齐（一天一趟配送）。" .
+:requestedQty a owl:DatatypeProperty ; rdfs:label "申请量" ; rdfs:domain :StoreOrder ; rdfs:range xsd:integer ;
+    :physicalColumn "requested_qty" ; :businessDescription "门店前一天晚上报的数量（微信群报量，格式不统一）。它不等于需求量：缺货时门店还会电话补送。" .
+:deliveredQty a owl:DatatypeProperty ; rdfs:label "实发量" ; rdfs:domain :StoreOrder ; rdfs:range xsd:integer ;
+    :physicalColumn "delivered_qty" ; :businessDescription "工厂实际发出量。为 0 表示这一天这一商品没到店 —— 简报 §五 的断货定义判的就是它。" .
+
+# ---------------------------------------------------------------- 属性：MonthlyWaste（4 列）
+:wasteMonth a owl:DatatypeProperty ; rdfs:label "报损月份" ; rdfs:domain :MonthlyWaste ; rdfs:range xsd:date ;
+    :physicalColumn "month" ; :businessDescription "月初日期（如 2026-03-01）。只有月、没有日 —— 这是周报损率做不到的唯一原因。" .
+:wasteCategory a owl:DatatypeProperty ; rdfs:label "报损品类" ; rdfs:domain :MonthlyWaste ; rdfs:range xsd:string ;
+    :physicalColumn "category" ; :businessDescription "纸上登记的品类名（面包/蛋糕/西点/饮品），不是商品编码：报损只到品类，没有 sku。" .
+:wasteQty a owl:DatatypeProperty ; rdfs:label "报损数量" ; rdfs:domain :MonthlyWaste ; rdfs:range xsd:integer ;
+    :physicalColumn "waste_qty" ; :businessDescription "件。店长闭店前手记、月底汇总，取整。" .
+:wasteAmountCost a owl:DatatypeProperty ; rdfs:label "报损金额（成本价）" ; rdfs:domain :MonthlyWaste ; rdfs:range xsd:decimal ;
+    :physicalColumn "waste_amount_cost" ; :businessDescription "元，按成本价估算（简报 §五）。实测逐行与品类成本价相差不超过 ±5%，离零售价远得多。" .
+
+# ---------------------------------------------------------------- 属性：StoreWeek（6 列）
+:weekStart a owl:DatatypeProperty ; rdfs:label "周起始日" ; rdfs:domain :StoreWeek ; rdfs:range xsd:date ;
+    :physicalColumn "week_start" ; :businessDescription "周一（简报 §五：一周从周一到周日）。" .
+:demandSlots a owl:DatatypeProperty ; rdfs:label "有销售的商品·日组合" ; rdfs:domain :StoreWeek ; rdfs:range xsd:integer ;
+    :physicalColumn "demand_slots" ; :businessDescription "这一周里有销售记录的（商品 × 日）个数。它是断货率的分母：断货只可能发生在有需求的格子上。" .
+:stockoutEvents a owl:DatatypeProperty ; rdfs:label "断货次数" ; rdfs:domain :StoreWeek ; rdfs:range xsd:integer ;
+    :physicalColumn "stockout_events" ; :businessDescription "上面那些格子里实发为 0 的个数（含压根没有要货行的情况）。全库 1,836。" .
+:stockoutNoOrderRow a owl:DatatypeProperty ; rdfs:label "断货中无要货行的" ; rdfs:domain :StoreWeek ; rdfs:range xsd:integer ;
+    :physicalColumn "stockout_no_order_row" ; :businessDescription "断货里要货系统根本没有这一行的部分（全库 1,055）。它和实发为 0 是两种不同的失败：一种没登系统，一种是工厂没货。" .
+:weekSoldAmount a owl:DatatypeProperty ; rdfs:label "周销售额" ; rdfs:domain :StoreWeek ; rdfs:range xsd:decimal ;
+    :physicalColumn "sold_amount" ; :businessDescription "元。与月视图口径一致（都来自 fact_sales 的 amount）。" .
+:weekSoldQty a owl:DatatypeProperty ; rdfs:label "周销售件数" ; rdfs:domain :StoreWeek ; rdfs:range xsd:integer ;
+    :physicalColumn "sold_qty" ; :businessDescription "件。" .
+
+# ---------------------------------------------------------------- 属性：MonthSales（4 列）
+:monthStart a owl:DatatypeProperty ; rdfs:label "月份" ; rdfs:domain :MonthSales ; rdfs:range xsd:date ;
+    :physicalColumn "month_start" ; :businessDescription "月初日期。" .
+:salesCategory a owl:DatatypeProperty ; rdfs:label "销售品类" ; rdfs:domain :MonthSales ; rdfs:range xsd:string ;
+    :physicalColumn "category" ; :businessDescription "商品品类；未扫上码的记作未识别。" .
+:monthSoldQty a owl:DatatypeProperty ; rdfs:label "月销售件数" ; rdfs:domain :MonthSales ; rdfs:range xsd:integer ;
+    :physicalColumn "sold_qty" ; :businessDescription "件。" .
+:monthSoldAmount a owl:DatatypeProperty ; rdfs:label "月销售额" ; rdfs:domain :MonthSales ; rdfs:range xsd:decimal ;
+    :physicalColumn "sold_amount" ; :businessDescription "元。" .
+
+# ---------------------------------------------------------------- 属性：MonthWasteRate（3 列）
+:wasteRateMonth a owl:DatatypeProperty ; rdfs:label "报损率月份" ; rdfs:domain :MonthWasteRate ; rdfs:range xsd:date ;
+    :physicalColumn "month_start" ; :businessDescription "月初日期。与 MonthSales 的月份同一个口径（date_trunc('month')）。" .
+:wasteCost a owl:DatatypeProperty ; rdfs:label "月报损成本" ; rdfs:domain :MonthWasteRate ; rdfs:range xsd:decimal ;
+    :physicalColumn "waste_cost" ; :businessDescription "元，成本价口径，来自 MonthlyWaste 的汇总。" .
+:wasteRateSalesAmount a owl:DatatypeProperty ; rdfs:label "月销售额（报损率分母）" ; rdfs:domain :MonthWasteRate ; rdfs:range xsd:decimal ;
+    :physicalColumn "sales_amount" ; :businessDescription "元。与分子同月、同颗粒。" .
+
+# ---------------------------------------------------------------- 属性：OrderTopup（3 列）
+:topupDate a owl:DatatypeProperty ; rdfs:label "补送日期" ; rdfs:domain :OrderTopup ; rdfs:range xsd:date ;
+    :physicalColumn "stock_date" ; :businessDescription "补送发生的那一天。" .
+:topupQty a owl:DatatypeProperty ; rdfs:label "补送量" ; rdfs:domain :OrderTopup ; rdfs:range xsd:integer ;
+    :physicalColumn "topup_qty" ; :businessDescription "实发减申请（件）。派生量，落在视图里算。" .
+
+# ---------------------------------------------------------------- 链接（外键只做链接）
+:saleStore a owl:ObjectProperty ; rdfs:label "销售门店" ; rdfs:domain :Sale ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这笔销售发生在哪家门店。" .
+:saleProduct a owl:ObjectProperty ; rdfs:label "销售商品" ; rdfs:domain :Sale ; rdfs:range :Product ;
+    :physicalColumn "sku" ; :references :Product ;
+    :businessDescription "这笔销售卖的是哪个商品。可为空：120 行没扫上码。" .
+:orderStore a owl:ObjectProperty ; rdfs:label "要货门店" ; rdfs:domain :StoreOrder ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这批货发给哪家门店。" .
+:orderProduct a owl:ObjectProperty ; rdfs:label "要货商品" ; rdfs:domain :StoreOrder ; rdfs:range :Product ;
+    :physicalColumn "sku" ; :references :Product ;
+    :businessDescription "这批货是哪个商品。" .
+:wasteStore a owl:ObjectProperty ; rdfs:label "报损门店" ; rdfs:domain :MonthlyWaste ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这笔报损算在哪家门店头上。" .
+:weekStore a owl:ObjectProperty ; rdfs:label "周·门店" ; rdfs:domain :StoreWeek ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这一行属于哪家门店。" .
+:monthSalesStore a owl:ObjectProperty ; rdfs:label "月销售门店" ; rdfs:domain :MonthSales ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这一行属于哪家门店。" .
+:topupStore a owl:ObjectProperty ; rdfs:label "补送门店" ; rdfs:domain :OrderTopup ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "补送给哪家门店。" .
+:topupProduct a owl:ObjectProperty ; rdfs:label "补送商品" ; rdfs:domain :OrderTopup ; rdfs:range :Product ;
+    :physicalColumn "sku" ; :references :Product ;
+    :businessDescription "补送的是哪个商品。" .
+
+# ---------------------------------------------------------------- 属性：StoreSkuDay（9 列）
+:slotDate a owl:DatatypeProperty ; rdfs:label "槽位日期" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:date ;
+    :physicalColumn "sale_date" ; :businessDescription "这一天这一店这一商品有销售。" .
+:slotSoldQty a owl:DatatypeProperty ; rdfs:label "当日销售件数" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:integer ;
+    :physicalColumn "sold_qty" ; :businessDescription "当天这台商品卖出的件数。" .
+:slotSoldAmount a owl:DatatypeProperty ; rdfs:label "当日销售金额" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:decimal ;
+    :physicalColumn "sold_amount" ; :businessDescription "元。" .
+:slotRequestedQty a owl:DatatypeProperty ; rdfs:label "当日申请量" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:integer ;
+    :physicalColumn "requested_qty" ; :businessDescription "门店当天报的量。没有要货行时为 NULL。" .
+:slotDeliveredQty a owl:DatatypeProperty ; rdfs:label "当日实发量" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:integer ;
+    :physicalColumn "delivered_qty" ; :businessDescription "工厂当天发出的量。没有要货行时为 NULL。" .
+:slotHasNoOrderRow a owl:DatatypeProperty ; rdfs:label "没有要货行" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:boolean ;
+    :physicalColumn "has_no_order_row" ; :businessDescription "真 = POS 有销售但要货系统里没有这一行（电话补送没登）。全库 1,055。" .
+:slotIsStockout a owl:DatatypeProperty ; rdfs:label "判为断货" ; rdfs:domain :StoreSkuDay ; rdfs:range xsd:boolean ;
+    :physicalColumn "is_stockout" ; :businessDescription "真 = 实发为 0，或根本没有要货行。这是简报 §五 的定义在本库里的唯一实现；两个分量由 :slotHasNoOrderRow 与实发量分别可查。" .
+:slotStore a owl:ObjectProperty ; rdfs:label "槽位门店" ; rdfs:domain :StoreSkuDay ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这个槽位属于哪家门店。" .
+:slotProduct a owl:ObjectProperty ; rdfs:label "槽位商品" ; rdfs:domain :StoreSkuDay ; rdfs:range :Product ;
+    :physicalColumn "sku" ; :references :Product ;
+    :businessDescription "这个槽位是哪个商品。" .
+
+# ---------------------------------------------------------------- 属性：StoreSales（4 列）
+:citySalesAmount a owl:DatatypeProperty ; rdfs:label "门店销售额" ; rdfs:domain :StoreSales ; rdfs:range xsd:decimal ;
+    :physicalColumn "sold_amount" ; :businessDescription "元。这家门店全部销售（含未识别商品）的合计。" .
+:citySalesQty a owl:DatatypeProperty ; rdfs:label "门店销售件数" ; rdfs:domain :StoreSales ; rdfs:range xsd:integer ;
+    :physicalColumn "sold_qty" ; :businessDescription "件。" .
+:cityOfSales a owl:DatatypeProperty ; rdfs:label "城市（销售侧）" ; rdfs:domain :StoreSales ; rdfs:range xsd:string ;
+    :physicalColumn "city" ; :businessDescription "门店所在城市，扁平化到这张视图里，供按城市分组。与 :Store 的 :city 同一口径。" .
+:storeSalesStore a owl:ObjectProperty ; rdfs:label "销售门店" ; rdfs:domain :StoreSales ; rdfs:range :Store ;
+    :physicalColumn "store_no" ; :references :Store ;
+    :businessDescription "这一行是哪家门店。" .

@@ -1,0 +1,89 @@
+{
+  "_doc": "xingye_bakery_v1 看板声明：只点名 metrics_ext.ttl 里已编译的指标；本文件不含 SQL，句子里不打任何字面数字（D7：数字只能来自占位符）。四个面板一节回答一个问题；holes 是测量出来的，不是省略出来的。",
+  "version": 1,
+  "ontology": "xingye_bakery_v1",
+  "title": "星野烘焙 · 配送与报损",
+  "subtitle": "27 家门店 · 2026-03-02 起 12 周；报损只有月度口径，所以任何按周的报损都在这张板上被拒绝",
+  "briefing": {
+    "headline": "有销售的格子里有 {stockoutRate} 是断货，报损成本占销售额 {monthlyWasteRate}；断货里 {stockoutNoOrderRow} 次压根没有要货记录——一半的缺货不是工厂没货，是电话补送没登进系统。",
+    "claims": [],
+    "cannot_see": [
+      "「每家店每周的报损率」：报损原先记在纸上、月底汇总，只有月颗粒，没有发生时间。按周给出来的任何数都是把月度金额硬摊到周上，不是实测——本体的答案是**按名拒绝**。",
+      "「哪些门店该多配」的完整答案：要货量不等于真实出货量（{topupQty} 件电话补送不在申请量里），所以断货率的分母是一个需要业务方裁定的口径，不是数据能给的事实。",
+      "「未扫上码的商品算哪一类」：{unknownSkuSales} 元的销售落在「未识别」上，本板不替业务方决定它归哪个品类，所以按品类的图里它是一个独立的类。",
+      "「同一城市里门店之间差多少」的归因：面积与现烤间是候选解释，但本版没有做相关性检验，图上只给城市之间的差，不给因果。"
+    ],
+    "next": "先把三个口径定下来（断货率的分母、未识别商品归哪类、报损要不要改成逐笔登记），再谈目标值；在那之前这张板只回答「现在是多少」，不回答「应该压到多少」。"
+  },
+  "kpis": [
+    {
+      "metric": "stores",
+      "note": "27 家门店。规模数字，不随窗口变化。"
+    },
+    {
+      "metric": "stockoutRate",
+      "note": "断货率：分子分母都在「有销售的商品·日组合」上，所以它不是「总配送次数」的断货率——两个口径的差别写在 meaning 里。"
+    },
+    {
+      "metric": "stockoutEvents",
+      "note": "断货次数，含实发为 0 与无要货行两种失败。"
+    },
+    {
+      "metric": "monthlyWasteRate",
+      "note": "月报损率：分子分母同为月颗粒。它不能按周拆——这就是 holes 里那一条。"
+    },
+    {
+      "metric": "wasteCost",
+      "note": "报损成本（成本价口径，简报 §五 已吵定）。"
+    },
+    {
+      "metric": "topupQty",
+      "note": "电话补送量：它证明「要货量」不等于「真实出货量」。"
+    }
+  ],
+  "panels": [
+    {
+      "id": "stockout_by_week",
+      "kind": "series",
+      "metric": "stockoutEventsByWeek",
+      "title": "每周断货次数",
+      "question": "断货在时间上是变好还是变坏？",
+      "details": "按周（周一起算）求和，12 点。时间轴按时间排，不按值排。"
+    },
+    {
+      "id": "waste_by_category",
+      "kind": "ranked",
+      "metric": "wasteCostByCategory",
+      "title": "按品类看报损成本",
+      "question": "哪个品类最亏？",
+      "details": "只有月颗粒：报损记录没有发生时间。蛋糕占大头，与它保质期最短、成本价最高一致。"
+    },
+    {
+      "id": "sales_by_city",
+      "kind": "ranked",
+      "metric": "salesAmountByCity",
+      "title": "按城市看销售额",
+      "question": "哪个城市卖得最多？",
+      "details": "简报 §四·4 的第一个抓手：先看城市之间的差，再看城市内部的门店差。"
+    },
+    {
+      "id": "sales_by_category",
+      "kind": "ranked",
+      "metric": "salesAmountByCategory",
+      "title": "按品类看销售额",
+      "question": "销售额集中在哪个品类？",
+      "details": "含「未识别」这一类：未扫上码的销售不并进任何真实品类。"
+    }
+  ],
+  "holes": [
+    {
+      "id": "weekly_waste_rate",
+      "what": "周报损率",
+      "why_refused": "报损只有月度汇总（fact_waste_month 只有 month，没有发生时间），分子无法落到周颗粒；按周给出来的任何数都是把月度金额硬摊到周上，不是实测。",
+      "to_unblock": "让门店改成逐笔记报损（带时间），再给这张板加一条周维度的报损指标。",
+      "metric": "weeklyWasteRate",
+      "expect_refusal": "报损只有月度汇总"
+    }
+  ],
+  "cross_filter": []
+}

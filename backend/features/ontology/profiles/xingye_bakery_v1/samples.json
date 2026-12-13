@@ -1,0 +1,86 @@
+{
+  "_why": "每个样例一句一答，期望值全部来自**第二条路径**：手写 SQL 直接查库（见本文件末尾的 _hand_sql），不是本流水线的输出。所以这里绿了，说明两条独立的算路一致；这跟「它还是返回它以前返回的东西」不是一回事。",
+  "_hand_sql": {
+    "stores": "select count(*) from dim_store",
+    "stockoutRate": "select sum(stockout_events)::numeric / sum(demand_slots) * 100 from v_store_week",
+    "monthlyWasteRate": "select sum(waste_cost) / sum(sales_amount) * 100 from v_month_waste_rate",
+    "wasteCostByCategory": "select category, round(sum(waste_amount_cost),2) from fact_waste_month group by 1 order by 2 desc",
+    "wasteCost": "select round(sum(waste_amount_cost),2) from fact_waste_month",
+    "salesAmountByCity": "select city, round(sum(sold_amount),2) from v_store_sales group by 1 order by 2 desc",
+    "topupQty": "select sum(topup_qty) from v_order_topup",
+    "unknownSkuSales": "select round(sum(sold_amount),2) from v_month_sales where category = '未识别'"
+  },
+  "samples": [
+    {
+      "question": "门店数",
+      "expect": {
+        "metric": "stores",
+        "value": "27"
+      }
+    },
+    {
+      "question": "断货率",
+      "expect": {
+        "metric": "stockoutRate",
+        "value": "7.3854",
+        "tolerance": 0.001
+      }
+    },
+    {
+      "question": "报损率",
+      "expect": {
+        "metric": "monthlyWasteRate",
+        "value": "1.1563",
+        "tolerance": 0.001
+      }
+    },
+    {
+      "question": "按品类看报损",
+      "expect": {
+        "metric": "wasteCostByCategory",
+        "rows": {
+          "蛋糕": "12367.96",
+          "饮品": "3106.73",
+          "面包": "2946.05",
+          "西点": "1764.29"
+        }
+      }
+    },
+    {
+      "question": "按城市看销售额",
+      "expect": {
+        "metric": "salesAmountByCity",
+        "rows": {
+          "上海": "343726.50",
+          "南京": "315357.50",
+          "无锡": "311797.50",
+          "苏州": "251904.50",
+          "杭州": "225853.50",
+          "宁波": "157045.00",
+          "常州": "139911.50"
+        }
+      }
+    },
+    {
+      "question": "电话补送了多少",
+      "expect": {
+        "metric": "topupQty",
+        "value": "2480"
+      }
+    },
+    {
+      "question": "未扫上码的销售",
+      "expect": {
+        "metric": "unknownSkuSales",
+        "value": "720.00",
+        "tolerance": 0.02
+      }
+    },
+    {
+      "question": "周报损率",
+      "expect": {
+        "refused_by_name": "报损只有月度汇总"
+      }
+    }
+  ]
+}

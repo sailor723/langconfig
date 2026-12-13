@@ -85,3 +85,9 @@ REFUSED  weeklyWasteRate  : 报损只有月度汇总（fact_waste_month 无发�
 生成器 seed 固定（`20261213`）、窗口固定（`2026-03-02` 起 84 天）、不读时钟。所以**任何一台机器上重跑，行数与每个数字都一样**——这就是为什么 `dataset.json` 里能写死 `2073` 和 `781`。
 
 改了生成器就要重跑第 2 步；红了说明改坏了故事，不是改坏了断言。
+
+## 已经用它建出一份完整本体
+
+`backend/features/ontology/profiles/xingye_bakery_v1/` 是这份输入走完 S1→S6 的结果：10 个类、
+17 条指标声明、8 条样例、4 个面板、1 个 hole（周报损率）。五道门禁：结构 102 checks 绿、
+R/C/G 全过、样例全过、看板 45 checks 绿。想了解"输入最终该长成什么样"，读那份 profile 的 README。

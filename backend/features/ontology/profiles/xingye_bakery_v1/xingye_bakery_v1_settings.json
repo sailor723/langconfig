@@ -1,0 +1,58 @@
+{
+  "_profile": "xingye_bakery_v1 —— 星野烘焙（27 店 · 12 周）的本体工作台配置。样例来源：backend/skills/builtin/db-ontology-build/examples/xingye-bakery/。dsn 用 ${VAR:-default} 模板，机器相关的值不进文件。",
+  "ns": "https://cube.local/ontology/xingye#",
+  "title": "星野烘焙 · 配送与报损",
+  "subtitle": "27 家门店 · 2026-03-02 起 12 周 · 报损只有月度口径",
+  "ontology_dir": "ontology",
+  "overlay": "metrics_ext.ttl",
+  "dsn": {
+    "host": "${POSTGRES_HOST:-127.0.0.1}",
+    "port": "${POSTGRES_PORT:-5433}",
+    "dbname": "xingye_bakery",
+    "user": "${POSTGRES_USER:-langconfig}",
+    "password": "${POSTGRES_PASSWORD:-}"
+  },
+  "guard": {
+    "enabled": true,
+    "max_rows": 5000,
+    "statement_timeout_ms": 8000,
+    "max_plan_rows": 5000000,
+    "default_window_days": 120,
+    "big_tables": {
+      "fact_sales": "sold_at",
+      "fact_store_daily_request": "stock_date"
+    },
+    "large_tables": [
+      "v_store_sku_day"
+    ]
+  },
+  "features": {
+    "actions": false,
+    "lane_b": false,
+    "tutorial": false
+  },
+  "samples": [
+    "门店数",
+    "断货率",
+    "报损率",
+    "按品类看报损",
+    "按城市看销售额",
+    "未扫上码的销售",
+    "电话补送了多少",
+    "周报损率"
+  ],
+  "_samples_why": "这些问题与 :askedAs / 属性 label 逐字对齐：NL 匹配是靠声明出来的词，不是靠猜。",
+  "aliases": {
+    "门店": "store",
+    "店": "store",
+    "城市": "city",
+    "品类": "category",
+    "报损品类": "category",
+    "销售品类": "category",
+    "商品": "product",
+    "断货": "stockout",
+    "报损": "waste",
+    "补送": "topup"
+  },
+  "_aliases_why": "别名指向**列名**（category / city / …），不是属性局部名：NL 层按维度解析，解析到的是列。"
+}
