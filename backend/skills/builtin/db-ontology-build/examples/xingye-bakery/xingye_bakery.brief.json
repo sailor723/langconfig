@@ -1,0 +1,555 @@
+{
+  "dsn": "host=127.0.0.1 port=5433 dbname=xingye_bakery user=langconfig",
+  "schema": "public",
+  "tables": [
+    {
+      "table": "fact_sales",
+      "estimated_rows": 49897,
+      "size": "6288 kB",
+      "primary_key": [
+        "sale_id"
+      ],
+      "columns": [
+        {
+          "column": "sale_id",
+          "type": "bigint",
+          "not_null": true,
+          "default": "nextval('fact_sales_sale_id_seq'::regclass)"
+        },
+        {
+          "column": "sold_at",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "store_no",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "sku",
+          "type": "text",
+          "not_null": false,
+          "default": null,
+          "null_count": 120,
+          "null_note": "NULL is a state, not false"
+        },
+        {
+          "column": "qty",
+          "type": "integer",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "amount",
+          "type": "numeric(12,2)",
+          "not_null": true,
+          "default": null
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fact_sales_store_no_fkey",
+          "columns": [
+            "store_no"
+          ],
+          "references": "dim_store",
+          "reference_columns": [
+            "store_no"
+          ]
+        },
+        {
+          "name": "fact_sales_sku_fkey",
+          "columns": [
+            "sku"
+          ],
+          "references": "dim_product",
+          "reference_columns": [
+            "sku"
+          ]
+        }
+      ],
+      "date_columns": [
+        {
+          "column": "sold_at",
+          "min": "2026-03-02 07:00:00",
+          "max": "2026-05-24 21:59:00"
+        }
+      ],
+      "dimensions": [
+        {
+          "column": "store_no",
+          "distinct": 27,
+          "values": [
+            "S001",
+            "S002",
+            "S003",
+            "S004",
+            "S005",
+            "S006",
+            "S007",
+            "S008",
+            "S009",
+            "S010",
+            "S011",
+            "S012"
+          ]
+        },
+        {
+          "column": "sku",
+          "distinct": 12,
+          "values": [
+            "BR001",
+            "BR002",
+            "BR003",
+            "CA001",
+            "CA002",
+            "CA003",
+            "DR001",
+            "DR002",
+            "DR003",
+            "PA001",
+            "PA002",
+            "PA003"
+          ]
+        }
+      ],
+      "label_candidates": [],
+      "shape_hint": "object"
+    },
+    {
+      "table": "fact_store_daily_request",
+      "estimated_rows": 23805,
+      "size": "2192 kB",
+      "primary_key": [
+        "stock_date",
+        "store_no",
+        "sku"
+      ],
+      "columns": [
+        {
+          "column": "stock_date",
+          "type": "date",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "store_no",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "sku",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "requested_qty",
+          "type": "integer",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "delivered_qty",
+          "type": "integer",
+          "not_null": true,
+          "default": null
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fact_store_daily_request_store_no_fkey",
+          "columns": [
+            "store_no"
+          ],
+          "references": "dim_store",
+          "reference_columns": [
+            "store_no"
+          ]
+        },
+        {
+          "name": "fact_store_daily_request_sku_fkey",
+          "columns": [
+            "sku"
+          ],
+          "references": "dim_product",
+          "reference_columns": [
+            "sku"
+          ]
+        }
+      ],
+      "date_columns": [
+        {
+          "column": "stock_date",
+          "min": "2026-03-02",
+          "max": "2026-05-24"
+        }
+      ],
+      "dimensions": [
+        {
+          "column": "store_no",
+          "distinct": 27,
+          "values": [
+            "S001",
+            "S002",
+            "S003",
+            "S004",
+            "S005",
+            "S006",
+            "S007",
+            "S008",
+            "S009",
+            "S010",
+            "S011",
+            "S012"
+          ]
+        },
+        {
+          "column": "sku",
+          "distinct": 12,
+          "values": [
+            "BR001",
+            "BR002",
+            "BR003",
+            "CA001",
+            "CA002",
+            "CA003",
+            "DR001",
+            "DR002",
+            "DR003",
+            "PA001",
+            "PA002",
+            "PA003"
+          ]
+        }
+      ],
+      "label_candidates": [],
+      "shape_hint": "composite key — junction or entity with a natural key; CONFIRM",
+      "shape_question": "is each row a relationship between two objects (junction) or an entity with its own identity?"
+    },
+    {
+      "table": "fact_waste_month",
+      "estimated_rows": 282,
+      "size": "72 kB",
+      "primary_key": [
+        "month",
+        "store_no",
+        "category"
+      ],
+      "columns": [
+        {
+          "column": "month",
+          "type": "date",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "store_no",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "category",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "waste_qty",
+          "type": "integer",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "waste_amount_cost",
+          "type": "numeric(12,2)",
+          "not_null": true,
+          "default": null
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fact_waste_month_store_no_fkey",
+          "columns": [
+            "store_no"
+          ],
+          "references": "dim_store",
+          "reference_columns": [
+            "store_no"
+          ]
+        }
+      ],
+      "date_columns": [
+        {
+          "column": "month",
+          "min": "2026-03-01",
+          "max": "2026-05-01"
+        }
+      ],
+      "dimensions": [
+        {
+          "column": "store_no",
+          "distinct": 27,
+          "values": [
+            "S001",
+            "S002",
+            "S003",
+            "S004",
+            "S005",
+            "S006",
+            "S007",
+            "S008",
+            "S009",
+            "S010",
+            "S011",
+            "S012"
+          ]
+        },
+        {
+          "column": "category",
+          "distinct": 4,
+          "values": [
+            "蛋糕",
+            "西点",
+            "面包",
+            "饮品"
+          ]
+        }
+      ],
+      "label_candidates": [],
+      "shape_hint": "composite key — junction or entity with a natural key; CONFIRM",
+      "shape_question": "is each row a relationship between two objects (junction) or an entity with its own identity?"
+    },
+    {
+      "table": "dim_store",
+      "estimated_rows": 27,
+      "size": "32 kB",
+      "primary_key": [
+        "store_no"
+      ],
+      "columns": [
+        {
+          "column": "store_no",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "store_name",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "city",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "opened_on",
+          "type": "date",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "area_sqm",
+          "type": "numeric(8,1)",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "has_bakery_room",
+          "type": "boolean",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "is_franchise",
+          "type": "boolean",
+          "not_null": true,
+          "default": null
+        }
+      ],
+      "foreign_keys": [],
+      "date_columns": [
+        {
+          "column": "opened_on",
+          "min": "2023-10-03",
+          "max": "2025-12-17"
+        }
+      ],
+      "dimensions": [
+        {
+          "column": "store_no",
+          "distinct": 27,
+          "values": [
+            "S001",
+            "S002",
+            "S003",
+            "S004",
+            "S005",
+            "S006",
+            "S007",
+            "S008",
+            "S009",
+            "S010",
+            "S011",
+            "S012"
+          ]
+        },
+        {
+          "column": "store_name",
+          "distinct": 27,
+          "values": [
+            "上海01店",
+            "上海02店",
+            "上海03店",
+            "上海04店",
+            "上海05店",
+            "上海06店",
+            "南京20店",
+            "南京21店",
+            "南京22店",
+            "南京23店",
+            "宁波26店",
+            "宁波27店"
+          ]
+        },
+        {
+          "column": "city",
+          "distinct": 7,
+          "values": [
+            "上海",
+            "南京",
+            "宁波",
+            "常州",
+            "无锡",
+            "杭州",
+            "苏州"
+          ]
+        },
+        {
+          "column": "has_bakery_room",
+          "distinct": 2,
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        {
+          "column": "is_franchise",
+          "distinct": 1,
+          "values": [
+            "False"
+          ]
+        }
+      ],
+      "label_candidates": [],
+      "shape_hint": "object"
+    },
+    {
+      "table": "dim_product",
+      "estimated_rows": 12,
+      "size": "32 kB",
+      "primary_key": [
+        "sku"
+      ],
+      "columns": [
+        {
+          "column": "sku",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "product_name",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "category",
+          "type": "text",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "unit_cost",
+          "type": "numeric(10,2)",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "unit_price",
+          "type": "numeric(10,2)",
+          "not_null": true,
+          "default": null
+        },
+        {
+          "column": "shelf_life_days",
+          "type": "integer",
+          "not_null": true,
+          "default": null
+        }
+      ],
+      "foreign_keys": [],
+      "date_columns": [],
+      "dimensions": [
+        {
+          "column": "sku",
+          "distinct": 12,
+          "values": [
+            "BR001",
+            "BR002",
+            "BR003",
+            "CA001",
+            "CA002",
+            "CA003",
+            "DR001",
+            "DR002",
+            "DR003",
+            "PA001",
+            "PA002",
+            "PA003"
+          ]
+        },
+        {
+          "column": "product_name",
+          "distinct": 12,
+          "values": [
+            "全麦欧包",
+            "可颂",
+            "拿铁",
+            "牛奶吐司",
+            "牛角酥",
+            "美式咖啡",
+            "芝士蛋糕",
+            "草莓瑞士卷",
+            "葡式泡芙",
+            "蛋挞",
+            "鲜榨橙汁",
+            "黑森林切块"
+          ]
+        },
+        {
+          "column": "category",
+          "distinct": 4,
+          "values": [
+            "蛋糕",
+            "西点",
+            "面包",
+            "饮品"
+          ]
+        }
+      ],
+      "label_candidates": [],
+      "shape_hint": "object"
+    }
+  ]
+}

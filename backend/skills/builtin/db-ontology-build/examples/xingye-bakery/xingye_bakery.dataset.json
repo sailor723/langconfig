@@ -1,0 +1,150 @@
+{
+  "name": "xingye_bakery",
+  "_why": "《星野烘焙 配送与报损》简报（brief.md）的每一条断言，在这里都是一条查询。绿的运行 = 这份数据仍然说着简报说过的话；红的运行则点名那条烂掉的断言。",
+  "dsn": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "dbname": "xingye_bakery",
+    "user": "langconfig"
+  },
+  "tables": [
+    {
+      "name": "dim_store",
+      "rows": 27,
+      "why": "27 家门店（brief.md 一）"
+    },
+    {
+      "name": "dim_product",
+      "rows": 12,
+      "why": "12 个商品，分 4 个品类（brief.md 三·商品主数据）"
+    },
+    {
+      "name": "fact_store_daily_request",
+      "rows": 23805,
+      "why": "要货系统的每天每店每商品一行（brief.md 三）"
+    },
+    {
+      "name": "fact_sales",
+      "rows": 49897,
+      "why": "收银流水，时间到分钟（brief.md 三）"
+    },
+    {
+      "name": "fact_waste_month",
+      "rows": 282,
+      "why": "报损：只有月、门店、品类（brief.md 三·纸上登记）"
+    }
+  ],
+  "foreign_keys": [
+    {
+      "table": "fact_store_daily_request",
+      "column": "store_no",
+      "ref_table": "dim_store",
+      "ref_column": "store_no"
+    },
+    {
+      "table": "fact_store_daily_request",
+      "column": "sku",
+      "ref_table": "dim_product",
+      "ref_column": "sku"
+    },
+    {
+      "table": "fact_sales",
+      "column": "store_no",
+      "ref_table": "dim_store",
+      "ref_column": "store_no"
+    },
+    {
+      "table": "fact_sales",
+      "column": "sku",
+      "ref_table": "dim_product",
+      "ref_column": "sku"
+    },
+    {
+      "table": "fact_waste_month",
+      "column": "store_no",
+      "ref_table": "dim_store",
+      "ref_column": "store_no"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "stores_total",
+      "why": "brief.md 一：「我们开了 27 家门店」",
+      "sql": "SELECT count(*) FROM dim_store",
+      "expect": 27
+    },
+    {
+      "id": "categories_total",
+      "why": "brief.md 四·3 要「按品类看哪个最亏」，品类必须是有限的几个",
+      "sql": "SELECT count(DISTINCT category) FROM dim_product",
+      "expect": 4
+    },
+    {
+      "id": "pos_window_is_12_weeks",
+      "why": "brief.md 四：「每家店每周」——所以窗口必须能被切成 12 个整周",
+      "sql": "SELECT count(*) FROM (SELECT date_trunc('week', sold_at) w FROM fact_sales GROUP BY 1) x",
+      "expect": 12
+    },
+    {
+      "id": "week_starts_monday",
+      "why": "brief.md 五：「一周从周一到周日，不是周日起」",
+      "sql": "SELECT extract(isodow FROM min(sold_at::date))::int FROM fact_sales",
+      "expect": 1
+    },
+    {
+      "id": "sale_days_total",
+      "why": "12 周 × 7 天，收银流水覆盖每一天（缺的那一天由 missing_record 单独断言）",
+      "sql": "SELECT count(DISTINCT sold_at::date) FROM fact_sales",
+      "expect": 84
+    },
+    {
+      "id": "waste_is_month_only",
+      "why": "brief.md 三：报损「只有月份、门店、品类」，没有任何发生时间——这正是「周报损率」必须被按名拒绝的理由",
+      "sql": "SELECT count(*) FROM information_schema.columns WHERE table_name = 'fact_waste_month' AND column_name <> 'month' AND data_type LIKE 'timestamp%'",
+      "expect": 0
+    },
+    {
+      "id": "waste_on_cost_basis_not_retail",
+      "why": "brief.md 五：「报损金额按成本价算，不按零售价（财务口径，别改）」——逐行验证金额离成本价更近，而不是离零售价更近",
+      "sql": "SELECT count(*) FROM fact_waste_month w JOIN (SELECT category, avg(unit_cost) c, avg(unit_price) r FROM dim_product GROUP BY 1) p USING (category) WHERE abs(w.waste_amount_cost / w.waste_qty - p.c) >= abs(w.waste_amount_cost / w.waste_qty - p.r)",
+      "expect": 0
+    },
+    {
+      "id": "stockout_definition_returns_rows",
+      "why": "brief.md 五：断货 = 当天该商品有销售、但要货记录里实发量为 0。这一半是「压根没有要货行」（电话补送没登），必须真的存在",
+      "sql": "SELECT count(*) FROM fact_sales s WHERE s.sku IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fact_store_daily_request r WHERE r.stock_date = s.sold_at::date AND r.store_no = s.store_no AND r.sku = s.sku)",
+      "expect": 2073
+    },
+    {
+      "id": "stockout_zero_delivered",
+      "why": "同一句定义的另一半：有要货行但实发为 0（工厂没货）",
+      "sql": "SELECT count(*) FROM fact_store_daily_request WHERE delivered_qty = 0",
+      "expect": 781
+    },
+    {
+      "id": "topups_not_in_system",
+      "why": "brief.md 二：「门店缺货时会临时打电话让工厂补送，补送的量不总是登进系统」——实发大于申请的就是那批电话补送，它让断货率的分母成为一个必须问的问题",
+      "sql": "SELECT count(*) FROM fact_store_daily_request WHERE delivered_qty > requested_qty",
+      "expect": 1007
+    },
+    {
+      "id": "unknown_sku_sales",
+      "why": "brief.md 三：「有少量商品没扫上码，会落在未识别上」——按品类的口径必须先决定它归哪一类",
+      "sql": "SELECT count(*) FROM fact_sales WHERE sku IS NULL",
+      "expect": 120
+    },
+    {
+      "id": "missing_record",
+      "why": "brief.md 七的诚实缺口：一家门店在某一天完全没有记录（销售与要货都没有），所以任何「每店每周」的分母都不能假设 27×7",
+      "sql": "SELECT count(*) FROM dim_store s WHERE NOT EXISTS (SELECT 1 FROM fact_sales f WHERE f.store_no = s.store_no AND f.sold_at::date = DATE '2026-04-11') AND NOT EXISTS (SELECT 1 FROM fact_store_daily_request r WHERE r.store_no = s.store_no AND r.stock_date = DATE '2026-04-11')",
+      "expect": 1
+    },
+    {
+      "id": "constant_column_is_not_a_dimension",
+      "why": "brief.md 三：「直营/加盟是统一填的，目前全是直营」——只有 1 个取值。把它当维度建模等于什么都没建",
+      "sql": "SELECT count(DISTINCT is_franchise::text) FROM dim_store",
+      "expect": 1
+    }
+  ],
+  "_dsn_note": "spec 只说「哪一份数据集」；host/port/user/password 由 PGHOST/PGPORT/PGUSER/PGPASSWORD 环境变量给（凭据永不进 spec）"
+}

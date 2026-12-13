@@ -4,7 +4,7 @@ Everything below ships WITH the skill so a builder does not have to invent a sha
 ladder step that reads it; a file nothing schedules is a file nobody opens (measured: SKILL.md was read
 eight times in one build and no reference was opened once).
 
-## `examples/` — four finished ontologies, as patterns
+## `examples/` — four finished ontologies, as patterns — plus one finished **input**
 
 | path | what it teaches | open at |
 |---|---|---|
@@ -15,6 +15,22 @@ eight times in one build and no reference was opened once).
 
 These are copies on purpose: the live versions are under `backend/features/ontology/profiles/`, and those
 are the ones the gates run. Read the copy for the pattern, run the original for the proof.
+
+### `examples/xingye-bakery/` — what S0's INPUT looks like (not an ontology)
+
+The four above are outputs. This one is the input side, because "a business document and a database" is
+easy to say and nobody has seen one:
+
+| path | what it is | open at |
+|---|---|---|
+| `brief.md` | a real-shaped interview write-up: 27 stores, one page and a half, **three deliberate vaguenesses** | **S0** |
+| `gen_xingye_bakery.py` | deterministic generator (fixed seed, fixed 12-week window) that plants six pathologies | **S0 → S-1** |
+| `xingye_bakery.dataset.json` | every claim in `brief.md` as a query — 28 checks, 0 failed | **S0 (is the story realizable?)** |
+| `xingye_bakery.brief.json` | the real output of `introspect_db.py` against that database | **S1** |
+
+Its point: the brief **carries a request that must be refused** (a weekly waste rate, when waste is
+recorded monthly), and three answers that are already settled (cost basis, Monday-start week, the
+stockout definition). That combination is what makes it usable as a worked example of S0's two outputs.
 
 ## `scripts/` — three helpers, each one a measurement
 

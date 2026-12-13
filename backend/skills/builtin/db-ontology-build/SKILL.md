@@ -295,7 +295,9 @@ python backend/features/ontology/gates/check_structure.py --profile work/<key>/<
 输入：一份**业务文档**（用户自己的话——目标写在那里，不在数据库里）和一个已有的**数据库**；若先跑过 mock 数据智能体，
 还要它的 `dataset.manifest.json`（`units / nulls / pii / decisions / refused / handoff`）。
 
-**不要**开始写 TTL。按这个顺序产出：
+**不要**开始写 TTL。**先看一份合格的输入长什么样**：[examples/xingye-bakery/](examples/xingye-bakery/README.md)——一页半的访谈整理稿 + 按它生成的库 + `introspect_db.py` 的真实输出，文档里的每条断言都是一条查询（28 checks）。那份简报**自带一个必须被拒绝的请求**（要周报损率，而报损只有月度汇总），拿它对着读，比读这段说明快。
+
+按这个顺序产出：
 
 1. **`draft.json`**——整幅画面，每条主张都带证据：`objects[{class, table, grain, rows, evidence}]`、
    `metrics[{name, label, status: supported|needs-decision|refused, definition, evidence, preview}]`、
