@@ -131,6 +131,7 @@ See `docs/` for architecture and design documentation:
 | `docs/system-architecture/skills-and-tools-review-2026-11-09.md` | Skills and tools review: the honest-skill test, and what to adopt / install next |
 | `docs/system-architecture/sunhing-dashboards.md` | Sun Hing dashboard generation (deterministic generator, producer map, 28-KPI coverage, UI wiring) |
 | `docs/system-architecture/data-agent.md` | **Ontology Studio（Operational Ontology）总文档（唯一权威，合并版；产品名 2026-11-26 由「数据 Agent」改为 Ontology Studio，同义第二名 Operational Ontology，类别词仍叫 data agent）**：概览十页 + 用户操作 + 过程与票制 + 架构与流水线 + Agent 与专家 + 声明 DSL/平台事实 + 数据边界 + 详解与附录；旧文档已删除、内容全并入本文（git 历史可追）；同一份 md 出三个视图：`data-agent.docx`（`scripts/build_data_agent_docs.py`）、`data-agent.html` + `data-agent.pdf`（`scripts/build_data_agent_html.py`） |
+| `docs/system-architecture/dsh-carrier-boundary.md` | **边界与判据：能力在 DSH，状态在 Carrier**——新东西该放哪边、可见与可控的差、两处该反过来把状态留在 DSH 的情形、三条验收测试；以及维持这条边界的那几道门禁在哪 |
 | `docs/system-architecture/db-tools-review.md` | 数据库工具盘点与整理：DDL/DML/查询/元数据/校验/LangGraph 编译图查询，重复入口与保留理由 |
 | `docs/cases/CREAM-PILOT-CASE.md` | **案例一 cream（含一页简报）**：烘焙稀奶油扩品试点 —— 原件十章逐条映射（判定四档 / U7 阈值 / U15 品类权重 / 三层归集 / 6 个月转化 / R1–R10）、数据形状（22 表 + 25 视图 / 20 家试点 vs 全库 80 家）、43 面板 8 节的章节映射、文档体裁为什么进报告、复现命令 |
 | `docs/cases/ESG-CASE.md` | **案例二 ESG（含两份一页简报：合规官版 / Sponsor 版）**：同一企业两页 —— 合规评分（问卷 20 主张 → 106 指标 / 34 面板 / 11 节，KPI 区 ②标准指标 ③差距 ④行动计划）与项目经营（流程图 13 节点 → 65 指标 / 23 面板 / 7 节）；按名拒绝 6 条、缺数据 7 条（含该从哪个系统取） |

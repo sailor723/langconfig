@@ -6,6 +6,8 @@ Companion research reports (full line-cited detail):
 
 This doc is the distilled comparison and the decision record for building a new DeepAgent.
 
+> **边界与判据**（新东西该放哪边）见 [`dsh-carrier-boundary.md`](dsh-carrier-boundary.md)：能力在 DSH，状态在 Carrier。本文只比较功能，不定归属。
+
 ---
 
 ## 1. The two mental models

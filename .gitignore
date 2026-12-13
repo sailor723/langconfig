@@ -160,6 +160,7 @@ docs/system-architecture/*
 !docs/system-architecture/agents-audit.md
 !docs/system-architecture/data-taxonomy.md
 !docs/system-architecture/deepagent-vs-dsh.md
+!docs/system-architecture/dsh-carrier-boundary.md
 !docs/system-architecture/deepagents-study.md
 !docs/system-architecture/deepseek-vision-model.md
 !docs/system-architecture/multitenancy.md
