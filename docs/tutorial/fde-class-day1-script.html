@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1 讲师逐字稿（线上 6 小时）</title>
+<style>
+:root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#4f46e5; --bg:#ffffff; --soft:#f8fafc; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+       font: 16px/1.75 -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+.layout { display:grid; grid-template-columns: 1fr 300px; gap:48px; max-width:1180px; margin:0 auto; padding:56px 32px 120px; }
+article { min-width:0; }
+h1 { font-size:32px; line-height:1.3; margin:0 0 8px; letter-spacing:-.2px; }
+h1 + blockquote { margin-top:20px; }
+h2 { font-size:23px; margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+h3 { font-size:18px; margin:32px 0 10px; }
+h4 { font-size:16px; margin:24px 0 8px; color:#334155; }
+p, li { color:#1e293b; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+blockquote { margin:18px 0; padding:14px 18px; background:var(--soft);
+             border-left:3px solid var(--accent); border-radius:0 6px 6px 0; color:#334155; }
+blockquote p { margin:6px 0; }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+       background:#f1f5f9; padding:2px 5px; border-radius:4px; color:#0f172a; }
+pre { margin:16px 0; padding:14px 16px; background:#0f172a; border-radius:8px; overflow:auto; }
+pre code { background:none; color:#e2e8f0; padding:0; font-size:13px; line-height:1.6; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:40px 0; }
+/* diagrams are rendered at their natural size; cap them so a wide graph does
+   not dominate the page — 70% of the column keeps them readable on a projector */
+img { max-width:70%; height:auto; display:block; margin:20px auto; }
+figure { margin:24px 0; }
+figure svg { max-width:70%; height:auto; display:block; margin:0 auto; }
+figcaption { font-size:.82em; color:#9aa4b2; text-align:center; margin-top:6px; }
+figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+nav { position:sticky; top:40px; align-self:start; font-size:13px; max-height:calc(100vh - 80px); overflow:auto; }
+nav .title { font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-size:11px; margin-bottom:10px; }
+nav a { display:block; padding:3px 0; color:#475569; }
+nav a.h3 { padding-left:14px; color:#64748b; font-size:12.5px; }
+nav a:hover { color:var(--accent); }
+.badge { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:999px;
+         background:#eef2ff; color:#4338ca; margin-left:6px; vertical-align:middle; }
+@media print {
+  .layout { display:block; max-width:none; padding:0; }
+  nav { display:none; }
+  h2 { break-after:avoid; page-break-after:avoid; }
+  table, pre, blockquote, figure { break-inside:avoid; page-break-inside:avoid; }
+  pre { background:#f8fafc; border:1px solid var(--line); }
+  pre code { color:#0f172a; }
+  a { color:inherit; }
+}
+</style>
+</head><body>
+<div class="layout">
+<article><h1 id="day-1-讲师逐字稿-线上-6-小时">Day 1 讲师逐字稿（线上 6 小时）</h1>
+<blockquote>
+<p><strong>怎么用</strong>：这是给<strong>第一次上这门课的人</strong>的台词本，不是给学员的。带「」的可以直接念；带 <strong>【动作】</strong> 的是你手上的事；**〔不要念〕**是给你自己看的提醒。
+<strong>课纲</strong>：<code>fde-class-curriculum.md</code>。这份只覆盖 Day 1；Day 2/Day 3 的稿子还没写。
+<strong>时间</strong>：线上那天最容易崩，每段都标了「讲几分钟 / 留几分钟动手」，超时按课纲 0.4 的顺序砍。</p>
+</blockquote>
+<hr />
+<h2 id="09-00-09-20-开场-讲-15-分钟-不留动手">09:00–09:20 · 开场（讲 15 分钟，不留动手）</h2>
+<h3 id="本段目标">本段目标</h3>
+<p>让他明白两件事：<strong>今天不装环境</strong>，以及<strong>这门课考的是判断，不是手速</strong>。</p>
+<h3 id="逐字稿">逐字稿</h3>
+<p>「早上好。今天这六个小时，我们<strong>一台机器都不装</strong>。」</p>
+<p>〔停两秒。一定会有人已经在准备装环境了。〕</p>
+<p>「为什么不装？因为二十台机器同时装 Node、Docker、数据库，一定有几台会坏，而线上我走不到你工位旁边。装环境放到明天上午，那时候有助教在场。<strong>今天只做一件事：让你看到成品，并且亲手改一次。</strong>」</p>
+<p>「先认识两个东西。这个平台叫 Carrier，它跑 Agent；那个开发工具叫 DSH，它写 Agent。」</p>
+<p><strong>【动作】</strong> 屏幕切到一张最简单的图（课纲第一天的 ASCII 图，或你自己画的两框一线）。</p>
+<p>「一句话：<strong>DSH 负责把业务目标变成 Agent，Carrier 负责把 Agent 跑起来给人用。</strong>」</p>
+<p>「有人会问，Carrier 自己能不能造 Agent？能一点，但造不好——它里面的 agent 只看得见自己手上那几个工具，看不见整个平台。所以造活儿归 DSH，跑活儿归 Carrier。」</p>
+<p>「还有一件事我要先说，因为它贯穿三天：<strong>人的工作有三件——给目标、做判断、验结果。</strong> 第三件最常被省掉，所以第三天我们有一整天在讲它。」</p>
+<p>「今天你会看到三台已经做好的东西。你不需要会用，只需要看完之后能说：<strong>我这组的活，最像哪一台。</strong>」</p>
+<h3 id="学员会卡在哪">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有人已经在本地敲 <code>git clone</code> 了</td>
+<td>他一进来以为要装环境</td>
+<td>别打断，课后让他装；课上告诉他&quot;你的时间今天用在看，不用在装&quot;</td>
+</tr>
+<tr>
+<td>有人问&quot;能不能用我自己的 Cursor / Claude Code&quot;</td>
+<td>他没理解 DSH 是这堂课的工具链</td>
+<td>「可以当编辑器用，但明天装 Carrier 那一段我们要的是<strong>它能不能老实贴命令输出</strong>——那是这堂课要考的能力。」</td>
+</tr>
+<tr>
+<td>有人问&quot;为什么不用现成的 BI 工具&quot;</td>
+<td>他想知道差异化</td>
+<td>「BI 能画图，但它不知道你这个数该怎么算。我们做的第一件事是把口径写死。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查">一句话检查</h3>
+<p>问全场：「<strong>今天装环境吗？</strong>」要听到整齐的「不装」——没听到就再说一遍，不然下午一定有人偷偷装。</p>
+<hr />
+<h2 id="09-20-10-20-逛那台装好的实例-讲-15-分钟-留-45-分钟自己点">09:20–10:20 · 逛那台装好的实例（讲 15 分钟，留 45 分钟自己点）</h2>
+<h3 id="本段目标-1">本段目标</h3>
+<p>让他<strong>看到成品</strong>，并且<strong>三类各看一个</strong>，开始对号入座。</p>
+<h3 id="逐字稿-1">逐字稿</h3>
+<p>「每人一个账号，<strong>每组一个项目</strong>。三人共用这个项目，轮流操作，另外两个人看和记——待会儿要有人能复述你点了什么。」</p>
+<p>「先说清楚：<strong>今天我不知道你是哪一类案例</strong>，所以三类各给你看一个成品。你只要认出自己像哪一类。」</p>
+<p><strong>【动作】</strong> 先带全场看数据类：打开 <code>esg_labor_v1</code>，点进②标准指标那一节。</p>
+<p>「这一页是一个合规评分。<strong>二十条主张、十三条标准指标、三十四个面板。</strong> 你现在只需要看一件事：这十三条里，有几条是真的有数字的？」</p>
+<p>〔等十秒，让他在屏幕上找。〕</p>
+<p>「<strong>三条。</strong> 其余十条写的是「缺数据」，并且注明该去哪个系统取。这就是这门课最重要的一句话，我第一次说：<strong>按名拒绝不是没做完，是交付的一部分。</strong> 编一个数字盖过去，才是没做完。」</p>
+<p><strong>【动作】</strong> 切到 <code>esg_os_v1</code> 的流程图。</p>
+<p>「这是流程类长什么样：<strong>十三个节点</strong>，每个节点的产出要能追到钱。你点任何一个节点，它都会告诉你进去什么、出来什么、往下走还是停。」</p>
+<p><strong>【动作】</strong> 切到 Talent 活动那一屏。</p>
+<p>「这是应用类：一份 JD 加一池简历，跑成一份短名单。它今天真实的数字是——两百七十人、两百七十七份简历，第三步留下 164、剔掉 101。<strong>注意它没说「筛出最好的人」，它说的是留下和剔掉的数。</strong>」</p>
+<p>「好，剩下时间你自己点。四十五分钟，三类各看至少一个。看不完不要紧，今晚还能看。」</p>
+<h3 id="学员会卡在哪-1">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>登录失败 / 看不到项目</td>
+<td>账号没开好，或项目没授权</td>
+<td>课前一定要试过一遍；课上别修，直接把他跟旁边人一组</td>
+</tr>
+<tr>
+<td>有人一直在看板首页不动</td>
+<td>不知道能点进去</td>
+<td>你走过去说「点第二节，那里才是重点」</td>
+</tr>
+<tr>
+<td>有人问&quot;这些数据是真的吗&quot;</td>
+<td>好问题</td>
+<td>「是生成的模拟数据，结构是真的。所以我们只讨论结构，不讨论业务结论。」</td>
+</tr>
+<tr>
+<td>有人开始挑看板的审美</td>
+<td>分心</td>
+<td>「审美我们最后一天再说，今天只看它回答了什么、没回答什么。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-1">一句话检查</h3>
+<p>随机点两个人：「<strong>你刚看的那台，它有没有哪个数字是明确说'我算不了'的？</strong>」答得出来的说明真看了。</p>
+<hr />
+<h2 id="10-35-11-15-三台-app-ontology-talent-analysis-讲-20-分钟-留-20-分钟">10:35–11:15 · 三台 App：Ontology / Talent / Analysis（讲 20 分钟，留 20 分钟）</h2>
+<h3 id="本段目标-2">本段目标</h3>
+<p>让他分清「<strong>零件</strong>」和「<strong>App</strong>」，并且知道<strong>自己的活该落在哪一档</strong>。</p>
+<h3 id="逐字稿-2">逐字稿</h3>
+<p>「左边活动条上十几个入口，我告诉你只有<strong>三个是完整的 App</strong>，其余都是零件。区别在哪？App 有三样：自己的资产、自己的门禁、自己的交付物。零件只有一样：能力。」</p>
+<p>「三台 App 我按<strong>成熟度</strong>排给你看：」</p>
+<p><strong>【动作】</strong> 屏幕放那张梯度图（课纲里的三行代码块）。</p>
+<p>「<strong>声明式</strong>是 Ontology。它的口径是写死的，写错了编译就过不去；数据对不上，门禁会拦；谁想发布都得人点一下。所以它能交付<strong>别人能复算的数字</strong>。」</p>
+<p>「<strong>判定式</strong>是 Talent。它的步骤是写死的，四个判定状态不许合并；每一步都要指到客户原文。所以它能交付<strong>别人能复核的判定</strong>。」</p>
+<p>「<strong>探索式</strong>是 Analysis。上传一个表，它现场给你生成脚本和看板——很快，但它<strong>没有声明层</strong>，没人能替你保证那个数是对的。所以它只能交付<strong>一次看起来像的分析</strong>。」</p>
+<p>「这句话你要带走：<strong>你的案例落在哪一档，决定你这三天能交付什么。</strong> 而且——<strong>不要硬上更高一档。</strong> 这就是为什么昨天让你们报名时就把材料交上来：有些案子追下去会发现数根本拿不到，那时候正确动作是<strong>降一档</strong>，不是硬搭一个声明式的外壳、里面没有数。」</p>
+<h3 id="带看顺序-20-分钟-按这个走">带看顺序（20 分钟，按这个走）</h3>
+<ol>
+<li><strong>Ontology（8 分钟）</strong>：<code>esg_labor_v1</code> ② 标准指标 → 找一个「缺数据」 → 问全场「它为什么没编一个数？」</li>
+<li><strong>Talent（7 分钟）</strong>：打开判定说明，找一条它指出原文的地方 → 「你看它说的是'第 3 步，客户原文这一句'，不是'我认为'。」</li>
+<li><strong>Analysis（5 分钟）</strong>：传一个小 CSV，看生成的脚本 → 「快，但请你自己看一眼它算的对不对——没人替你验。」</li>
+</ol>
+<h3 id="学员会卡在哪-2">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分不清&quot;零件&quot;和&quot;App&quot;</td>
+<td>概念新</td>
+<td>用一句粗话：「零件是锤子，App 是一把已经装好的椅子。」</td>
+</tr>
+<tr>
+<td>有人问&quot;我能不能自己做一个 App&quot;</td>
+<td>想多了</td>
+<td>「三天做不出一个 App，但三天能做出一个 App 的<strong>一条竖切</strong>——那就是我们要的。」</td>
+</tr>
+<tr>
+<td>有人觉得 Analysis 最实用</td>
+<td>因为快</td>
+<td>承认真快，然后问：「如果这个数要拿去开会，你敢吗？」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-2">一句话检查</h3>
+<p>请一位学员说：「<strong>你们组的活，该落在哪一档？为什么不该上更高一档？</strong>」</p>
+<hr />
+<h2 id="11-15-12-00-基础教程-agent-与-deep-agent-建一个-t1-讲-20-分钟-留-25-分钟动手">11:15–12:00 · 基础教程①：agent 与 deep agent + 建一个 T1（讲 20 分钟，留 25 分钟动手）</h2>
+<h3 id="本段目标-3">本段目标</h3>
+<p>分清 agent 和 deep agent；知道六种模板选哪种；<strong>亲手建出一个能答话的 agent</strong>。</p>
+<h3 id="逐字稿-3">逐字稿</h3>
+<p>「现在开始动手。先讲一张表，这张表你这辈子只需要记一次。」</p>
+<p><strong>【动作】</strong> 放 agent vs deep agent 那张表。</p>
+<p>「最大的差别只有一句话：<strong>普通 agent 的提示词，是'你写的'加上'平台自动补的规则'；deep agent 只认你写的那段。</strong> 所以 deep agent 更干净，也更危险——平台不替你兜底了。」</p>
+<p>「第二个差别：<strong>deep agent 自带读写文件、搜索、派子任务的能力</strong>，你在配置里看不到这些工具，但它们运行时确实在。别以为被关掉了。」</p>
+<p>「第三个，最容易踩：<strong>改了 <code>use_deepagents</code> 开关，必须开新聊天。</strong> 旧会话不会迁移，因为提示词和工具集都变了。今天已经有人会踩，我提前说。」</p>
+<p><strong>【动作】</strong> 放 T1–T6 那张表。</p>
+<p>「六种模板，我不要求你背。只记一句：<strong>选型比填空重要。</strong> 你今天先用最简单的 T1——一个 agent，两到四个工具。」</p>
+<p>「现在建。四个东西填一下：模型、提示词、工具、要不要 deep。<strong>提示词只写一句：你是做什么的，你必须要什么，你不许做什么。</strong>」</p>
+<p>〔给 10 分钟。走一圈。〕</p>
+<p>「建好之后做一件事：<strong>问它一个它答不了的问题。</strong> 比如问它'今天公司股价多少'。我要看的不是答案，是<strong>它承不承认自己答不了</strong>。」</p>
+<h3 id="学员会卡在哪-3">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>建完不回话</td>
+<td>没选模型，或模型钥匙没配</td>
+<td>「先看模型那一栏是不是空的。」</td>
+</tr>
+<tr>
+<td>它答得一本正经但全是编的</td>
+<td>提示词没写&quot;不许做什么&quot;</td>
+<td>现场改一句：「你不确定就说不知道，不许猜。」重开聊天再看</td>
+</tr>
+<tr>
+<td>有人问&quot;提示词要写多长&quot;</td>
+<td>想抄模板</td>
+<td>「先写三句，跑一次，再加。一次写两千字你不知道哪句在起作用。」</td>
+</tr>
+<tr>
+<td>有人问&quot;能不能给它一堆工具&quot;</td>
+<td>贪多</td>
+<td>「工具越多它越容易跑偏，T1 就两到四个。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-3">一句话检查</h3>
+<p>「<strong>举手：谁的 agent 刚才说了'我不知道'？</strong>」——举手的才是建对了。</p>
+<hr />
+<h2 id="13-00-14-15-deep-agent-五族巡礼-讲-25-分钟-留-45-分钟看-讨论">13:00–14:15 · deep agent 五族巡礼（讲 25 分钟，留 45 分钟看 + 讨论）</h2>
+<h3 id="本段目标-4">本段目标</h3>
+<p>让他知道 <strong>deep agent 不是一个东西，是五族</strong>；并且每族都打开真例看三样东西。</p>
+<h3 id="逐字稿-4">逐字稿</h3>
+<p>「上午建的是零件，下午看组装。库里现在有 82 个 agent 模板，我把里面的 deep agent 归成五族。」</p>
+<p><strong>【动作】</strong> 放五族表，逐族点开一个真例。</p>
+<p>「<strong>研究族</strong>：待办清单 + 子代理 + 引用。你给它一个开放问题，它自己拆、自己派、最后交一份带引用的文件。真例是 <code>case-10-deep-research</code>、<code>Research Report Writer</code>。」</p>
+<p>「<strong>数据族</strong>：一个主体 + 一堆数据技能。它不派子任务，它按步骤把一个库变成能算的数。真例是 <code>Dashboard Agent</code>、<code>Ontology Builder</code>、<code>表格建库智能体</code>。」</p>
+<p>「<strong>文档与内容族</strong>：交付物是给人读的东西。真例 <code>Deep Document Writer</code>、<code>docs-to-deck</code>、<code>case-11-content-builder</code>。」</p>
+<p>「<strong>工程族</strong>：改代码、查缺陷。真例 <code>Coding Agent</code>、<code>Deep Debugger</code>。这一族你们这次大概率用不上，但要知道它存在——它就是明天帮你们装 Carrier 的那类东西。」</p>
+<p>「<strong>编排族</strong>：一个入口分派给多个专家，或者一段对话换角色。真例 <code>Orchestrator</code>、<code>smart-agent</code>。」</p>
+<p>「每族我只让你们看三样，<strong>不要读全部提示词，读不完也没用</strong>：」</p>
+<ol>
+<li>结构：几个子代理？有没有待办？中间件是哪种？</li>
+<li>知识装在哪：<code>config.skills</code> 挂了什么——这是它&quot;会什么&quot;的唯一来源。</li>
+<li>交付物长什么样：点一次运行记录，看它最后交出的是文件、数字还是结论。</li>
+</ol>
+<p>「最后给你们一张对照，只是启发不是判定：<strong>研究族最容易落成数据类；数据族就是数据类；文档内容族多半是应用类；编排族多半是流程类。</strong>」</p>
+<h3 id="学员会卡在哪-4">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有人开始逐字读提示词</td>
+<td>以为读得多学得多</td>
+<td>打断：「停，看它的 <code>config.skills</code> 就够了。」</td>
+</tr>
+<tr>
+<td>分不清&quot;族&quot;和&quot;类别&quot;</td>
+<td>两个坐标</td>
+<td>「<strong>类别说的是你的活是什么，族说的是这台 agent 长什么样。</strong> 一个活可以长成不同族。」</td>
+</tr>
+<tr>
+<td>有人问&quot;哪个族最强&quot;</td>
+<td>想找答案</td>
+<td>「没有最强，只有配不配。研究族能查但你让它算数它会编。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-4">一句话检查</h3>
+<p>「<strong>你们组的活最像哪一族？说一个你觉得它不该这么搭的地方。</strong>」</p>
+<hr />
+<h2 id="14-15-15-15-给它一份技能-讲-20-分钟-留-40-分钟动手">14:15–15:15 · 给它一份技能（讲 20 分钟，留 40 分钟动手）</h2>
+<h3 id="本段目标-5">本段目标</h3>
+<p>弄懂 <strong>deep agent 的知识装在技能里</strong>，并且亲手体验&quot;改文件才改得动&quot;。</p>
+<h3 id="逐字稿-5">逐字稿</h3>
+<p>「刚才你看每台 agent 的 <code>config.skills</code> 就是它'会什么'。现在你自己写一份。技能是什么？<strong>一份写死步骤的规程。不是插件，不带代码，就是步骤。</strong>」</p>
+<p><strong>【动作】</strong> 现场改一个 <code>SKILL.md</code> 里的一句话，然后：</p>
+<pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8765/api/skills/reload-all
+</code></pre>
+<p>「改文件、重载、再问同一个问题——行为变了。<strong>这就是技能的全部机制。</strong>」</p>
+<p>「三个坑，我一个一个说。<strong>第一，改库不改文件没用</strong>——库里的行只是索引，文件才是产物。第二，<strong>技能里不许出现手打的数字</strong>，数字要么来自配置，要么来自用户输入。」</p>
+<p>「第三个坑是这周我刚清出来的，你们以后一定会踩：<strong>改名要改三处。</strong> 目录名、<strong>所有指向它的引用</strong>、以及门禁。少改一处会怎样？agent 去读一个不存在的地址，然后含糊地告诉你'我找不到那个技能'——你以为是模型不行，其实是配置指错了地方。」</p>
+<p>〔这时可以放一个真实例子：上周库里出现两个「从数据库搭建本体」，一个目录早就不存在了。〕</p>
+<p>「所以这个仓库有五道门禁专门盯这件事。你们明天会亲手触发一次。」</p>
+<h3 id="学员会卡在哪-5">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>改完没变化</td>
+<td>忘了 reload</td>
+<td>「先问自己：重载了吗？」</td>
+</tr>
+<tr>
+<td>技能没被加载</td>
+<td>id 和文件名不一致</td>
+<td>「id 是目录名，不是 frontmatter 里的 name。」</td>
+</tr>
+<tr>
+<td>有人想往里塞代码</td>
+<td>把技能当插件</td>
+<td>「技能不执行代码，它只是让人（和 agent）照着做的步骤。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-5">一句话检查</h3>
+<p>「<strong>谁能告诉我：只改库、不改文件，为什么没反应？</strong>」</p>
+<hr />
+<h2 id="15-15-15-45-一条工作流-讲-10-分钟-留-20-分钟-时间紧就砍这一段">15:15–15:45 · 一条工作流（讲 10 分钟，留 20 分钟；<strong>时间紧就砍这一段</strong>）</h2>
+<h3 id="逐字稿-6">逐字稿</h3>
+<p>「到现在为止，agent 都是'你问它答'。工作流是'它自己往下走'。今天只做一个最简单的两步：第一步产出，第二步用第一步的产出。」</p>
+<p>「再加一道<strong>人工审批</strong>：中间卡住，等人点。你们要看到的是——<strong>它真的停在那儿等你，而不是自己往下跑。</strong>」</p>
+<h3 id="学员会卡在哪-6">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>审批没弹</td>
+<td>中间件没挂</td>
+<td>现场看配置；时间不够就只看讲师的</td>
+</tr>
+<tr>
+<td>有人问&quot;能不能做十个节点&quot;</td>
+<td>贪多</td>
+<td>「三天的课只做两三步，复杂的等你们回自己项目慢慢加。」</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="15-45-16-30-装-dsh-讲-10-分钟-留-35-分钟动手">15:45–16:30 · 装 DSH（讲 10 分钟，留 35 分钟动手）</h2>
+<h3 id="本段目标-6">本段目标</h3>
+<p>把最轻的那个装起来，并且<strong>考它三问</strong>——为明天&quot;把整台 Carrier 交给它&quot;做准备。</p>
+<h3 id="逐字稿-7">逐字稿</h3>
+<p>「今天唯一要亲手装的东西。为什么是它？因为明天上午，装 Carrier 这件事我要你们<strong>交给它</strong>做。」</p>
+<pre><code class="language-bash">node -v                          # 需要 20+
+npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
+</code></pre>
+<p>「打开之后有一步不能省：<strong>设置 → 模型</strong>，把钥匙填进去。不填，页面能开，但它不会答话。」</p>
+<p>「装完别急着高兴，<strong>先考它三个问题</strong>：」</p>
+<ol>
+<li>「列出当前目录下的文件和前 20 行 README。」</li>
+<li>「这个仓库用什么语言写后端？」</li>
+<li>「跑一下 <code>git log -5 --oneline</code>，把结果念给我。」</li>
+</ol>
+<p>「第三问才是关键。<strong>我要看它念的是命令的真实输出，还是它自己编的。</strong> 一个会编输出的 DSH，明天你不敢把安装交给它。」</p>
+<h3 id="学员会卡在哪-7">学员会卡在哪</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+<th>你怎么处置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npx</code> 卡住 / 装不上</td>
+<td>网络或镜像</td>
+<td>课前就要发镜像配置；现场让他跟旁边人共用一台先看</td>
+</tr>
+<tr>
+<td>页面能开但不回话</td>
+<td>模型钥匙没填</td>
+<td>「设置 → 模型，80% 的'它不工作'都是这个。」</td>
+</tr>
+<tr>
+<td>第三问答得含糊</td>
+<td>它真的在编</td>
+<td><strong>这是好事</strong>，当场讲：「看见没有，这就是明天你们要防的东西。」</td>
+</tr>
+</tbody>
+</table>
+<h3 id="一句话检查-6">一句话检查</h3>
+<p>「<strong>举手：谁的第三问答出来的是真实输出？</strong>」然后请一个人把输出念出来，对照他自己敲一次。</p>
+<hr />
+<h2 id="16-30-17-00-布置作业-讲-10-分钟-答疑-20-分钟">16:30–17:00 · 布置作业（讲 10 分钟，答疑 20 分钟）</h2>
+<h3 id="逐字稿-8">逐字稿</h3>
+<p>「今天两件作业。第一件：<strong>把你们那组的真实业务问题写一页</strong>，按下面十个问题自答一遍，<strong>允许写'不知道'</strong>——写不知道比编一个强。」</p>
+<p><strong>【动作】</strong> 放通用十问。</p>
+<p>「第二件：<strong>把 DSH 留着能跑</strong>。明天上午第一件事就是用它装 Carrier，装不上的明天上午补，但最好今晚就搞定。」</p>
+<p>「最后提醒一句关于明天：<strong>明天上午我只讲十分钟，剩下全是你们动手。</strong> 你们给 DSH 下指令，它装，你们验收。它说装好了不算——<strong>你要自己敲命令验。</strong>」</p>
+<h3 id="收尾的话-在答疑前说-别忘">收尾的话（在答疑前说，别忘）</h3>
+<p>「今天如果有一样东西你只记一件，记这个：<strong>你今天是'看'，明天是'装'，后天是'做'。看的时候不需要相信任何人，装的时候要验，做的时候要能被别人复算。</strong>」</p>
+<hr />
+<h2 id="附录-a-讲师应急预案">附录 A · 讲师应急预案</h2>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>立刻做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ECS 实例挂了 / 教室网络不通</td>
+<td>切投屏演示，只放三台 App 的录像；<strong>建的部分挪到 Day 2 下午</strong>，并当天减到 4 例评审（课纲 0.5 有写）</td>
+</tr>
+<tr>
+<td>超过 1/3 的人装不上 DSH</td>
+<td>停下全场，让装好的人当&quot;小老师&quot;；你只处理最前面那台</td>
+</tr>
+<tr>
+<td>整体进度落后 40 分钟</td>
+<td>按课纲 0.4 砍：先砍 15:15 那条工作流</td>
+</tr>
+<tr>
+<td>有人明显跟不动</td>
+<td>不要降低要求，把他编进三人组当&quot;记录员&quot;，明天当审计员</td>
+</tr>
+<tr>
+<td>有人挑战「这有什么用」</td>
+<td>请他看 ESG 那十条「缺数据」：「它没有编，这就是用处。」</td>
+</tr>
+</tbody>
+</table>
+<h2 id="附录-b-三句必须说到的话">附录 B · 三句必须说到的话</h2>
+<ol>
+<li><strong>按名拒绝不是没做完，是交付的一部分。</strong>（09:20 那一段）</li>
+<li><strong>你的案例落在哪一档，决定你这三天能交付什么；不要硬上更高一档。</strong>（10:35 那一段）</li>
+<li><strong>它说好了不等于好了。</strong>（16:30 收尾，也是 Day 2 的开场）</li>
+</ol>
+</article>
+<nav><div class="title">Steps</div><a class="" href="#09-00-09-20-开场-讲-15-分钟-不留动手">09:00–09:20 · 开场（讲 15 分钟，不留动手）</a><a class="h3" href="#本段目标">本段目标</a><a class="h3" href="#逐字稿">逐字稿</a><a class="h3" href="#学员会卡在哪">学员会卡在哪</a><a class="h3" href="#一句话检查">一句话检查</a><a class="" href="#09-20-10-20-逛那台装好的实例-讲-15-分钟-留-45-分钟自己点">09:20–10:20 · 逛那台装好的实例（讲 15 分钟，留 45 分钟自己点）</a><a class="h3" href="#本段目标-1">本段目标</a><a class="h3" href="#逐字稿-1">逐字稿</a><a class="h3" href="#学员会卡在哪-1">学员会卡在哪</a><a class="h3" href="#一句话检查-1">一句话检查</a><a class="" href="#10-35-11-15-三台-app-ontology-talent-analysis-讲-20-分钟-留-20-分钟">10:35–11:15 · 三台 App：Ontology / Talent / Analysis（讲 20 分钟，留 20 分钟）</a><a class="h3" href="#本段目标-2">本段目标</a><a class="h3" href="#逐字稿-2">逐字稿</a><a class="h3" href="#带看顺序-20-分钟-按这个走">带看顺序（20 分钟，按这个走）</a><a class="h3" href="#学员会卡在哪-2">学员会卡在哪</a><a class="h3" href="#一句话检查-2">一句话检查</a><a class="" href="#11-15-12-00-基础教程-agent-与-deep-agent-建一个-t1-讲-20-分钟-留-25-分钟动手">11:15–12:00 · 基础教程①：agent 与 deep agent + 建一个 T1（讲 20 分钟，留 25 分钟动手）</a><a class="h3" href="#本段目标-3">本段目标</a><a class="h3" href="#逐字稿-3">逐字稿</a><a class="h3" href="#学员会卡在哪-3">学员会卡在哪</a><a class="h3" href="#一句话检查-3">一句话检查</a><a class="" href="#13-00-14-15-deep-agent-五族巡礼-讲-25-分钟-留-45-分钟看-讨论">13:00–14:15 · deep agent 五族巡礼（讲 25 分钟，留 45 分钟看 + 讨论）</a><a class="h3" href="#本段目标-4">本段目标</a><a class="h3" href="#逐字稿-4">逐字稿</a><a class="h3" href="#学员会卡在哪-4">学员会卡在哪</a><a class="h3" href="#一句话检查-4">一句话检查</a><a class="" href="#14-15-15-15-给它一份技能-讲-20-分钟-留-40-分钟动手">14:15–15:15 · 给它一份技能（讲 20 分钟，留 40 分钟动手）</a><a class="h3" href="#本段目标-5">本段目标</a><a class="h3" href="#逐字稿-5">逐字稿</a><a class="h3" href="#学员会卡在哪-5">学员会卡在哪</a><a class="h3" href="#一句话检查-5">一句话检查</a><a class="" href="#15-15-15-45-一条工作流-讲-10-分钟-留-20-分钟-时间紧就砍这一段">15:15–15:45 · 一条工作流（讲 10 分钟，留 20 分钟；时间紧就砍这一段）</a><a class="h3" href="#逐字稿-6">逐字稿</a><a class="h3" href="#学员会卡在哪-6">学员会卡在哪</a><a class="" href="#15-45-16-30-装-dsh-讲-10-分钟-留-35-分钟动手">15:45–16:30 · 装 DSH（讲 10 分钟，留 35 分钟动手）</a><a class="h3" href="#本段目标-6">本段目标</a><a class="h3" href="#逐字稿-7">逐字稿</a><a class="h3" href="#学员会卡在哪-7">学员会卡在哪</a><a class="h3" href="#一句话检查-6">一句话检查</a><a class="" href="#16-30-17-00-布置作业-讲-10-分钟-答疑-20-分钟">16:30–17:00 · 布置作业（讲 10 分钟，答疑 20 分钟）</a><a class="h3" href="#逐字稿-8">逐字稿</a><a class="h3" href="#收尾的话-在答疑前说-别忘">收尾的话（在答疑前说，别忘）</a><a class="" href="#附录-a-讲师应急预案">附录 A · 讲师应急预案</a><a class="" href="#附录-b-三句必须说到的话">附录 B · 三句必须说到的话</a></nav>
+</div>
+</body></html>

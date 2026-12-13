@@ -210,6 +210,9 @@ docs/tutorial/*
 !docs/tutorial/fde-class-curriculum.md
 !docs/tutorial/fde-class-curriculum.html
 !docs/tutorial/fde-class-curriculum.pdf
+!docs/tutorial/fde-class-day1-script.md
+!docs/tutorial/fde-class-day1-script.html
+!docs/tutorial/fde-class-day1-script.pdf
 !docs/assets/
 docs/assets/*
 !docs/assets/*.dot
