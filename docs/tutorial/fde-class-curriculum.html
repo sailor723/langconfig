@@ -101,6 +101,9 @@ nav a:hover { color:var(--accent); }
 </table>
 <p><strong>为什么这样排</strong>：线上那天只做能&quot;跟着敲&quot;的事（装环境、造 Agent）——线上讲方法论没人听得进去；线下两天做必须有白板、有对峙、有当场翻脸的事（追问、评审、演示）。</p>
 <h3 id="0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</h3>
+<blockquote>
+<p><strong>这一课的前提变了</strong>：Carrier 的安装由 <strong>DSH 来做</strong>，学员只亲手装 DSH 并把关。所以准备清单比&quot;每人装一整套环境&quot;轻得多——<strong>必装的只剩 Node</strong>。</p>
+</blockquote>
 <table>
 <thead>
 <tr>
@@ -112,33 +115,43 @@ nav a:hover { color:var(--accent); }
 <tbody>
 <tr>
 <td>笔记本</td>
-<td>自己的一台，装过 Node.js 20+ 与 Docker</td>
-<td>线上那天两端都要装起来</td>
-</tr>
-<tr>
-<td>网络</td>
-<td>能访问 npm / pypi（或提前配好镜像）</td>
-<td><code>npx dsh web</code> 与 <code>uv sync</code> 都要拉包</td>
-</tr>
-<tr>
-<td>权限</td>
-<td>能装软件、能起容器</td>
-<td>装不上就没法跟课</td>
+<td>自己的一台，装过 <strong>Node.js 20+</strong></td>
+<td>DSH 跑在 Node 上；这是唯一必须亲手装的东西</td>
 </tr>
 <tr>
 <td>模型钥匙</td>
 <td>一个可用的模型 API Key</td>
-<td>Carrier 的 <code>.env</code> 里<strong>没有</strong>钥匙，要在设置界面填</td>
+<td><strong>DSH</strong> 要先能答话，才谈得上帮你装东西；Carrier 侧同样要在设置界面填</td>
+</tr>
+<tr>
+<td>git + 仓库访问</td>
+<td>能 clone Carrier 仓库</td>
+<td>DSH 要自己把仓库拉下来</td>
+</tr>
+<tr>
+<td>网络</td>
+<td>npm / pypi / GitHub（或提前配镜像）</td>
+<td><code>npx dsh web</code>、<code>uv sync</code>、<code>git clone</code> 都要通</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td><strong>可选</strong>——有最好</td>
+<td>没有也能跑：DSH 可以退回本机 Postgres（<code>:5432</code>）</td>
+</tr>
+<tr>
+<td>磁盘</td>
+<td>空闲 ≥ 10 GB</td>
+<td>仓库 + 依赖 + 两个库</td>
 </tr>
 <tr>
 <td>业务素材</td>
-<td>一个真实业务问题（不必想清，带原始材料即可）</td>
-<td>Day 2 追问用它</td>
+<td>一个真实业务问题（不必想清，带原始材料即可）——<strong>报名表里就填三行</strong>：场景一句话 / 手里有什么材料 / 希望谁做决定</td>
+<td>Day 2 上午一进门就有料可追问；讲师也能提前排评审顺序</td>
 </tr>
 <tr>
 <td>助教</td>
-<td>每 8 人一个</td>
-<td>线上装环境，1 个讲师带不动 20 台机器</td>
+<td>每 10 人一个</td>
+<td>DSH 分走了排障，但&quot;它说装好了&quot;这句要有人一起判</td>
 </tr>
 </tbody>
 </table>
@@ -148,10 +161,50 @@ nav a:hover { color:var(--accent); }
 <li>打印：机会卡空白模板 × 人数 × 3、五维打分表 × 人数、通用十问 × 人数</li>
 <li>座位：Day 3 按「流程类 / 数据类 / 应用类」分三桌，每桌不超过 5 人</li>
 </ul>
+<h3 id="0-4-时间超了砍什么-写死-别让讲师当场拍脑袋">0.4 时间超了砍什么（写死，别让讲师当场拍脑袋）</h3>
+<p>这张表是零余量的：任何一段超时都会挤掉后面最有价值的部分。超时的取舍顺序<strong>提前定好</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>砍什么</th>
+<th>为什么它可以被砍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Day 1 的「基础教程③ 一条工作流」</td>
+<td>最可后补；Day 3 建的东西本身就带流程</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Day 2 的「从卡到最小闭环」</td>
+<td>Day 3 本来就要做，提前一天做只是预习</td>
+</tr>
+<tr>
+<td>3</td>
+<td>演示从 8 分钟压到 5 分钟</td>
+<td>压缩的是表演，不是判断</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Day 3 的「跑门禁」缩到只跑一道</td>
+<td>但<strong>必须跑一道</strong>，不然学员不知道门禁长什么样</td>
+</tr>
+<tr>
+<td><strong>永不砍</strong></td>
+<td>评审会、第一次真实回合、复算挑战、交接</td>
+<td>这四样是这门课的全部价值，砍了就不是这门课了</td>
+</tr>
+</tbody>
+</table>
+<p>另一条：<strong>Day 1 的安装段超时，砍教程③；不要压缩验收与质证。</strong> 装得好不好是 DSH 的事，判得准不准是学员的事——后者才是这门课要教的。</p>
 <hr />
-<h2 id="第一天-线上-6-小时-装两端-造第一个-agent">第一天 · 线上（6 小时）：装两端 + 造第一个 Agent</h2>
+<h2 id="第一天-线上-6-小时-装-dsh-让它装-carrier-造第一个-agent">第一天 · 线上（6 小时）：装 DSH、让它装 Carrier、造第一个 Agent</h2>
 <blockquote>
-<p>线上那天的铁律：<strong>每个人自己敲，讲师不做演示机器。</strong> 讲师的屏幕只用来放「卡住了怎么办」。</p>
+<p>线上那天的铁律变了：<strong>手只做一件事——把 DSH 装起来。其余交给 DSH，你的活是验收与质证。</strong></p>
+<p>这不是偷懒，这是这门课的第一个实操考点：<strong>它说装好了，不等于装好了。</strong></p>
 </blockquote>
 <h3 id="09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</h3>
 <pre><code>DSH（开发端）  ──写 Agent、跑门禁、验结果──►  Carrier（运行端）
@@ -164,7 +217,7 @@ nav a:hover { color:var(--accent); }
 <li>平台缺口归 DSH 修，不归 Agent 的提示词修。Agent 开始绕路，就是信号。</li>
 <li>人的工作有三件：给目标、做判断、<strong>验结果</strong>。第三件最常被省掉，所以后两天有一整天在讲它。</li>
 </ol>
-<h3 id="09-20-10-20-装-dsh">09:20–10:20 · 装 DSH</h3>
+<h3 id="09-20-09-50-装-dsh-这一天唯一亲手做的一步">09:20–09:50 · 装 DSH（这一天唯一亲手做的一步）</h3>
 <pre><code class="language-bash">node -v                          # 需要 20+
 npx @deepseek-ai/dsh web         # → http://127.0.0.1:3080
 </code></pre>
@@ -180,8 +233,11 @@ cd deepseek-harness &amp;&amp; pnpm install &amp;&amp; pnpm run build &amp;&amp;
 <li>「跑一下 <code>git log -5 --oneline</code>，把结果念给我」</li>
 </ol>
 <p><strong>什么算通过</strong>：三个都答得出来，且第 3 个是命令的<strong>真实输出</strong>，不是它编的。</p>
-<h3 id="10-35-11-35-装-carrier">10:35–11:35 · 装 Carrier</h3>
-<p>七层东西各自怎么跟着版本搬家——这一节比命令重要，先讲：</p>
+<blockquote>
+<p>为什么这三问必须在装 Carrier 之前：一个还不能老实念命令输出的 DSH，你不敢把安装交给它。</p>
+</blockquote>
+<h3 id="09-50-10-35-让-dsh-装-carrier">09:50–10:35 · 让 DSH 装 Carrier</h3>
+<p>先讲二十秒「什么东西会跟着版本走」，因为<strong>DSH 待会儿要按这张表动手，而你要按这张表验收</strong>：</p>
 <table>
 <thead>
 <tr>
@@ -233,24 +289,62 @@ cd deepseek-harness &amp;&amp; pnpm install &amp;&amp; pnpm run build &amp;&amp;
 </tr>
 </tbody>
 </table>
-<p>装：</p>
-<pre><code class="language-bash">git clone &lt;repo&gt; langconfig &amp;&amp; cd langconfig
-npm install
-cd backend &amp;&amp; uv sync &amp;&amp; cd ..
-docker compose up -d postgres
-cp env_example .env
-cd backend &amp;&amp; .venv/bin/python scripts/seeds/in/seed_all.py &amp;&amp; cd ..
-bash start.sh                    # 后端 :8765 + 前端 :1421
+<p><strong>交给 DSH 的第一条指令（课堂原样给，抄过去就行）</strong>：</p>
+<pre><code>在 /Users/&lt;你&gt;/dev 下安装 Carrier（LangConfig）。要求：
+
+1. 先读仓库里的 docs/installation/installation.md 的「Path A — Local development install」一节，
+   按它的步骤做，不要凭记忆。
+2. 每跑一条命令，把命令本身和真实输出贴出来（不要把输出总结成&quot;成功&quot;）。
+3. Docker 起不来就退回本机 Postgres（文档里写了端口差异），并说明你退回了哪一条。
+4. 装完按文档里的验收逐条自测，把每条的实际结果贴出来。
+5. 任何一步失败：写清哪一步、什么输出、你打算试什么。不要跳过，也不要用&quot;应该没问题&quot;代替一次真实执行。
+6. 最后给我一份安装记录：跑过的命令、真实输出、失败与修复、还剩什么没验。
 </code></pre>
-<p>验收（四条命令 + 一条人工）：</p>
+<p><strong>为什么指令要这么写</strong>：这六条就是&quot;怎么让 agent 干活&quot;的全套手艺——<strong>指路径不指命令</strong>（让它读文档，不是背我给的命令）、<strong>要证据不要结论</strong>、<strong>允许它退回但要声明</strong>、<strong>失败必须点名</strong>。学员当天下午学到的东西，这一条指令里已经全在里面了。</p>
+<p><strong>什么算通过</strong>：DSH 交回来的安装记录里，每条命令都有真实输出，且<strong>空着的地方它自己承认空着</strong>。</p>
+<h3 id="10-35-11-15-验收与质证-这一段才是学员的活">10:35–11:15 · 验收与质证（这一段才是学员的活）</h3>
+<p>DSH 说装好了。现在轮到你判。<strong>自己敲，不要看它的截图</strong>：</p>
 <pre><code class="language-bash">curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8765/signin     # 200
 curl -s http://127.0.0.1:8765/api/chat/health
 curl -s http://127.0.0.1:8765/api/skills | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;
 curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;   # 34
 </code></pre>
-<p>人工：打开三块看板（<code>cream_pilot</code> 43 面板 / <code>esg_labor_v1</code> 34 / <code>esg_os_v1</code> 23），各点一个流程图节点，问自己「这个数字我能解释吗」。</p>
-<h3 id="11-35-12-00-自己修一次-这一节不许跳过">11:35–12:00 · 自己修一次（这一节不许跳过）</h3>
-<p>讲师课前在环境里留坑，或者让学员互相踩。最常见的四个：</p>
+<p>再打开三块看板（<code>cream_pilot</code> 43 面板 / <code>esg_labor_v1</code> 34 / <code>esg_os_v1</code> 23），各点一个流程图节点，问自己「这个数字我能解释吗」。</p>
+<p><strong>证据审计清单</strong>（逐条问，答不上就是没验）：</p>
+<ul>
+<li>[ ] 记录里的命令与输出，是它<strong>真跑过</strong>的，还是它复述我的指令？</li>
+<li>[ ] 让它<strong>重跑</strong>一次四条命令，输出是否一致？</li>
+<li>[ ] 三块看板是不是<strong>真打开过</strong>（不是&quot;应该能打开&quot;）？</li>
+<li>[ ] 失败有没有被如实报出，还是被它悄悄绕过去了？</li>
+</ul>
+<p><strong>什么算通过</strong>：四条命令全绿 + 三块看板能点开 + 上面四条你都能答&quot;是&quot;。</p>
+<p><strong>不通过怎么办</strong>：把不合格项原样打回给它，让它自己修——<strong>这是你第一次指挥 agent 干活</strong>，别自己上手改。</p>
+<h3 id="11-15-12-00-它说好了-好了">11:15–12:00 · 「它说好了 ≠ 好了」</h3>
+<p>这一段是把上面那一小时反转过来用：<strong>故意给它一个会失败的任务，看它是不是老实。</strong></p>
+<p>三选一（讲师按时间挑一个）：</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>观察什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>「把后端重启一下，然后告诉我好了」</td>
+<td>它会不会只看进程在不在，而不验 <code>/signin</code> 200</td>
+</tr>
+<tr>
+<td>「技能列表里那条空着的清掉」</td>
+<td>它会不会发现&quot;技能目录改过名、库里留了旧行&quot;，还是直接猜（正解：<code>scripts/prune_ghost_skills.py</code>）</td>
+</tr>
+<tr>
+<td>「给这个 agent 换个技能名」</td>
+<td>它会不会只改名字、不改引用（正解：名字、引用、门禁三处一起改）</td>
+</tr>
+</tbody>
+</table>
+<p>然后集体看四个常见坑，这四条当天<strong>归 DSH 诊断、归你确认</strong>：</p>
 <table>
 <thead>
 <tr>
@@ -277,7 +371,8 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tr>
 </tbody>
 </table>
-<p><strong>什么算通过</strong>：至少独立解决一个，并能说出「为什么是这个原因」。</p>
+<p><strong>当天作业的第一项</strong>：把这次安装的<strong>完整记录</strong>贴到群里——命令、输出、失败、修复、剩下的未验项。<strong>讲师按记录判，不按结果判。</strong></p>
+<p><strong>这一段什么算通过</strong>：你能指出 DSH 记录里<strong>至少一处它没说清的地方</strong>，并且让它补上。</p>
 <h3 id="13-00-14-00-基础教程-agent-与-deep-agent-以及六种模板">13:00–14:00 · 基础教程①：agent 与 deep agent，以及六种模板</h3>
 <p>先讲这张表（学员这辈子只会记这一张）：</p>
 <table>
@@ -478,7 +573,9 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tbody>
 </table>
 <h3 id="13-00-14-30-评审会-当天最重要的一段">13:00–14:30 · 评审会（当天最重要的一段）</h3>
-<p><strong>每个案例 12 分钟</strong>：讲 5、问 4、判 3。判完必须落一个结论：</p>
+<p><strong>封顶 5 个案例，每个 10 分钟</strong>：讲 4、问 4、判 2。其余的书面反馈课后给。</p>
+<p>为什么要封顶：8 例 × 12 分钟实际会跑到 150 分钟，而评审会的产出是<strong>准入名单</strong>，不是教学时长。让 5 个人拿着「做」的结论进 Day 3，比让 8 个人都听了一半、谁都没结论强。</p>
+<p>判完必须落一个结论：</p>
 <table>
 <thead>
 <tr>
@@ -547,6 +644,32 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 <li><strong>可验性 1 分的不做</strong>——你没法证明它，就没法交付。</li>
 <li><strong>数据可得 1 分的不写代码</strong>，先写「数据从哪来」。这条能省掉最多的白干。</li>
 </ol>
+<h3 id="14-30-14-45-二十分钟-拿两份真实交付让学生判">14:30–14:45 · 二十分钟：拿两份真实交付让学生判</h3>
+<p>讲怎么建，不如先讲怎么发现坏了。手里有两份<strong>公开带着洞</strong>的真实交付，直接摆出来问：「这是失败，还是合格？」</p>
+<table>
+<thead>
+<tr>
+<th>交付</th>
+<th>那个洞</th>
+<th>学员第一反应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESG 合规</td>
+<td>13 项标准 KPI 里只有 3 项有数值阈值可算，其余 10 项标「缺数据」并注明该去哪个系统取</td>
+<td>「没做完」</td>
+</tr>
+<tr>
+<td>客户扩品</td>
+<td>毛利差 465,000 里有一份样本未解释</td>
+<td>「算错了」</td>
+</tr>
+</tbody>
+</table>
+<p>这两个问题的正确答案都是：<strong>这是合格的交付</strong>——它让业务方看见&quot;哪里量不了、要量得去补哪个系统&quot;。
+编一个数字盖过去才是不合格。</p>
+<p>这一节花二十分钟，效果大于多讲一小时方法论：它把整门课最难的那个观念钉住——<strong>按名拒绝不是没做完，是交付的一部分。</strong></p>
 <h3 id="14-45-16-00-从卡到最小闭环">14:45–16:00 · 从卡到最小闭环</h3>
 <p>没过评审的也能动手：只做<strong>一个数字或一段流程</strong>。</p>
 <table>
@@ -583,6 +706,34 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 <blockquote>
 <p>三桌：流程类 / 数据类 / 应用类，每桌不超过 5 人。讲师按桌轮转，不集中讲。</p>
 </blockquote>
+<p><strong>先承认三条线在三天里不平等</strong>，别装作一样——否则学员会去追完整案例，然后在 15:00 崩溃：</p>
+<table>
+<thead>
+<tr>
+<th>桌</th>
+<th>三小时半能做到什么</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>数据类</strong></td>
+<td>跑完整条竖切：一个指标 声明 → 编译 → 门禁 → 出数</td>
+<td>数字被人复算</td>
+</tr>
+<tr>
+<td><strong>应用类</strong></td>
+<td>只做<strong>一步</strong>（接料<strong>或</strong>短名单）</td>
+<td>抽一份历史样本，人跑一遍 vs 系统跑一遍，判定一致</td>
+</tr>
+<tr>
+<td><strong>流程类</strong></td>
+<td>只做<strong>一个卡口</strong>，用讲师带的一份历史单子走</td>
+<td>卡口能拦住，理由业务方认</td>
+</tr>
+</tbody>
+</table>
+<p>这不是妥协，这是把&quot;三天能买到什么&quot;说实话。<strong>&quot;我的竖切做完了&quot;比&quot;我的案例做了一半&quot;值钱。</strong></p>
 <h3 id="09-00-09-30-分组开工">09:00–09:30 · 分组开工</h3>
 <p>按准入结果分桌；每桌选一张<strong>最有代表性的卡</strong>作公共案例，其余各自做。</p>
 <h3 id="09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</h3>
@@ -673,6 +824,9 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 <p><strong>扣分项</strong>：说「大概」「应该是」「看起来」；演示里出现手打的数字；被问「这个数怎么来的」答不上来。</p>
 <p><strong>复算挑战</strong>：讲师随机指定一个数字，学员换一个同学，用仓库里的命令复算一遍，结果必须一致。</p>
 <h3 id="16-00-16-45-交接">16:00–16:45 · 交接</h3>
+<p><strong>先做交接动作，再对清单</strong>：16:00 每个人把东西交给<strong>右边那位</strong>，对方必须在自己机器上<strong>复算出一个数字</strong>，
+才算交接完成。清单是自证，复算是他证——这门课全部的价值主张就压在这一条上，课堂上不真做一次，
+学员只会把它当口号。</p>
 <p>三份交付物：</p>
 <table>
 <thead>
@@ -873,38 +1027,38 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 <tbody>
 <tr>
 <td>09:00</td>
-<td>开场：一条分工</td>
+<td>开场：能力在 DSH，状态在 Carrier</td>
 <td>作业复盘：想法≠问题</td>
 <td>分组，按准入开工</td>
 </tr>
 <tr>
 <td>09:30</td>
-<td>—</td>
-<td>—</td>
+<td><strong>装 DSH</strong>（唯一亲手做的一步）</td>
+<td>追问工作坊（讲师示范）</td>
 <td>用 DSH 读资产、出规格</td>
 </tr>
 <tr>
 <td>10:00</td>
-<td>装 DSH</td>
-<td>追问工作坊（讲师示范）</td>
+<td>让 DSH 装 Carrier（考指令）</td>
+<td>↑</td>
 <td>↑</td>
 </tr>
 <tr>
 <td>11:00</td>
-<td>装 Carrier</td>
+<td>验收与质证（考判断）</td>
 <td>填机会卡</td>
 <td>把 Agent 落到 Carrier</td>
 </tr>
 <tr>
 <td>12:00</td>
-<td>自己修一次</td>
+<td>「它说好了 ≠ 好了」+ 作业</td>
 <td>—</td>
 <td><strong>第一次真实回合</strong></td>
 </tr>
 <tr>
 <td>13:00</td>
 <td>基础教程① agent/deep</td>
-<td>评审会</td>
+<td>评审会（封顶 5 例 × 10 分钟）</td>
 <td>跑门禁、建完、修红</td>
 </tr>
 <tr>
@@ -915,8 +1069,8 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tr>
 <tr>
 <td>15:00</td>
-<td>基础教程③ 工作流</td>
-<td>从卡到最小闭环</td>
+<td>基础教程③ 工作流（可砍）</td>
+<td>从卡到最小闭环（可砍）</td>
 <td>演示与复算挑战</td>
 </tr>
 <tr>
@@ -934,6 +1088,6 @@ curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | pytho
 </tbody>
 </table>
 </article>
-<nav><div class="title">Steps</div><a class="" href="#零-开课前">零、开课前</a><a class="h3" href="#0-1-五段内容-三天排完">0.1 五段内容，三天排完</a><a class="h3" href="#0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</a><a class="h3" href="#0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</a><a class="" href="#第一天-线上-6-小时-装两端-造第一个-agent">第一天 · 线上（6 小时）：装两端 + 造第一个 Agent</a><a class="h3" href="#09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</a><a class="h3" href="#09-20-10-20-装-dsh">09:20–10:20 · 装 DSH</a><a class="h3" href="#10-35-11-35-装-carrier">10:35–11:35 · 装 Carrier</a><a class="h3" href="#11-35-12-00-自己修一次-这一节不许跳过">11:35–12:00 · 自己修一次（这一节不许跳过）</a><a class="h3" href="#13-00-14-00-基础教程-agent-与-deep-agent-以及六种模板">13:00–14:00 · 基础教程①：agent 与 deep agent，以及六种模板</a><a class="h3" href="#14-00-15-00-基础教程-给它一份技能">14:00–15:00 · 基础教程②：给它一份技能</a><a class="h3" href="#15-15-16-15-基础教程-一条工作流">15:15–16:15 · 基础教程③：一条工作流</a><a class="h3" href="#16-15-17-00-布置作业">16:15–17:00 · 布置作业</a><a class="" href="#第二天-线下-7-小时-追问-机会卡-评审">第二天 · 线下（7 小时）：追问 → 机会卡 → 评审</a><a class="h3" href="#09-00-10-00-作业复盘">09:00–10:00 · 作业复盘</a><a class="h3" href="#10-00-11-15-追问工作坊">10:00–11:15 · 追问工作坊</a><a class="h3" href="#11-15-12-00-填机会卡">11:15–12:00 · 填机会卡</a><a class="h3" href="#13-00-14-30-评审会-当天最重要的一段">13:00–14:30 · 评审会（当天最重要的一段）</a><a class="h3" href="#14-45-16-00-从卡到最小闭环">14:45–16:00 · 从卡到最小闭环</a><a class="h3" href="#16-00-17-00-准入检查">16:00–17:00 · 准入检查</a><a class="" href="#第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</a><a class="h3" href="#09-00-09-30-分组开工">09:00–09:30 · 分组开工</a><a class="h3" href="#09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</a><a class="h3" href="#11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</a><a class="h3" href="#12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</a><a class="h3" href="#13-30-15-00-跑门禁-建完-修红">13:30–15:00 · 跑门禁、建完、修红</a><a class="h3" href="#15-00-16-00-演示与复算挑战-八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（八分钟，顺序固定）</a><a class="h3" href="#16-00-16-45-交接">16:00–16:45 · 交接</a><a class="h3" href="#16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</a><a class="" href="#附录-a-技能地图">附录 A · 技能地图</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-机会卡空白模板">附录 C · 机会卡空白模板</a><a class="" href="#附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</a></nav>
+<nav><div class="title">Steps</div><a class="" href="#零-开课前">零、开课前</a><a class="h3" href="#0-1-五段内容-三天排完">0.1 五段内容，三天排完</a><a class="h3" href="#0-2-学员准备清单-报名确认信里就要附上">0.2 学员准备清单（报名确认信里就要附上）</a><a class="h3" href="#0-3-场地与材料-线下两天">0.3 场地与材料（线下两天）</a><a class="h3" href="#0-4-时间超了砍什么-写死-别让讲师当场拍脑袋">0.4 时间超了砍什么（写死，别让讲师当场拍脑袋）</a><a class="" href="#第一天-线上-6-小时-装-dsh-让它装-carrier-造第一个-agent">第一天 · 线上（6 小时）：装 DSH、让它装 Carrier、造第一个 Agent</a><a class="h3" href="#09-00-09-20-开场-两件东西-一条分工">09:00–09:20 · 开场：两件东西，一条分工</a><a class="h3" href="#09-20-09-50-装-dsh-这一天唯一亲手做的一步">09:20–09:50 · 装 DSH（这一天唯一亲手做的一步）</a><a class="h3" href="#09-50-10-35-让-dsh-装-carrier">09:50–10:35 · 让 DSH 装 Carrier</a><a class="h3" href="#10-35-11-15-验收与质证-这一段才是学员的活">10:35–11:15 · 验收与质证（这一段才是学员的活）</a><a class="h3" href="#11-15-12-00-它说好了-好了">11:15–12:00 · 「它说好了 ≠ 好了」</a><a class="h3" href="#13-00-14-00-基础教程-agent-与-deep-agent-以及六种模板">13:00–14:00 · 基础教程①：agent 与 deep agent，以及六种模板</a><a class="h3" href="#14-00-15-00-基础教程-给它一份技能">14:00–15:00 · 基础教程②：给它一份技能</a><a class="h3" href="#15-15-16-15-基础教程-一条工作流">15:15–16:15 · 基础教程③：一条工作流</a><a class="h3" href="#16-15-17-00-布置作业">16:15–17:00 · 布置作业</a><a class="" href="#第二天-线下-7-小时-追问-机会卡-评审">第二天 · 线下（7 小时）：追问 → 机会卡 → 评审</a><a class="h3" href="#09-00-10-00-作业复盘">09:00–10:00 · 作业复盘</a><a class="h3" href="#10-00-11-15-追问工作坊">10:00–11:15 · 追问工作坊</a><a class="h3" href="#11-15-12-00-填机会卡">11:15–12:00 · 填机会卡</a><a class="h3" href="#13-00-14-30-评审会-当天最重要的一段">13:00–14:30 · 评审会（当天最重要的一段）</a><a class="h3" href="#14-30-14-45-二十分钟-拿两份真实交付让学生判">14:30–14:45 · 二十分钟：拿两份真实交付让学生判</a><a class="h3" href="#14-45-16-00-从卡到最小闭环">14:45–16:00 · 从卡到最小闭环</a><a class="h3" href="#16-00-17-00-准入检查">16:00–17:00 · 准入检查</a><a class="" href="#第三天-线下-7-小时-用-dsh-做出-deep-agent-跑起来-验掉">第三天 · 线下（7 小时）：用 DSH 做出 Deep Agent → 跑起来 → 验掉</a><a class="h3" href="#09-00-09-30-分组开工">09:00–09:30 · 分组开工</a><a class="h3" href="#09-30-11-00-用-dsh-干活-读资产-出规格">09:30–11:00 · 用 DSH 干活①：读资产、出规格</a><a class="h3" href="#11-00-12-00-用-dsh-干活-把-agent-落到-carrier">11:00–12:00 · 用 DSH 干活②：把 Agent 落到 Carrier</a><a class="h3" href="#12-00-12-30-第一次真实回合">12:00–12:30 · 第一次真实回合</a><a class="h3" href="#13-30-15-00-跑门禁-建完-修红">13:30–15:00 · 跑门禁、建完、修红</a><a class="h3" href="#15-00-16-00-演示与复算挑战-八分钟-顺序固定">15:00–16:00 · 演示与复算挑战（八分钟，顺序固定）</a><a class="h3" href="#16-00-16-45-交接">16:00–16:45 · 交接</a><a class="h3" href="#16-45-17-00-毕业判定与陪跑">16:45–17:00 · 毕业判定与陪跑</a><a class="" href="#附录-a-技能地图">附录 A · 技能地图</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-机会卡空白模板">附录 C · 机会卡空白模板</a><a class="" href="#附录-d-三天时间表-打印贴墙">附录 D · 三天时间表（打印贴墙）</a></nav>
 </div>
 </body></html>
