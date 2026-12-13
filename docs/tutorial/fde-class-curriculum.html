@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE 认证课：从装一台机器到一个能交付的 Agent</title>
+<style>
+:root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#4f46e5; --bg:#ffffff; --soft:#f8fafc; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+       font: 16px/1.75 -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+.layout { display:grid; grid-template-columns: 1fr 300px; gap:48px; max-width:1180px; margin:0 auto; padding:56px 32px 120px; }
+article { min-width:0; }
+h1 { font-size:32px; line-height:1.3; margin:0 0 8px; letter-spacing:-.2px; }
+h1 + blockquote { margin-top:20px; }
+h2 { font-size:23px; margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+h3 { font-size:18px; margin:32px 0 10px; }
+h4 { font-size:16px; margin:24px 0 8px; color:#334155; }
+p, li { color:#1e293b; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+blockquote { margin:18px 0; padding:14px 18px; background:var(--soft);
+             border-left:3px solid var(--accent); border-radius:0 6px 6px 0; color:#334155; }
+blockquote p { margin:6px 0; }
+code { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+       background:#f1f5f9; padding:2px 5px; border-radius:4px; color:#0f172a; }
+pre { margin:16px 0; padding:14px 16px; background:#0f172a; border-radius:8px; overflow:auto; }
+pre code { background:none; color:#e2e8f0; padding:0; font-size:13px; line-height:1.6; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:40px 0; }
+/* diagrams are rendered at their natural size; cap them so a wide graph does
+   not dominate the page — 70% of the column keeps them readable on a projector */
+img { max-width:70%; height:auto; display:block; margin:20px auto; }
+figure { margin:24px 0; }
+figure svg { max-width:70%; height:auto; display:block; margin:0 auto; }
+figcaption { font-size:.82em; color:#9aa4b2; text-align:center; margin-top:6px; }
+figcaption { font-size:13px; color:var(--muted); margin-top:8px; }
+nav { position:sticky; top:40px; align-self:start; font-size:13px; max-height:calc(100vh - 80px); overflow:auto; }
+nav .title { font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-size:11px; margin-bottom:10px; }
+nav a { display:block; padding:3px 0; color:#475569; }
+nav a.h3 { padding-left:14px; color:#64748b; font-size:12.5px; }
+nav a:hover { color:var(--accent); }
+.badge { display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:999px;
+         background:#eef2ff; color:#4338ca; margin-left:6px; vertical-align:middle; }
+@media print {
+  .layout { display:block; max-width:none; padding:0; }
+  nav { display:none; }
+  h2 { break-after:avoid; page-break-after:avoid; }
+  table, pre, blockquote, figure { break-inside:avoid; page-break-inside:avoid; }
+  pre { background:#f8fafc; border:1px solid var(--line); }
+  pre code { color:#0f172a; }
+  a { color:inherit; }
+}
+</style>
+</head><body>
+<div class="layout">
+<article><h1 id="fde-认证课-从装一台机器到一个能交付的-agent">FDE 认证课：从装一台机器到一个能交付的 Agent</h1>
+<blockquote>
+<p><strong>这份文档是什么</strong>：Carrier（<code>langconfig</code>）上的 FDE 完整训练流程。六个模块、三天课、两周陪跑，每个模块都写着「什么算通过」。
+<strong>配套阅读</strong>：<code>dsh-carrier-fde-guide.md</code> 是总纲（为什么是这两件东西、方法论地基）；本文是<strong>怎么练</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="零-先把话说清">零、先把话说清</h2>
+<h3 id="0-1-这门课的毕业标准">0.1 这门课的毕业标准</h3>
+<p>不是&quot;听过&quot;，是三件东西同时成立：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>毕业标准</th>
+<th>怎么证明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>能在自己的机器上装起来并跑通</td>
+<td>一条 <code>bash start.sh</code> 之后，<code>/signin</code> 打得开、三块看板出数</td>
+</tr>
+<tr>
+<td>2</td>
+<td>能把一个模糊业务说法追问到可交付</td>
+<td>交出一张填满的机会卡，评审会通过</td>
+</tr>
+<tr>
+<td>3</td>
+<td>能独立交付一条业务线</td>
+<td>从机会卡到 Agent 上线，数字能被别人复算一遍</td>
+</tr>
+</tbody>
+</table>
+<h3 id="0-2-课程地图">0.2 课程地图</h3>
+<pre><code>模块 A  装机器            ── 半天 · 一个人能跑起来
+模块 B  追问出案例        ── 半天 · 把&quot;我想用 AI&quot;变成一句话业务问题
+模块 C  机会卡与评审会     ── 半天 · 决定做不做、做哪一类、做多大
+模块 D  三条业务线的建法   ── 一天 · 流程 / 数据 / 应用，各一条打通
+模块 E  验收、演示、交接   ── 半天 · 让别人能自己跑
+模块 F  两周陪跑           ── 从&quot;我做的&quot;到&quot;业务在用的&quot;
+</code></pre>
+<p><strong>模块 A→C 是&quot;想清楚&quot;，D 是&quot;做出来&quot;，E→F 是&quot;交得掉&quot;。</strong> 顺序不能换：先想清楚的课，省掉后面三轮返工。</p>
+<h3 id="0-3-教的人要注意">0.3 教的人要注意</h3>
+<table>
+<thead>
+<tr>
+<th>教什么</th>
+<th>不要教什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>业务问题怎么问、验收怎么定</td>
+<td>引擎内部实现</td>
+</tr>
+<tr>
+<td>声明写什么、门禁卡在哪</td>
+<td>编译器怎么生成 SQL</td>
+</tr>
+<tr>
+<td>三类活各自的最小闭环</td>
+<td>平台支持的全部可能性</td>
+</tr>
+</tbody>
+</table>
+<p>学员里一半业务出身、一半 IT 出身。<strong>任何一节里同时出现&quot;业务上这是什么决定&quot;和&quot;技术上靠什么保证&quot;，才算讲完。</strong></p>
+<hr />
+<h2 id="模块-a-装一台机器">模块 A · 装一台机器</h2>
+<h3 id="目标">目标</h3>
+<p>半天之内，每个学员在自己机器上跑起来一台，并且<strong>知道怎么再装第二台</strong>。</p>
+<h3 id="a-1-先讲一个概念-什么东西会跟着版本走">A.1 先讲一个概念：什么东西会跟着版本走</h3>
+<p>这一节比命令重要。Carrier 换机器时，七样东西各有各的走法：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>怎么搬</th>
+<th>要注意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>代码</td>
+<td><code>git clone</code> / <code>git pull</code></td>
+<td>技能目录 <code>backend/skills/**</code> 是跟踪的</td>
+</tr>
+<tr>
+<td>库表结构</td>
+<td><code>alembic upgrade head</code></td>
+<td>新库盖章到 head，老库要做真升级</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td><code>seeds/in/deep_agents_merge.sql</code></td>
+<td><strong>只增不减</strong>：只插不在的名字</td>
+</tr>
+<tr>
+<td>工具</td>
+<td><code>custom_tools_merge.sql</code> + <code>seed_builtin_tools.py</code></td>
+<td>按 <code>tool_id</code> 取并集，已有的行不覆盖</td>
+</tr>
+<tr>
+<td>模型</td>
+<td><code>models_seed.csv</code> + <code>upsert_model.py</code></td>
+<td>光有 CSV 没有视觉模型</td>
+</tr>
+<tr>
+<td>技能</td>
+<td>文件系统 → 库同步</td>
+<td><strong>文件就是产物</strong>，改文件才改得动技能</td>
+</tr>
+<tr>
+<td>设置</td>
+<td><code>settings_seed.json</code> 三方合并</td>
+<td>只并团队值，你改过的本地值不会被覆盖</td>
+</tr>
+<tr>
+<td><strong>凭据</strong></td>
+<td><strong>永不</strong></td>
+<td>导出时按 schema 把所有 <code>role=&quot;secret&quot;</code> 字段剥掉，并在文件里列出剥了什么</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>讲这一节时的原话可以是：「装一台机器不难，难的是三个月后另一台机器为什么和你不一样。这张表就是答案。」</p>
+</blockquote>
+<h3 id="a-2-path-a-本机开发装-学员这条">A.2 Path A · 本机开发装（学员这条）</h3>
+<pre><code class="language-bash">git clone &lt;repo&gt; langconfig &amp;&amp; cd langconfig
+npm install
+cd backend &amp;&amp; uv sync &amp;&amp; cd ..          # 建 backend/.venv，Python 3.13
+docker compose up -d postgres            # pgvector/pg16，宿主端口 = POSTGRES_PORT
+cp env_example .env                      # 只有基础设施：库、端口、工作区、追踪
+cd backend &amp;&amp; .venv/bin/python scripts/seeds/in/seed_all.py &amp;&amp; cd ..
+bash start.sh                            # Postgres + 后端 :8765 + 前端 :1421
+</code></pre>
+<p><strong>必讲的一条</strong>：<code>.env</code> 里<strong>没有</strong>模型钥匙。钥匙在设置界面里输入、加密存库。种子里恢复模型目录和 Agent，但<strong>不恢复任何凭据</strong>——所以第一次打开必须走配置向导，否则 Agent 答不了话。</p>
+<h3 id="a-3-path-b-团队包-ecs-装-知道有这回事即可">A.3 Path B · 团队包 / ECS 装（知道有这回事即可）</h3>
+<ul>
+<li><strong>团队 zip</strong>：给没有 git 的机器，解压 + 恢复团队基线库。</li>
+<li><strong>阿里云 ECS</strong>：国内网络走这条，Caddy 反代 + sslip.io 域名 + 局域网门禁。</li>
+<li>学员只需要记住：<strong>同一份代码，三种落地方式；换机器时按 A.1 那张表搬。</strong></li>
+</ul>
+<h3 id="a-4-什么算通过">A.4 什么算通过</h3>
+<p>一条命令装完之后，逐个敲：</p>
+<pre><code class="language-bash">curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8765/signin        # 200
+curl -s http://127.0.0.1:8765/api/chat/health                                # 健康
+curl -s http://127.0.0.1:8765/api/skills | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;   # 121（数量随版本）
+curl -s http://127.0.0.1:8765/api/ontology/esg_labor_v1/dashboard/panels | python3 -c &quot;import json,sys;print(len(json.load(sys.stdin)))&quot;  # 34
+cd backend &amp;&amp; .venv/bin/python -m pytest -q --ignore=tests/test_neo4j_document_enrichment.py --ignore=tests/test_pageindex_full_content_loader.py
+</code></pre>
+<p><strong>再加一条人工的</strong>：打开三块看板（<code>cream_pilot</code> 43 面板 / <code>esg_labor_v1</code> 34 / <code>esg_os_v1</code> 23），各点一个流程图节点，问自己&quot;这个数字我能解释吗&quot;。</p>
+<h3 id="a-5-常见失败">A.5 常见失败</h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>真实原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后端起来但 Agent 不答话</td>
+<td>没配模型钥匙（<code>.env</code> 里没有，去设置界面）</td>
+</tr>
+<tr>
+<td>技能列表 121 条里有一条点开是空的</td>
+<td>技能目录被改过名，库里留了旧行（<code>scripts/prune_ghost_skills.py</code>）</td>
+</tr>
+<tr>
+<td>看板 404</td>
+<td>前端没 <code>npm run build</code>，或后端没重启</td>
+</tr>
+<tr>
+<td>端口占着</td>
+<td>先 <code>lsof -nP -iTCP:8765 -sTCP:LISTEN</code> 看是谁</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="模块-b-追问出业务案例">模块 B · 追问出业务案例</h2>
+<h3 id="目标-1">目标</h3>
+<p>把「我们想用 AI 做点事」变成<strong>一句话业务问题</strong>，并且这句话任何人都能拿去判断对错。</p>
+<h3 id="b-1-为什么必须追问">B.1 为什么必须追问</h3>
+<p>因为下一步要花几天时间。定义没定的东西，做出来的结果一定&quot;看起来对&quot;。</p>
+<p><strong>规矩</strong>：追问不结束，不许动手建。追问结束的标志是——<strong>没有默默假设了</strong>。</p>
+<h3 id="b-2-怎么追问-这套方法平台里就有">B.2 怎么追问（这套方法平台里就有）</h3>
+<p>用「追问到底」的方式：<strong>分轮次提编号问题，每题附一个推荐答案</strong>，你只需要回答&quot;同意/改成这个/为什么不对&quot;。</p>
+<ul>
+<li>为什么每题要给推荐答案：让业务方从&quot;填空题&quot;变成&quot;判断题&quot;，一次能答二十题。</li>
+<li>什么时候停：<strong>前沿清空</strong>——再问下去也问不出新信息了。</li>
+</ul>
+<p>平台里对应的技能（模块 D 会用到）：<code>grilling</code>（追问计划/设计/指标）、<code>grill-me</code>（一场不留情面的访谈）、<code>loop-me</code>（就一个工作流盘问出规格）、<code>to-questionnaire</code>（把答不完的事变成给业务方填的问卷）。</p>
+<h3 id="b-3-通用十问-每个案例都要过">B.3 通用十问（每个案例都要过）</h3>
+<ol>
+<li>这个决定<strong>谁</strong>做？他现在靠什么做？</li>
+<li>做错一次的代价是什么？（钱、时间、风险、信任）</li>
+<li><strong>哪个数字</strong>会因为这件事改变？现在是多少，改变后是多少算成功？</li>
+<li>这个数字现在<strong>怎么算出来的</strong>？谁在算？</li>
+<li>数据在哪？谁掌着？拿到要多久？</li>
+<li>有没有&quot;数据根本不存在&quot;的部分？那部分谁来补？</li>
+<li>这件事<strong>多久做一次</strong>？（一次性 vs 每天）</li>
+<li>现在这件事花多少人多少时间？换掉之后人做什么？</li>
+<li>失败了怎么办？谁会发现？怎么回滚？</li>
+<li>如果只能做一个最小的版本，<strong>先做哪一块</strong>？</li>
+</ol>
+<h3 id="b-4-三类案例各自多问什么">B.4 三类案例各自多问什么</h3>
+<p><strong>流程类（guideline / process / workflow）</strong></p>
+<ul>
+<li>这套流程现在写成文字了吗？在哪？</li>
+<li>有几步？每步的<strong>输入和输出</strong>分别是什么？</li>
+<li>哪些步是&quot;人必须签字&quot;的？签的是什么？</li>
+<li>现在有几步是合并着走的？（合并=将来最容易出争议的地方）</li>
+<li>例外怎么处理？谁批准例外？</li>
+</ul>
+<p><strong>数据类（data agent）</strong></p>
+<ul>
+<li>有多少张表 / 多少个视图？谁是 DBA？</li>
+<li><strong>每个指标的定义有唯一版本吗？</strong>（没有的话，先建定义，不要建看板）</li>
+<li>哪些指标有阈值可算，哪些&quot;缺数据&quot;？缺的该从哪个系统取？</li>
+<li>数据多久更新一次？迟到怎么办？</li>
+<li>口径变了，谁通知？</li>
+</ul>
+<p><strong>应用类（application，例如 talent）</strong></p>
+<ul>
+<li>现在这活是谁在做？他们的一天长什么样？</li>
+<li>判断是&quot;人做决定&quot;还是&quot;人复核系统&quot;？</li>
+<li>判定有几种状态？（<strong>不同状态不许合并</strong>）</li>
+<li>敏感数据有哪些？谁能看？</li>
+<li>上线后谁维护？出问题找谁？</li>
+</ul>
+<h3 id="b-5-什么算通过">B.5 什么算通过</h3>
+<p>交出一份<strong>追问记录</strong>，包含：</p>
+<ul>
+<li>每个问题和他给的答案（含&quot;不知道，我去问&quot;）</li>
+<li><strong>标出的假设清单</strong>：哪些是他说&quot;应该吧&quot;的，必须列出来</li>
+<li>一句话业务问题</li>
+</ul>
+<p>最后这句话必须能被陌生人读懂，例如：</p>
+<blockquote>
+<p><strong>合格</strong>：「烘焙稀奶油扩品试点，20 家客户，六个月内能不能把复购转化率从 X 提到 Y——这个决定下一轮铺货给谁。」</p>
+<p><strong>不合格</strong>：「想做个数据看板看看销售。」</p>
+</blockquote>
+<h3 id="b-6-常见失败">B.6 常见失败</h3>
+<ul>
+<li><strong>问了三个问题就开始建</strong>：你以为的&quot;显然&quot;是他没说的假设。</li>
+<li><strong>只问业务不问数据</strong>：一半的案例死在&quot;数据拿不到&quot;。</li>
+<li><strong>把用户的话直接抄进需求</strong>：他的话是线索，不是定义。</li>
+</ul>
+<hr />
+<h2 id="模块-c-机会卡与评审会">模块 C · 机会卡与评审会</h2>
+<blockquote>
+<p><strong>这一节是新东西</strong>：仓库里没有&quot;机会卡&quot;这个概念（我确认过 <code>docs/</code> 与 <code>work/</code> 里没有）。下面这张卡是按平台实际要求倒推设计的，用之前请当工作稿。</p>
+</blockquote>
+<h3 id="c-1-机会卡-一页-正反两面">C.1 机会卡（一页，正反两面）</h3>
+<p><strong>正面 —— 业务方看得懂的</strong></p>
+<table>
+<thead>
+<tr>
+<th>栏目</th>
+<th>填什么</th>
+<th>反例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一句话问题</td>
+<td>从模块 B 出来那句话</td>
+<td>「提升数据能力」</td>
+</tr>
+<tr>
+<td>谁做决定</td>
+<td>岗位，不是部门</td>
+<td>「业务」</td>
+</tr>
+<tr>
+<td>现在怎么解决</td>
+<td>现状动作 + 花多少人力时间</td>
+<td>「靠经验」</td>
+</tr>
+<tr>
+<td>换成什么动作</td>
+<td>人从&quot;算什么&quot;变成&quot;看什么、判什么&quot;</td>
+<td>「自动化」</td>
+</tr>
+<tr>
+<td>交付形态</td>
+<td>流程类 / 数据类 / 应用类</td>
+<td>「什么都想要」</td>
+</tr>
+<tr>
+<td>小样本</td>
+<td>具体到数量和范围</td>
+<td>「先做个 demo」</td>
+</tr>
+</tbody>
+</table>
+<p><strong>背面 —— 交付方看得懂的</strong></p>
+<table>
+<thead>
+<tr>
+<th>栏目</th>
+<th>填什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>决策与数字</td>
+<td>哪个数会变；现在多少；目标多少；<strong>怎么算的</strong></td>
+</tr>
+<tr>
+<td>数据三类</td>
+<td>有 / 没有但拿得到（谁给、几天）/ 根本不存在（谁来补）</td>
+</tr>
+<tr>
+<td>验收证据</td>
+<td>演示什么；哪个数字要能被<strong>别人独立复算</strong></td>
+</tr>
+<tr>
+<td>门禁清单</td>
+<td>这个案例要过哪几道自动检查</td>
+</tr>
+<tr>
+<td>风险与止损</td>
+<td>什么情况下砍掉，砍的判据是什么</td>
+</tr>
+<tr>
+<td>签字</td>
+<td>业务方 + 交付方，各一个名字</td>
+</tr>
+</tbody>
+</table>
+<h3 id="c-2-评审会怎么开-半天-一次过五个案例">C.2 评审会怎么开（半天，一次过五个案例）</h3>
+<p>每个案例 <strong>15 分钟</strong>：讲 7 分钟、问 5 分钟、判 3 分钟。判完必须落一个结论，三选一：</p>
+<table>
+<thead>
+<tr>
+<th>结论</th>
+<th>意思</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>做</strong></td>
+<td>五维都过线</td>
+<td>进模块 D</td>
+</tr>
+<tr>
+<td><strong>换角度</strong></td>
+<td>有价值但切口不对</td>
+<td>重填机会卡，下周再审</td>
+</tr>
+<tr>
+<td><strong>不做</strong></td>
+<td>数据拿不到 / 没有决策 / 没人用</td>
+<td>写清为什么，存档</td>
+</tr>
+</tbody>
+</table>
+<h3 id="c-3-五维打分-1-5-分-全-3-分以上才-做">C.3 五维打分（1–5 分，全 3 分以上才「做」）</h3>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>3 分是什么样</th>
+<th>1 分是什么样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>决策价值</strong></td>
+<td>有个具体的决定会因此改变</td>
+<td>「了解一下情况」</td>
+</tr>
+<tr>
+<td><strong>数据可得</strong></td>
+<td>主数据有，缺的部分知道去哪要</td>
+<td>「可能需要接一下 ERP」</td>
+</tr>
+<tr>
+<td><strong>可验性</strong></td>
+<td>核心数字能被人独立复算</td>
+<td>「看效果吧」</td>
+</tr>
+<tr>
+<td><strong>规模可控</strong></td>
+<td>小样本能明确到数量</td>
+<td>「先把全公司跑起来」</td>
+</tr>
+<tr>
+<td><strong>复用性</strong></td>
+<td>第二个客户/场景能直接改</td>
+<td>一次性定制</td>
+</tr>
+</tbody>
+</table>
+<p><strong>两条硬规矩</strong>：</p>
+<ol>
+<li><strong>可验性 1 分的案例，不做。</strong> 你没法证明它对，也就没法交付。</li>
+<li><strong>数据可得 1 分的案例，不写代码，先写&quot;数据从哪来&quot;。</strong> 这一条能省掉最多的白干。</li>
+</ol>
+<h3 id="c-4-什么算通过">C.4 什么算通过</h3>
+<p>五个案例过评审会，至少两个判「做」，且<strong>每一个「做」的案例背面六栏都填满</strong>（空一格就是没想清楚）。</p>
+<hr />
+<h2 id="模块-d-三条业务线怎么建">模块 D · 三条业务线怎么建</h2>
+<blockquote>
+<p>三条线的共同骨架：<strong>声明写下来 → 自动检查 → 人批准 → 上线 → 数字被人复算</strong>。
+差别只在&quot;声明写的是什么&quot;。</p>
+</blockquote>
+<h3 id="d-0-三条线的分工">D.0 三条线的分工</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>a 流程类</strong></th>
+<th><strong>b 数据类</strong></th>
+<th><strong>c 应用类</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>声明的是什么</td>
+<td>步骤、状态、判定规则</td>
+<td>指标、口径、看板</td>
+<td>角色、文档体裁、判定</td>
+</tr>
+<tr>
+<td>产物</td>
+<td>可执行流程 + 状态机</td>
+<td>本体 + 看板 + 报告</td>
+<td>一个能跑的五步流水线</td>
+</tr>
+<tr>
+<td>谁来判对错</td>
+<td>走一遍看卡不卡得住</td>
+<td>复算一个数字</td>
+<td>抽一份样本对一遍</td>
+</tr>
+<tr>
+<td>平台里的参照</td>
+<td><code>docs/talent/PROCESS.md</code>、ESG 项目经营 13 节点</td>
+<td><code>docs/cases/CREAM-PILOT-CASE.md</code>、<code>ESG-CASE.md</code></td>
+<td>talent 五步 + PII 清洗</td>
+</tr>
+<tr>
+<td>规模上限</td>
+<td>节点别超过十几个</td>
+<td>先 3 个指标，别贪</td>
+<td>先一个岗位</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="d-a-流程类-把-quot-我们一直这么做-quot-写成能跑的流程">D.a 流程类：把&quot;我们一直这么做&quot;写成能跑的流程</h3>
+<p><strong>教的是四件事</strong>：步骤、状态、判定、例外。</p>
+<p><strong>参照案例（真实交付的）</strong>：</p>
+<ul>
+<li><strong>talent 五步</strong>（<code>docs/talent/PROCESS.md</code>）：接料 → JD 拆原子要求 → 与业务定稿 → 简历短名单 → 一面 → 终选。四个判定状态<strong>任何一步都不许合并</strong>。</li>
+<li><strong>ESG 项目经营</strong>：十三条流程图节点，每个节点的产出要能追到钱；两个政策卡口的漏斗是同一批 8 个格子切成两刀。</li>
+<li><strong>数据从哪来</strong>：talent 里把数据分成三类，<strong>&quot;没有&quot;的含义完全不同</strong>——这一类分法值得直接抄到别的案例。</li>
+</ul>
+<p><strong>建法</strong>：</p>
+<pre><code>把口述流程写成步骤表（每步：输入 / 输出 / 谁签）
+      ↓
+标出判定状态（几个格子，各叫什么，不许合并）
+      ↓
+标出例外与卡口（哪一步可以退回，退回带什么理由）
+      ↓
+跑一遍干跑（拿真实的历史一单，人工走一遍）
+      ↓
+写成技能，让 Agent 按步执行（技能 = 一份写死步骤的规程）
+</code></pre>
+<p><strong>什么算通过</strong>：拿一份<strong>真实的旧单子</strong>走一遍，能在卡口被正确拦住；拦住时给出的理由，业务方认。</p>
+<p><strong>常见失败</strong>：把流程写成了 PPT。判据很简单——<strong>流程图上每个箭头，都要能回答&quot;过不去的时候谁说了算&quot;</strong>。</p>
+<hr />
+<h3 id="d-b-数据类-先把口径写死-再谈看板">D.b 数据类：先把口径写死，再谈看板</h3>
+<p><strong>教的是这条链</strong>：</p>
+<pre><code>业务口径 → 声明（TTL + dashboard.json） → 编译 → 门禁 → 人批准 → 看板
+</code></pre>
+<p><strong>为什么中间要有门禁</strong>：因为&quot;看起来对的数字&quot;是这类活最大的风险。三道自动检查各管一段——结构对不对、抽样数字对不对、看板说的话和数字对不对得上。</p>
+<p><strong>两条铁律</strong>：</p>
+<ol>
+<li><strong>说不了就按名拒绝。</strong> 平台支撑不了的指标，按名字拒绝，并说明该从哪个系统取。编一个数字比拒绝坏得多。</li>
+<li><strong>NOT RUN ≠ PASS。</strong> 没跑过的检查不叫通过。</li>
+</ol>
+<p><strong>从小样本开始</strong>（教学用的三个真实规模）：</p>
+<table>
+<thead>
+<tr>
+<th>案例</th>
+<th>小样本</th>
+<th>最后长成</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户扩品</td>
+<td>20 家客户 + 3 个 KPI</td>
+<td>43 面板 8 节 109 指标</td>
+</tr>
+<tr>
+<td>ESG 合规</td>
+<td>2 个站点 + 4 项政策</td>
+<td>34 面板 11 节 106 指标</td>
+</tr>
+<tr>
+<td>项目经营</td>
+<td>13 个流程节点</td>
+<td>23 面板 7 节 65 指标</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一个真事，讲给学员听</strong>：ESG 那 13 项标准指标，最后只有 3 项有数值阈值可以算，其余 10 项标&quot;缺数据&quot;并注明该从哪个系统取。<strong>这不是失败，这是合格的交付</strong>——它告诉业务方&quot;这十项你现在量不了，要量得去补哪个系统&quot;。</p>
+<p><strong>建法（学员动手顺序）</strong>：</p>
+<ol>
+<li>从数据里把表结构读出来，数清楚有多少张表、多少个视图</li>
+<li>写结构声明（有哪些对象、哪些关系）</li>
+<li>写指标声明（每个指标：怎么算、几行、拒绝的理由）</li>
+<li>每加一个指标就编译一次，<strong>编译不过就改声明，不许改引擎</strong></li>
+<li>指标齐了再写看板声明，一块块加，每块都要能回答&quot;这块回答哪个问题&quot;</li>
+<li>跑门禁，红的改声明，不改门禁</li>
+<li>暂存，等人批准（<strong>Agent 只能暂存，不能应用</strong>）</li>
+</ol>
+<p><strong>什么算通过</strong>：挑一个核心数字，<strong>不看代码、只按声明重算一遍</strong>，结果一致。</p>
+<p><strong>常见失败</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指标编译报错说&quot;公式里出现了 least&quot;</td>
+<td>把派生逻辑写进指标了，应该落到视图里</td>
+</tr>
+<tr>
+<td>分组指标顺序乱</td>
+<td>声明里没写排序规则</td>
+</tr>
+<tr>
+<td>「未实测」和「未达标」混在一起</td>
+<td>这两个必须是独立一档，否则分数被拉低</td>
+</tr>
+<tr>
+<td>看板找不到</td>
+<td>面板写在最后一块，业务方从来不往下滚</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="d-c-应用类-一个能跑的五步流水线-以-talent-为例">D.c 应用类：一个能跑的五步流水线（以 talent 为例）</h3>
+<p><strong>教的是&quot;把 Agent 当同事用&quot;</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>步</th>
+<th>干什么</th>
+<th>人的位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 接料</td>
+<td>一份 JD + 一池简历 → 落盘、写池清单</td>
+<td>确认料齐不齐</td>
+</tr>
+<tr>
+<td>1 拆要求</td>
+<td>JD → 一条条能指着原话说的原子要求</td>
+<td>定稿：客户原文 vs 我方填补，<strong>两把尺子不许混</strong></td>
+</tr>
+<tr>
+<td>2 入池</td>
+<td>每份简历 OCR → 抽取（带逐字引文）→ 落盘</td>
+<td>看失败清单</td>
+</tr>
+<tr>
+<td>3 短名单</td>
+<td>池内筛选</td>
+<td>圈人</td>
+</tr>
+<tr>
+<td>4 一面</td>
+<td>按&quot;这个人还缺哪几项&quot;问</td>
+<td>打电话</td>
+</tr>
+<tr>
+<td>5 终选</td>
+<td>选出几个人交给业务领导面</td>
+<td>拍板</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三条留给学员的规矩</strong>：</p>
+<ol>
+<li><strong>判定有几种状态，不许合并。</strong>（talent 里是四个状态）</li>
+<li><strong>敏感数据先清洗再进模型。</strong> 剥图、代名化、泛化，都要有自动检查兜底。</li>
+<li><strong>数字不许手打。</strong> 目标人数是用户输入，不是技能里的常量。</li>
+</ol>
+<p><strong>什么算通过</strong>：抽一份历史样本，<strong>人跑一遍 vs 系统跑一遍</strong>，判定一致；不一致的地方能说清是谁的错。</p>
+<hr />
+<h3 id="d-4-三条线共用的四个动作">D.4 三条线共用的四个动作</h3>
+<p>不管哪条线，学员每天都会做这四件事，要在课上练熟：</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>改声明，不改引擎</strong></td>
+<td>平台不支持 → 按名拒绝 → 提需求，不要在业务代码里绕</td>
+</tr>
+<tr>
+<td><strong>每步都留证据</strong></td>
+<td>命令、查询、文件行号；&quot;我觉得&quot;不算证据</td>
+</tr>
+<tr>
+<td><strong>门禁红了改声明</strong></td>
+<td>改门禁让它绿，等于把报警器拆了</td>
+</tr>
+<tr>
+<td><strong>暂存等人批</strong></td>
+<td>人永远是最后一道闸</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="模块-e-验收-演示-交接">模块 E · 验收、演示、交接</h2>
+<h3 id="e-1-三份交付物">E.1 三份交付物</h3>
+<table>
+<thead>
+<tr>
+<th>交付物</th>
+<th>给谁</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>看板 / 流程 / 应用本身</strong></td>
+<td>业务方</td>
+<td>能自己点、自己用</td>
+</tr>
+<tr>
+<td><strong>一页纸简报</strong></td>
+<td>业务领导</td>
+<td>结论、关键数字、下一步（两个真实范本：ESG 案例里的合规官版与 Sponsor 版）</td>
+</tr>
+<tr>
+<td><strong>复现说明</strong></td>
+<td>接手的人</td>
+<td>怎么重跑、数字怎么重算、坏了看哪里</td>
+</tr>
+</tbody>
+</table>
+<h3 id="e-2-演示排练-每人-8-分钟">E.2 演示排练（每人 8 分钟）</h3>
+<p>顺序固定，不许跳：</p>
+<ol>
+<li><strong>问题</strong>（30 秒）：一句话业务问题</li>
+<li><strong>现在 vs 之后</strong>（1 分钟）：人的动作变了什么</li>
+<li><strong>数字</strong>（2 分钟）：挑一个核心数字，<strong>当场示范怎么复算</strong></li>
+<li><strong>边界</strong>（1 分钟）：哪些做到了、哪些按名拒绝、拒绝的该去哪个系统补</li>
+<li><strong>下一步</strong>（30 秒）</li>
+</ol>
+<p><strong>扣分项</strong>：说&quot;大概&quot;&quot;应该是&quot;&quot;看起来&quot;；演示里出现手打的数字；被问到&quot;这个数怎么来的&quot;答不上来。</p>
+<h3 id="e-3-交接清单-缺一条不算交接">E.3 交接清单（缺一条不算交接）</h3>
+<ul>
+<li>[ ] 复现说明里每一条命令，<strong>接手的人自己跑过</strong></li>
+<li>[ ] 核心数字的复算路径写在文档里，不是记在人脑子里</li>
+<li>[ ] 拒绝清单（哪些做不了、为什么、去哪补）写下来</li>
+<li>[ ] 谁维护、出问题找谁，写名字不写部门</li>
+<li>[ ] 门禁现在是绿的，<strong>并且知道下次怎么跑</strong></li>
+</ul>
+<hr />
+<h2 id="模块-f-两周陪跑">模块 F · 两周陪跑</h2>
+<p>课程结束不等于交付。两周里每周一次复盘，只看三件事：</p>
+<table>
+<thead>
+<tr>
+<th>周</th>
+<th>看什么</th>
+<th>不合格的表现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 周</td>
+<td>机会卡的假设有没有被证伪</td>
+<td>「还在等数据」超过五天</td>
+</tr>
+<tr>
+<td>第 2 周</td>
+<td>小样本数字能不能被业务方复算</td>
+<td>业务方说「我看不懂这个数怎么来的」</td>
+</tr>
+</tbody>
+</table>
+<p><strong>陪跑期的唯一目标</strong>：让业务方自己开口说&quot;这个数我可以拿去开会&quot;。</p>
+<hr />
+<h2 id="附录-a-技能地图-课上会点到">附录 A · 技能地图（课上会点到）</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>平台里的技能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>追问需求</td>
+<td><code>grilling</code>、<code>grill-me</code>、<code>grill-with-docs</code>、<code>loop-me</code>、<code>to-questionnaire</code></td>
+</tr>
+<tr>
+<td>定规格与工单</td>
+<td><code>to-spec</code>、<code>to-tickets</code>、<code>implement</code>、<code>to-validation</code></td>
+</tr>
+<tr>
+<td>建 Agent</td>
+<td><code>agent-builder</code>、<code>skill-generator</code>、<code>langchain-agents</code>、<code>langgraph-workflows</code></td>
+</tr>
+<tr>
+<td>数据类</td>
+<td><code>db-excel-to-postgres</code>、<code>db-sql-query</code>、<code>generate-mock-dataset</code>、<code>db-ontology-build</code>、<code>db-ontology-metrics</code>、<code>db-ontology-dashboard</code>、<code>db-ontology-ask</code></td>
+</tr>
+<tr>
+<td>应用类</td>
+<td><code>talent-intake</code>、<code>talent-jd-draft</code>、<code>talent-jd-final</code>、<code>talent-cv-shortlist</code>、<code>talent-interview</code>、<code>talent-final-pick</code></td>
+</tr>
+<tr>
+<td>交付前自证</td>
+<td><code>evidence-first-delivery</code>、<code>document-deliverables</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>技能是&quot;一份写死步骤的规程&quot;。<strong>改技能要改文件并且重载</strong>，运行时不会自己发现。</p>
+</blockquote>
+<h2 id="附录-b-到仓库里查什么">附录 B · 到仓库里查什么</h2>
+<table>
+<thead>
+<tr>
+<th>想了解</th>
+<th>打开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>装机器 / 更新 / 团队同步</td>
+<td><code>docs/installation/installation.md</code></td>
+</tr>
+<tr>
+<td>平台怎么搭的（五层结构）</td>
+<td><code>docs/system-architecture/system-architecture.md</code></td>
+</tr>
+<tr>
+<td>本体与指标全说明</td>
+<td><code>docs/system-architecture/data-agent.md</code></td>
+</tr>
+<tr>
+<td>案例一：客户扩品</td>
+<td><code>docs/cases/CREAM-PILOT-CASE.md</code></td>
+</tr>
+<tr>
+<td>案例二：ESG 两页</td>
+<td><code>docs/cases/ESG-CASE.md</code></td>
+</tr>
+<tr>
+<td>招聘流水线（流程类范本）</td>
+<td><code>docs/talent/PROCESS.md</code></td>
+</tr>
+<tr>
+<td>PII 清洗</td>
+<td><code>docs/talent/CURATION.md</code></td>
+</tr>
+<tr>
+<td>14 个活动怎么用</td>
+<td><code>docs/usage.md</code></td>
+</tr>
+<tr>
+<td>12 个案例主线教材</td>
+<td><code>docs/tutorial/agent-training-runbook.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="附录-c-机会卡空白模板">附录 C · 机会卡空白模板</h2>
+<pre><code>────────────────────────────────────────
+机会卡 #____                        日期 ____
+一句话问题：
+谁做决定：
+现在怎么解决（含人力/时间）：
+换成什么动作：
+交付形态：[  ]流程类   [  ]数据类   [  ]应用类
+小样本范围：
+──────────────────── 背面 ────────────
+决策与数字：   现在 ____ → 目标 ____ ，算法：
+数据三类：     有 / 拿得到（谁给·几天）/ 不存在（谁补）
+验收证据：     演示什么 / 哪个数要能被人复算
+门禁清单：
+风险与止损：   砍的判据：
+签字：         业务 ____   交付 ____
+评审结论：     [  ]做   [  ]换角度   [  ]不做   （五维：__ __ __ __ __）
+────────────────────────────────────────
+</code></pre>
+</article>
+<nav><div class="title">Steps</div><a class="" href="#零-先把话说清">零、先把话说清</a><a class="h3" href="#0-1-这门课的毕业标准">0.1 这门课的毕业标准</a><a class="h3" href="#0-2-课程地图">0.2 课程地图</a><a class="h3" href="#0-3-教的人要注意">0.3 教的人要注意</a><a class="" href="#模块-a-装一台机器">模块 A · 装一台机器</a><a class="h3" href="#目标">目标</a><a class="h3" href="#a-1-先讲一个概念-什么东西会跟着版本走">A.1 先讲一个概念：什么东西会跟着版本走</a><a class="h3" href="#a-2-path-a-本机开发装-学员这条">A.2 Path A · 本机开发装（学员这条）</a><a class="h3" href="#a-3-path-b-团队包-ecs-装-知道有这回事即可">A.3 Path B · 团队包 / ECS 装（知道有这回事即可）</a><a class="h3" href="#a-4-什么算通过">A.4 什么算通过</a><a class="h3" href="#a-5-常见失败">A.5 常见失败</a><a class="" href="#模块-b-追问出业务案例">模块 B · 追问出业务案例</a><a class="h3" href="#目标-1">目标</a><a class="h3" href="#b-1-为什么必须追问">B.1 为什么必须追问</a><a class="h3" href="#b-2-怎么追问-这套方法平台里就有">B.2 怎么追问（这套方法平台里就有）</a><a class="h3" href="#b-3-通用十问-每个案例都要过">B.3 通用十问（每个案例都要过）</a><a class="h3" href="#b-4-三类案例各自多问什么">B.4 三类案例各自多问什么</a><a class="h3" href="#b-5-什么算通过">B.5 什么算通过</a><a class="h3" href="#b-6-常见失败">B.6 常见失败</a><a class="" href="#模块-c-机会卡与评审会">模块 C · 机会卡与评审会</a><a class="h3" href="#c-1-机会卡-一页-正反两面">C.1 机会卡（一页，正反两面）</a><a class="h3" href="#c-2-评审会怎么开-半天-一次过五个案例">C.2 评审会怎么开（半天，一次过五个案例）</a><a class="h3" href="#c-3-五维打分-1-5-分-全-3-分以上才-做">C.3 五维打分（1–5 分，全 3 分以上才「做」）</a><a class="h3" href="#c-4-什么算通过">C.4 什么算通过</a><a class="" href="#模块-d-三条业务线怎么建">模块 D · 三条业务线怎么建</a><a class="h3" href="#d-0-三条线的分工">D.0 三条线的分工</a><a class="h3" href="#d-a-流程类-把-quot-我们一直这么做-quot-写成能跑的流程">D.a 流程类：把&amp;quot;我们一直这么做&amp;quot;写成能跑的流程</a><a class="h3" href="#d-b-数据类-先把口径写死-再谈看板">D.b 数据类：先把口径写死，再谈看板</a><a class="h3" href="#d-c-应用类-一个能跑的五步流水线-以-talent-为例">D.c 应用类：一个能跑的五步流水线（以 talent 为例）</a><a class="h3" href="#d-4-三条线共用的四个动作">D.4 三条线共用的四个动作</a><a class="" href="#模块-e-验收-演示-交接">模块 E · 验收、演示、交接</a><a class="h3" href="#e-1-三份交付物">E.1 三份交付物</a><a class="h3" href="#e-2-演示排练-每人-8-分钟">E.2 演示排练（每人 8 分钟）</a><a class="h3" href="#e-3-交接清单-缺一条不算交接">E.3 交接清单（缺一条不算交接）</a><a class="" href="#模块-f-两周陪跑">模块 F · 两周陪跑</a><a class="" href="#附录-a-技能地图-课上会点到">附录 A · 技能地图（课上会点到）</a><a class="" href="#附录-b-到仓库里查什么">附录 B · 到仓库里查什么</a><a class="" href="#附录-c-机会卡空白模板">附录 C · 机会卡空白模板</a></nav>
+</div>
+</body></html>

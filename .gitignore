@@ -206,6 +206,9 @@ docs/tutorial/*
 !docs/tutorial/dsh-carrier-fde-guide.md
 !docs/tutorial/dsh-carrier-fde-guide.html
 !docs/tutorial/dsh-carrier-fde-guide.pdf
+!docs/tutorial/fde-class-curriculum.md
+!docs/tutorial/fde-class-curriculum.html
+!docs/tutorial/fde-class-curriculum.pdf
 !docs/assets/
 docs/assets/*
 !docs/assets/*.dot
