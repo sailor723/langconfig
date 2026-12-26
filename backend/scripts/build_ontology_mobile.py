@@ -71,6 +71,19 @@ code{background:#101319;border:1px solid var(--line);border-radius:5px;padding:1
 .see li{margin:5px 0}
 footer{margin-top:30px;color:#6b7280;font-size:12px;line-height:1.7}
 svg{width:100%;height:auto;display:block}
+.track{height:9px;border-radius:5px;background:#0e1117;border:1px solid #1e2430;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend.col{flex-direction:column;gap:5px}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.lg b{color:var(--fg);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#0f131a;border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.stat .v{font-size:19px;font-weight:700}
+.stat .n{font-size:11.5px;color:var(--mut);margin-top:2px}
+.donutwrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.track .bar{height:9px}
+
 """
 
 
@@ -99,6 +112,191 @@ def _fmt(value, unit: str | None) -> str:
     if isinstance(value, int) or (isinstance(value, float) and float(value).is_integer()):
         return f"{int(value):,}{(' ' + u) if u and u not in ('count',) else ''}"
     return f"{value:,.2f}{(' ' + u) if u else ''}"
+
+
+PALETTE = ["#7aa2f7", "#9ece6a", "#e0af68", "#bb9af7", "#f7768e", "#2ac3de", "#ff9e64", "#73daca"]
+
+
+def _nice_ticks(lo: float, hi: float, n: int = 4) -> list[float]:
+    if hi <= lo:
+        hi = lo + 1
+    step = (hi - lo) / n
+    mag = 10 ** max(0, -int(f"{step:e}".split("e")[1])) if step else 1
+    step = (int(step / mag) + 1) * mag
+    start = lo - (lo % step)
+    out, v = [], start
+    while v <= hi + step * 0.001:
+        out.append(v)
+        v += step
+    return out[:6]
+
+
+def svg_hbars(rows: list, unit: str | None) -> str:
+    """Horizontal bars — the default for a ranking. Track + fill, value right-aligned."""
+    vals = [(str(r[0]), float(r[1])) for r in rows if len(r) >= 2 and isinstance(r[1], (int, float))]
+    if not vals:
+        return '<div class="q">（无数据）</div>'
+    top = max(v for _, v in vals) or 1
+    out = []
+    for label, v in vals:
+        pct = max(2, round(100 * v / top))
+        out.append(
+            f'<div class="row"><div class="lbl">{html.escape(label)}</div>'
+            f'<div class="track"><div class="bar" style="width:{pct}%"></div></div>'
+            f'<div class="val">{_fmt(v, unit)}</div></div>'
+        )
+    return "".join(out)
+
+
+def svg_line(rows: list, unit: str | None) -> str:
+    """A time series (or any ordered axis): line + area, with y tick labels and sparse x labels."""
+    pts = [(str(r[0]), float(r[1])) for r in rows if len(r) >= 2 and isinstance(r[1], (int, float))]
+    if len(pts) < 2:
+        return svg_hbars(rows, unit)
+    W, H, padL, padR, padT, padB = 320, 150, 44, 10, 12, 26
+    lo, hi = min(v for _, v in pts), max(v for _, v in pts)
+    ticks = _nice_ticks(lo, hi)
+    lo2, hi2 = min(lo, ticks[0]), max(hi, ticks[-1])
+    span = (hi2 - lo2) or 1
+
+    def X(i):
+        return padL + (W - padL - padR) * (i / max(1, len(pts) - 1))
+
+    def Y(v):
+        return padT + (H - padT - padB) * (1 - (v - lo2) / span)
+
+    grid = "".join(
+        f'<line x1="{padL}" y1="{Y(t):.1f}" x2="{W - padR}" y2="{Y(t):.1f}" stroke="#262b36" stroke-width="1"/>'
+        f'<text x="{padL - 6}" y="{Y(t) + 4:.1f}" text-anchor="end" font-size="9" fill="#98a0b3">{_fmt(t, unit)}</text>'
+        for t in ticks)
+    line = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, (_, v) in enumerate(pts))
+    area = f"M {X(0):.1f},{H - padB} L " + " L ".join(f"{X(i):.1f},{Y(v):.1f}" for i, (_, v) in enumerate(pts)) \
+           + f" L {X(len(pts) - 1):.1f},{H - padB} Z"
+    dots = "".join(
+        f'<circle cx="{X(i):.1f}" cy="{Y(v):.1f}" r="2.6" fill="#0f1115" stroke="{PALETTE[0]}" stroke-width="1.8"/>'
+        for i, (_, v) in enumerate(pts))
+    step = max(1, len(pts) // 4)
+    xlab = "".join(
+        f'<text x="{X(i):.1f}" y="{H - 9}" text-anchor="middle" font-size="9" fill="#98a0b3">'
+        f'{html.escape(lbl[:14])}</text>'
+        for i, (lbl, _) in enumerate(pts) if i % step == 0 or i == len(pts) - 1)
+    return (f'<svg viewBox="0 0 {W} {H}" role="img">'
+            f'<defs><linearGradient id="g{abs(hash(tuple(pts))) % 99999}" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0%" stop-color="{PALETTE[0]}" stop-opacity="0.28"/>'
+            f'<stop offset="100%" stop-color="{PALETTE[0]}" stop-opacity="0.02"/></linearGradient></defs>'
+            f'{grid}<path d="{area}" fill="url(#g{abs(hash(tuple(pts))) % 99999})"/>'
+            f'<polyline points="{line}" fill="none" stroke="{PALETTE[0]}" stroke-width="2" '
+            f'stroke-linejoin="round" stroke-linecap="round"/>{dots}{xlab}</svg>')
+
+
+def svg_vbars(groups: list[str], series: list[tuple[str, dict]], unit: str | None) -> str:
+    """Grouped vertical bars — one group per key, one bar per metric."""
+    n, m = len(groups), max(1, len(series))
+    W, H, padL, padR, padT, padB = 320, 160, 36, 8, 14, 34
+    vals = [float(v) for _, data in series for v in data.values()]
+    top = max(vals) if vals else 1
+    ticks = _nice_ticks(0, top)
+    hi = max(top, ticks[-1]) or 1
+    gw = (W - padL - padR) / max(1, n)
+    bw = max(3, (gw - 6) / m)
+    bars, labs = [], []
+    for gi, g in enumerate(groups):
+        for si, (mname, data) in enumerate(series):
+            v = data.get(g)
+            if v is None:
+                continue
+            h = (H - padT - padB) * (v / hi)
+            x = padL + gi * gw + 3 + si * bw
+            bars.append(f'<rect x="{x:.1f}" y="{H - padB - h:.1f}" width="{max(2, bw - 1):.1f}" '
+                        f'height="{h:.1f}" rx="2" fill="{PALETTE[si % len(PALETTE)]}"/>')
+        labs.append(f'<text x="{padL + gi * gw + gw / 2:.1f}" y="{H - 12}" text-anchor="middle" '
+                    f'font-size="8.5" fill="#98a0b3">{html.escape(str(g)[:10])}</text>')
+    grid = "".join(
+        f'<line x1="{padL}" y1="{H - padB - (H - padT - padB) * t / hi:.1f}" x2="{W - padR}" '
+        f'y2="{H - padB - (H - padT - padB) * t / hi:.1f}" stroke="#262b36"/>'
+        f'<text x="{padL - 5}" y="{H - padB - (H - padT - padB) * t / hi + 3:.1f}" text-anchor="end" '
+        f'font-size="8.5" fill="#98a0b3">{_fmt(t, unit)}</text>' for t in ticks)
+    legend = "".join(
+        f'<span class="lg"><i style="background:{PALETTE[i % len(PALETTE)]}"></i>{html.escape(nm)}</span>'
+        for i, (nm, _) in enumerate(series)) if m > 1 else ""
+    return f'<svg viewBox="0 0 {W} {H}">{grid}{"".join(bars)}{"".join(labs)}</svg>' + \
+           (f'<div class="legend">{legend}</div>' if legend else "")
+
+
+def svg_stacked(rows: list, unit: str | None) -> str:
+    """Stacked bars from a two-key result: (key1 = group, key2 = segment, value)."""
+    groups, segments, cell = [], [], {}
+    for r in rows:
+        if len(r) < 3 or r[2] is None:
+            continue                      # a missing segment is not a zero — skip it, do not draw it
+        g, s, v = str(r[0]), str(r[1]), float(r[2])
+        if g not in groups:
+            groups.append(g)
+        if s not in segments:
+            segments.append(s)
+        cell[(g, s)] = v
+    if not groups or not segments:
+        return svg_hbars(rows, unit)
+    W, H, padL, padB, padT = 320, 170, 34, 34, 12
+    totals = [sum(cell.get((g, sg), 0) for sg in segments) for g in groups]
+    hi = max(totals) or 1
+    ticks = _nice_ticks(0, hi)
+    hi2 = max(hi, ticks[-1]) or 1
+    gw = (W - padL - 8) / max(1, len(groups))
+    parts, labs = [], []
+    for gi, g in enumerate(groups):
+        y = H - padB
+        for si, s in enumerate(segments):
+            v = cell.get((g, s), 0)
+            if not v:
+                continue
+            h = (H - padT - padB) * v / hi2
+            parts.append(f'<rect x="{padL + gi * gw + 3:.1f}" y="{y - h:.1f}" width="{max(2, gw - 8):.1f}" '
+                         f'height="{h:.1f}" fill="{PALETTE[si % len(PALETTE)]}"/>')
+            y -= h
+        labs.append(f'<text x="{padL + gi * gw + gw / 2:.1f}" y="{H - 12}" text-anchor="middle" '
+                    f'font-size="8.5" fill="#98a0b3">{html.escape(g[:10])}</text>')
+    grid = "".join(
+        f'<line x1="{padL}" y1="{H - padB - (H - padT - padB) * t / hi2:.1f}" x2="{W - 8}" '
+        f'y2="{H - padB - (H - padT - padB) * t / hi2:.1f}" stroke="#262b36"/>' for t in ticks)
+    legend = "".join(
+        f'<span class="lg"><i style="background:{PALETTE[i % len(PALETTE)]}"></i>{html.escape(s)}</span>'
+        for i, s in enumerate(segments))
+    return f'<svg viewBox="0 0 {W} {H}">{grid}{"".join(parts)}{"".join(labs)}</svg>' \
+           f'<div class="legend">{legend}</div>'
+
+
+def svg_donut(rows: list, unit: str | None) -> str:
+    """A donut for a small set of parts-of-whole — with the percentage in the legend."""
+    vals = [(str(r[0]), float(r[1])) for r in rows if len(r) >= 2 and isinstance(r[1], (int, float))]
+    vals = [v for v in vals if v[1] > 0]
+    if not vals or len(vals) > 8:
+        return svg_hbars(rows, unit)
+    total = sum(v for _, v in vals) or 1
+    cx = cy = 60
+    r_out, r_in = 56, 34
+    import math
+    arcs, ang = [], -math.pi / 2
+    for i, (label, v) in enumerate(vals):
+        sweep = 2 * math.pi * v / total
+        a0, a1 = ang, ang + sweep
+        large = 1 if sweep > math.pi else 0
+        x0, y0 = cx + r_out * math.cos(a0), cy + r_out * math.sin(a0)
+        x1, y1 = cx + r_out * math.cos(a1), cy + r_out * math.sin(a1)
+        x2, y2 = cx + r_in * math.cos(a1), cy + r_in * math.sin(a1)
+        x3, y3 = cx + r_in * math.cos(a0), cy + r_in * math.sin(a0)
+        arcs.append(f'<path d="M {x0:.1f},{y0:.1f} A {r_out},{r_out} 0 {large} 1 {x1:.1f},{y1:.1f} '
+                    f'L {x2:.1f},{y2:.1f} A {r_in},{r_in} 0 {large} 0 {x3:.1f},{y3:.1f} Z" '
+                    f'fill="{PALETTE[i % len(PALETTE)]}" stroke="#171a21" stroke-width="1.5"/>')
+        ang = a1
+    legend = "".join(
+        f'<span class="lg"><i style="background:{PALETTE[i % len(PALETTE)]}"></i>'
+        f'{html.escape(v[0])} <b>{_fmt(v[1], unit)}</b> · {100 * v[1] / total:.1f}%</span>'
+        for i, v in enumerate(vals))
+    return (f'<div class="donutwrap"><svg viewBox="0 0 120 120" style="width:120px;flex:0 0 120px">'
+            f'{"".join(arcs)}<text x="60" y="62" text-anchor="middle" font-size="13" fill="#e8eaf0" '
+            f'font-weight="700">{_fmt(total, unit)}</text></svg>'
+            f'<div class="legend col">{legend}</div></div>')
 
 
 def _bars(rows: list, unit: str | None, series: bool = False) -> str:
@@ -164,6 +362,73 @@ def _structure(profile: pathlib.Path) -> list[dict]:
     return out
 
 
+def _panel_body(kind: str, items: list) -> str:
+    """One drawing per declared kind. Falls back to horizontal bars — never to a blank card."""
+    if not items:
+        return '<div class="q">（本题没有可编译的数：它按名拒绝，见下方「做不到什么」）</div>'
+    name, res = items[0]
+    rows = res.get("rows") or []
+    unit = res.get("unit")
+    keys = res.get("keys") or 0
+
+    if kind == "hole":
+        return '<div class="q">（按名拒绝）</div>'
+    if kind in ("kpi", "parallel"):
+        # scalars: one stat per metric — a bar chart of one value says nothing
+        stats = []
+        for nm, r in items:
+            rr = r.get("rows") or []
+            v = rr[0][0] if rr and rr[0] else None
+            stats.append(f'<div class="stat"><div class="v">{_fmt(v, r.get("unit"))}</div>'
+                         f'<div class="n">{_txt(r.get("label") or nm)}</div></div>')
+        return f'<div class="stats">{"".join(stats)}</div>'
+    if kind == "series" or (keys == 1 and _looks_ordered(rows)):
+        return svg_line(rows, unit)
+    if kind == "stacked" or (keys == 2 and all(len(r) >= 3 for r in rows)):
+        return svg_stacked(rows, unit)
+    if kind == "donut":
+        return svg_donut(rows, unit)
+    if kind == "composition":
+        return svg_donut(rows, unit) if len(rows) <= 6 else svg_hbars(rows, unit)
+    if kind == "ranked":
+        return svg_hbars(rows, unit)
+    if kind == "bar":
+        # one bar per metric per key (grouped)
+        if len(items) > 1 or keys == 1:
+            groups = [str(r[0]) for r in (items[0][1].get("rows") or []) if len(r) >= 2]
+            series = [(nm, {str(r[0]): float(r[1]) for r in (r_.get("rows") or [])
+                            if len(r) >= 2 and isinstance(r[1], (int, float))})
+                      for nm, r_ in items]
+            if groups and any(s for _, s in series):
+                return svg_vbars(groups, series, unit)
+        return svg_hbars(rows, unit)
+    if kind in ("matrix", "table"):
+        return _html_table(items)
+    return svg_hbars(rows, unit)
+
+
+def _looks_ordered(rows: list) -> bool:
+    """A one-key result is a time axis when its keys read like dates — otherwise it is a ranking."""
+    import re
+
+    keys = [str(r[0]) for r in rows if r]
+    if len(keys) < 3:
+        return False
+    return sum(bool(re.match(r"^\d{4}[-/]?\d{2}([-/]\d{2})?$", k)) for k in keys) >= len(keys) * 0.7
+
+
+def _html_table(items: list) -> str:
+    """A matrix / table panel: the first metric as-is, every number formatted."""
+    name, res = items[0]
+    rows = res.get("rows") or []
+    cols = res.get("columns") or []
+    head = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols) or ""
+    body = "".join(
+        "<tr>" + "".join(f"<td>{_fmt(v, res.get('unit'))}</td>" for v in r) + "</tr>" for r in rows[:40])
+    more = f'<div class="q" style="margin-top:6px">仅列前 40 行（共 {len(rows)} 行）</div>' if len(rows) > 40 else ""
+    return f"<table><tr>{head}</tr>{body}</table>{more}"
+
+
 def build(profile_path: pathlib.Path) -> str:
     import json
 
@@ -200,17 +465,18 @@ def build(profile_path: pathlib.Path) -> str:
             )
         parts.append("</div>")
 
-    # ---- panels
+    # ---- panels: one drawing per declared kind (SVG, no library, no network)
     panels = payload.get("panels") or []
     if panels:
         parts.append("<h2>看板</h2>")
         for p in panels:
-            res = next(iter((p.get("results") or {}).values()), {}) or {}
-            rows = res.get("rows") or []
-            body = _bars(rows, res.get("unit"), series=p.get("kind") == "series")
+            kind = (p.get("kind") or "").lower()
+            results = p.get("results") or {}
+            items = [(name, r) for name, r in results.items() if (r or {}).get("status") == "ok"]
             parts.append(
-                f'<div class="card panel"><div class="t">{html.escape(p.get("title") or "")}</div>'
-                f'<div class="q">{_txt(p.get("question"))}</div>{body}'
+                f'<div class="card panel"><div class="t">{_txt(p.get("title") or "")}</div>'
+                f'<div class="q">{_txt(p.get("question"))}</div>'
+                + _panel_body(kind, items)
                 + (f'<div class="q" style="margin:10px 0 0">{_txt(p["details"])}</div>'
                    if p.get("details") else "")
                 + "</div>"
