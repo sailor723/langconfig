@@ -273,15 +273,65 @@ def build(profile_path: pathlib.Path) -> str:
     )
 
 
+INDEX_CSS = """
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--fg:#e8eaf0;--mut:#98a0b3;--accent:#7aa2f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);padding:18px 14px 40px;
+font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:720px;margin:0 auto}h1{font-size:21px;margin:0 0 6px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);
+border-radius:12px;padding:13px 14px;margin-bottom:10px}
+a.card:active{border-color:var(--accent)}
+.t{font-weight:600;font-size:15px}.m{color:var(--mut);font-size:12.5px;margin-top:4px}
+.k{color:var(--accent);font-size:12.5px;margin-top:6px}
+footer{margin-top:26px;color:#6b7280;font-size:12px}
+"""
+
+
+def build_index(static_dir: pathlib.Path) -> str:
+    """An index of every generated page in this directory — so a phone user needs one link, not eleven."""
+    import re
+
+    rows = []
+    for f in sorted(static_dir.glob("*-ontology-and-board.html")):
+        s = f.read_text(encoding="utf-8")
+        title = (re.search(r"<title>(.*?)</title>", s) or [None, f.stem])[1]
+        kpi = s.count('class="kpi"')
+        panel = s.count('class="card panel"')
+        obj = s.count("<details>")
+        rows.append((f.name, html.unescape(title), kpi, panel, obj, f.stat().st_size / 1024))
+    rows.sort(key=lambda r: (-r[3], r[0]))
+    cards = "".join(
+        f'<a class="card" href="{html.escape(name)}"><div class="t">{html.escape(title)}</div>'
+        f'<div class="k">{panel} 面板 · {kpi} 个关键数字 · {obj} 个本体对象</div>'
+        f'<div class="m">{html.escape(name)} · {kb:.0f} KB · 离线可读</div></a>'
+        for name, title, kpi, panel, obj, kb in rows
+    )
+    return (
+        "<!doctype html><html lang=\"zh\"><head><meta charset=\"utf-8\">"
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>本体与看板 · 送阅版</title><style>{INDEX_CSS}</style></head><body><div class=\"wrap\">"
+        "<h1>本体与看板 · 送阅版</h1>"
+        '<div class="sub">每一页都是自包含文件：无外部请求、无数据库、手机上直接打开。</div>'
+        + cards
+        + "</div></body></html>"
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profile", required=True, help="path to <key>_settings.json")
+    ap.add_argument("--profile", help="path to <key>_settings.json")
+    ap.add_argument("--index", help="build an index page for the *-ontology-and-board.html files in this dir")
     ap.add_argument("--out", required=True, help="output .html path")
     args = ap.parse_args()
-    profile = pathlib.Path(args.profile).expanduser().resolve()
     out = pathlib.Path(args.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(profile), encoding="utf-8")
+    if args.index:
+        out.write_text(build_index(pathlib.Path(args.index).expanduser().resolve()), encoding="utf-8")
+    else:
+        if not args.profile:
+            ap.error("pass --profile <settings.json> or --index <dir>")
+        out.write_text(build(pathlib.Path(args.profile).expanduser().resolve()), encoding="utf-8")
     kb = out.stat().st_size / 1024
     print(f"wrote {out} ({kb:.0f} KB)")
     return 0
